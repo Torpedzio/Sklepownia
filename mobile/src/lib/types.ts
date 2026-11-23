@@ -627,7 +627,11 @@ export type ShopProducts = {
 
 export type Category = { id: string; name: string };
 
-export type ProductCategories = { categories: Category[] };
+/** `parent` is null at the top; `products` as the shop counts them. */
+export type TreeCategory = Category & { parent: string | null; products: number };
+
+/** The tree depth first: a category comes before its subcategories. */
+export type ProductCategories = { categories: TreeCategory[] };
 
 export type ProductPhoto = { id: string; url: string };
 

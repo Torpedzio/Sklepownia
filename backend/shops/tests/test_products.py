@@ -170,15 +170,6 @@ def test_a_refused_change_is_a_503_without_history(auth_client, shop, settings):
 # --- editing, adding and deleting ---
 
 
-def test_the_categories_to_choose_from(auth_client, shop):
-    response = auth_client.get(products_path(shop, "categories/"))
-
-    assert response.status_code == 200
-    assert response.data["categories"] == [
-        {"id": "1", "name": "Prezenty"}, {"id": "2", "name": "Dom"}, {"id": "3", "name": "Kuchnia"},
-    ]
-
-
 def test_the_staff_edits_and_only_what_differs_is_saved_and_recorded(auth_client, shop):
     staff = staff_client_for(shop)
     product = staff.get(products_path(shop, "11/")).data
@@ -560,13 +551,6 @@ def test_woocommerce_a_product_in_the_bin_is_not_in_the_shop(platform_shop):
         provisioner.read_product(platform_shop, "31")
 
 
-def test_woocommerce_categories(platform_shop):
-    provisioner, api = with_api(WooCommerceProvisioner, {"products/categories": [{"id": 16, "name": "Kawa"}]})
-
-    assert provisioner.read_categories(platform_shop) == (Category("16", "Kawa"),)
-    assert api.calls[0][1]["hide_empty"] is False
-
-
 PRESTA_WRITE_BODIES = {
     **PRESTA_BODIES,
     "tax_rules": {"tax_rules": [{"id_tax": 1}]},
@@ -637,19 +621,6 @@ def test_prestashop_a_new_product_without_tax_with_stock_and_a_sale(platform_sho
     assert sale[-1][2]["specific_price"]["reduction"] == "5.00"
 
 
-def test_prestashop_categories_below_home_depth_first(platform_shop):
-    provisioner, _ = with_api(PrestaShopProvisioner, {**PRESTA_BODIES, "categories": {"categories": [
-        {"id": 1, "name": "Root", "id_parent": 0, "position": 0},
-        {"id": 2, "name": "Strona główna", "id_parent": 1, "position": 0},
-        {"id": 6, "name": "Herbata", "id_parent": 2, "position": 1},
-        {"id": 5, "name": "Kawa", "id_parent": 2, "position": 0},
-        {"id": 7, "name": "Ziarnista", "id_parent": 5, "position": 0},
-    ]}})
-
-    assert [category.name for category in provisioner.read_categories(platform_shop)] == [
-        "Kawa", "Ziarnista", "Herbata"]
-
-
 def test_prestashop_delete(platform_shop):
     provisioner, api = with_api(PrestaShopProvisioner, PRESTA_BODIES)
 
@@ -674,11 +645,23 @@ def test_magento_an_edit_is_saved_by_id_and_an_ended_sale_removed(platform_shop)
             "extension_attributes": {"category_links": [
                 {"position": 0, "category_id": "5"}, {"position": 1, "category_id": "6"},
             ]},
-            "status": 2, "custom_attributes": [{"attribute_code": "description", "value": "<p>Mocna.</p>"}], "id": 4,
+            "status": 2, "custom_attributes": [
+                {"attribute_code": "description", "value": "<p>Mocna.</p>"},
+                {"attribute_code": "category_ids", "value": ["5", "6"]},
+            ], "id": 4,
         }}),
         ("POST", "products/special-price-information", {"skus": ["KK/1"]}),
         ("POST", "products/special-price-delete", {"prices": [{"sku": "KK/1", "price": 35}]}),
     ]
+
+
+def test_magento_a_product_taken_out_of_every_category(platform_shop):
+    provisioner, api = with_api(MagentoProvisioner, MAGENTO_BODIES)
+    provisioner.update_product(platform_shop, provisioner.read_product(platform_shop, "4"), {"categories": []})
+
+    # An empty category_ids would be ignored; empty links take it out.
+    assert api.writes[0][2]["product"]["extension_attributes"] == {"category_links": []}
+    assert "custom_attributes" not in api.writes[0][2]["product"]
 
 
 def test_magento_a_new_product_gets_a_sku_an_address_and_stock(platform_shop, monkeypatch):
@@ -718,15 +701,3 @@ def test_magento_a_sku_with_a_slash_is_renamed_to_be_deleted(platform_shop):
         ("POST", "products", {"product": {"id": 4, "sku": "usuwany-4"}}),
         ("DELETE", "products/usuwany-4", None),
     ]
-
-
-def test_magento_categories_below_the_store_root(platform_shop):
-    provisioner, _ = with_api(MagentoProvisioner, {"categories": {"id": 1, "level": 0, "children_data": [
-        {"id": 2, "level": 1, "name": "Default Category", "children_data": [
-            {"id": 3, "level": 2, "name": "Kawa", "children_data": [{"id": 5, "level": 3, "name": "Ziarnista"}]},
-            {"id": 4, "level": 2, "name": "Herbata", "children_data": []},
-        ]},
-    ]}})
-
-    assert provisioner.read_categories(platform_shop) == (
-        Category("3", "Kawa"), Category("5", "Ziarnista"), Category("4", "Herbata"))

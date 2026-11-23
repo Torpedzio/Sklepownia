@@ -1,5 +1,8 @@
 """WooCommerce products through its REST API (wc/v3), mixed into WooCommerceProvisioner."""
 
+import html
+
+from ..product_categories import TreeCategory
 from ..products import (
     Category, Filter, Image, Product, ProductDetail, ProductPage, description_markup, description_text, gross, page_of,
     stock_count,
@@ -9,6 +12,9 @@ from ..remote import NotInShop, ShopApiError
 # Product types whose own stock the app sets; variable and grouped ones keep it in their parts, external ones have none.
 COUNTED_TYPES = {"simple"}
 SELLING = {"instock", "onbackorder"}
+# The most the API gives at once, and how many such pages of categories are read.
+CATEGORIES_PAGE = 100
+MAX_CATEGORY_PAGES = 10
 
 
 class WooCommerceProducts:
@@ -34,7 +40,7 @@ class WooCommerceProducts:
         return ProductDetail(
             **vars(product),
             categories=tuple(
-                Category(str(category["id"]), category.get("name") or "") for category in row.get("categories") or []
+                Category(str(category["id"]), _category_name(category)) for category in row.get("categories") or []
             ),
             # A draft's permalink is a preview link that needs the panel's login.
             url=(row.get("permalink") or "") if row.get("status") == "publish" else "",
@@ -44,8 +50,35 @@ class WooCommerceProducts:
         )
 
     def read_categories(self, shop):
-        rows = self.api(shop).get("products/categories", {"per_page": 100, "orderby": "name", "hide_empty": False})
-        return tuple(Category(str(row["id"]), row.get("name") or "") for row in rows)
+        api = self.api(shop)
+        rows = []
+        for page in range(1, MAX_CATEGORY_PAGES + 1):
+            found = api.get("products/categories", {
+                "per_page": CATEGORIES_PAGE, "page": page, "orderby": "name", "hide_empty": False,
+            })
+            rows.extend(found)
+            if len(found) < CATEGORIES_PAGE:
+                break
+        ids = {row["id"] for row in rows}
+        return tuple(TreeCategory(
+            str(row["id"]), _category_name(row),
+            parent=str(row["parent"]) if row.get("parent") in ids else None, products=int(row.get("count") or 0),
+        ) for row in rows)
+
+    def create_category(self, shop, name, parent):
+        self.api(shop).post("products/categories", json={"name": name, "parent": int(parent or 0)})
+
+    def update_category(self, shop, category, changes):
+        body = {}
+        if "name" in changes:
+            body["name"] = changes["name"]
+        if "parent" in changes:
+            body["parent"] = int(changes["parent"] or 0)
+        self.api(shop).put(f"products/categories/{int(category.id)}", json=body)
+
+    def delete_category(self, shop, category):
+        # Categories have no bin: without `force` WooCommerce refuses. Products left with none get the default one.
+        self.api(shop).delete(f"products/categories/{int(category.id)}", {"force": "true"})
 
     def update_product(self, shop, product, changes):
         self.api(shop).put(f"products/{int(product.external_id)}", json=_body(changes))
@@ -95,6 +128,11 @@ class WooCommerceProducts:
         self.api(shop).put(
             f"products/{int(product.external_id)}", json={"manage_stock": True, "stock_quantity": quantity},
         )
+
+
+def _category_name(row):
+    # WordPress keeps names of categories escaped ("Kawa &amp; herbata").
+    return html.unescape(row.get("name") or "")
 
 
 def _product(row):

@@ -6,7 +6,7 @@ from .models import (
     ProvisioningJob, ProvisioningStep, Shop, ShopBackup, ShopChecklist, ShopConfig, ShopEvent, ShopInvitation,
     ShopMember, ShopOperation, ShopOrder, ShopOrderNote, ShopTemplate,
 )
-from . import history
+from . import history, product_categories
 from .platforms import Platform, platform_info
 from .shop_settings import OPERATORS, SECTIONS, describe
 from .slugs import normalize_slug, slug_error
@@ -616,8 +616,35 @@ class CategorySerializer(serializers.Serializer):
     name = serializers.CharField()
 
 
+class TreeCategorySerializer(CategorySerializer):
+    parent = serializers.CharField(allow_null=True, help_text="id kategorii nadrzędnej; null na najwyższym poziomie.")
+    products = serializers.IntegerField(
+        help_text="Liczba produktów według sklepu (WooCommerce: widoczne, bez podkategorii; pozostałe: z podkategoriami).",
+    )
+
+
 class ShopCategoriesSerializer(serializers.Serializer):
-    categories = CategorySerializer(many=True, help_text="W kolejności sklepu, bez kategorii głównej.")
+    categories = TreeCategorySerializer(
+        many=True, help_text="Drzewo w głąb, w kolejności sklepu, bez kategorii głównej.",
+    )
+
+
+class CategoryWriteSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=product_categories.MAX_NAME, error_messages={
+        "blank": "Podaj nazwę kategorii.", "required": "Podaj nazwę kategorii.",
+        "max_length": f"Nazwa może mieć do {product_categories.MAX_NAME} znaków.",
+    })
+    parent = serializers.RegexField(
+        r"^[0-9]{1,20}$", allow_null=True, required=False, error_messages={"invalid": "Nieznana kategoria."},
+        help_text="id kategorii nadrzędnej; null na najwyższym poziomie.",
+    )
+
+    def validate_name(self, value):
+        if any(character in value for character in product_categories.REFUSED_CHARACTERS):
+            raise serializers.ValidationError(
+                f"Nazwa nie może mieć znaków {' '.join(product_categories.REFUSED_CHARACTERS)}",
+            )
+        return value
 
 
 class ProductImageSerializer(serializers.Serializer):

@@ -65,6 +65,14 @@ Stan na listopad 2026. Gdy coś z tej listy zostanie zrobione, usuń to stąd w 
   bierze do 1000 brakujących produktów. Zdjęć nie da się przestawiać (poza wyborem głównego) ani kadrować, a usunięte
   z produktu WooCommerce zostaje w bibliotece mediów sklepu. Ceny w WooCommerce i Magento są takie, jak wpisane w sklepie (brutto przy
   ustawieniu platformy). Lista jest czytana ze sklepu, więc nie otworzy się, gdy sklep nie działa.
+- **Kategorie w aplikacji**: nazwa i miejsce w drzewie, dodawanie i usuwanie. Opis, zdjęcie, kolejność i widoczność
+  zostają w panelu, a aplikacja zmienia tylko domyślny język. W PrestaShop nowa kategoria nie ma filtrów na swojej
+  stronie (szablon filtrów obejmuje kategorie z założenia sklepu). Domyślnej kategorii WooCommerce nie da się usunąć.
+- **Magento: pamięć podręczna gubi wpisy.** Mage-OS zapisuje indeks tagów w plikach bez blokady, więc równoległe
+  żądania mogą nadpisać sobie wpisy (np. indeks `MAGE`). Takiego wpisu nie usuwa ani zapis w API, ani
+  `cache:clean`, dopiero `cache:flush` albo koniec ważności: menu po godzinie, a strony w pamięci stron po dobie.
+  Dlatego nowa kategoria może pojawić się w menu z opóźnieniem (aplikacja o tym mówi). Do poprawienia
+  w obrazie: blokada w `FilesystemTagAdapter`.
 - **Powiadomienia push** o nowym zamówieniu przychodzą przy odczycie sklepu, więc do 15 minut po złożeniu. Tematy
   wybiera się dla wszystkich sklepów naraz, nie osobno dla każdego. E-maile o awarii dostaje tylko właściciel.
   Od razu dawałby je webhook sklepu (WooCommerce `order.created`) wołający platformę. Aplikacja nie ma jeszcze
@@ -114,8 +122,9 @@ kto co zmienił; nowe czynności dopisują do niej swoje wpisy. Zamówienia już
 czytane ze sklepu, zmiana statusu z numerem przesyłki i notatki zespołu ([backend.md](backend.md#zamówienia)).
 Produkty też mają już listę z wyszukiwaniem i filtrem braków, szczegóły, zmianę stanu, edycję, dodawanie, ukrywanie,
 usuwanie i zdjęcia z aparatu i z galerii ([backend.md](backend.md#produkty)). Warianty na razie w panelu.
+Kategorie dodaje się, zmienia, przenosi i usuwa na osobnym ekranie.
 
-1. **Kategorie, klienci (z wnioskami RODO) i kody rabatowe.**
+1. **Klienci (z wnioskami RODO), potem kody rabatowe.**
 2. **Co zostaje w panelu:** lista z linkami „Otwórz w panelu” i poradami.
 
 Klucz API sklepu może usunąć właściciel w panelu; aplikacja zgłasza wtedy odrzucony klucz, a naprawia to dopiero

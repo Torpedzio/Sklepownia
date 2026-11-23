@@ -24,10 +24,11 @@ class PrestaShopApi(ShopApi):
         """
         Saves through the webservice, which takes XML: <prestashop><resource><field>…; answers in JSON. A value is
         text, Translated ({language id: text}) for a field per language, or a list of (tag, value) for nested ones,
-        e.g. the product's associations.
+        e.g. the product's associations. `fields` may be a list of them, saved at once.
         """
         root = ElementTree.Element("prestashop")
-        _fill(ElementTree.SubElement(root, resource), fields.items())
+        for row in fields if isinstance(fields, list) else [fields]:
+            _fill(ElementTree.SubElement(root, resource), row.items())
         body = ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
         return self.request(method, path, params=params, data=body, headers={"Content-Type": "application/xml"})
 

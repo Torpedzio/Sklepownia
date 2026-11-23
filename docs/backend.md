@@ -23,6 +23,7 @@ backend/
 │   ├── emails.py      e-mail z danymi sklepu i logowaniem (szablony w templates/shops/email/)
 │   ├── orders.py      zamówienia wspólne dla platform: do kopii (Order) i szczegóły (OrderDetail), lista z kopii
 │   ├── products.py    produkty wspólne dla platform (Product, ProductDetail), czytane z API sklepu, zmiana stanu, edycja, dodawanie, usuwanie, zdjęcia
+│   ├── product_categories.py  kategorie produktów w sklepie: drzewo, dodawanie, zmiana nazwy i miejsca, usuwanie
 │   ├── pictures.py    zdjęcie produktu z aplikacji przygotowane dla sklepu (JPEG, rozmiar, bez metadanych)
 │   ├── sales.py       kopia zamówień ze sklepów i podsumowanie sprzedaży dla aplikacji
 │   ├── checklist.py   lista startowa nowego sklepu: kroki odhaczane same i liczenie produktów
@@ -363,9 +364,24 @@ Pola odpowiedzi: [api.md](api.md#produkty).
     Usunięcie okładki zostawiłoby produkt bez niej, więc najpierw okładką staje się następne zdjęcie.
   - Magento: cała galeria (`media_gallery_entries`) przez `POST products` z `id`, jak przy zmianie produktu; zdjęcie
     główne ma role `image`, `small_image` i `thumbnail`. Filmy i ukryte pozycje galerii zostają.
+- Kategorie ([shops/product_categories.py](../backend/shops/product_categories.py)): `read` układa drzewo w głąb
+  z wierszy `read_categories` (`TreeCategory` z `parent` i `products`), a `add`, `change` i `remove` najpierw je
+  czytają i same pilnują nazwy zajętej w tym samym miejscu, istnienia nadrzędnej, pętli (PrestaShop przyjmuje nawet
+  kategorię w samej sobie) i podkategorii przy usuwaniu. Wpisy historii: `category_created`, `category_updated`
+  (z poprzednią nazwą), `category_deleted`.
+  - WooCommerce: `products/categories` (do 10 stron po 100); nazwy WordPress trzyma z encjami (`&amp;`), więc odczyt
+    je zamienia. Usunięcie z `force=true`, bo kategorie nie mają kosza.
+  - PrestaShop: `categories` poniżej `PS_HOME_CATEGORY`. Kategoria najwyższego poziomu trafia też do górnego menu
+    (`MOD_BLOCKTOPMENU_ITEMS`, wpis `CAT<id>`), a przeniesiona w głąb albo usunięta z niego wypada. Menu trzyma gotowy
+    HTML do następnego zapisu kategorii, więc ustawienie zmienia się przed nim (a przy nowej kategorii jest zapisywana
+    drugi raz). Nieudana zmiana menu nie przerywa zmiany kategorii. Przed usunięciem produkty, dla których jest
+    domyślna, dostają kategorię strony głównej (PATCH po 100 naraz).
+  - Magento: `categories` poniżej `Default Category` (id 2), przeniesienie przez `categories/{id}/move`. Gdy sklep
+    odmówi nowej kategorii (zwykle zajęty adres z nazwy), druga próba dostaje własny `url_key`. Przy zapisie produktu
+    same `category_links` dopisują kategorie do dotychczasowych, dlatego idzie z nimi `category_ids`.
 - Symulacja (`FakeProvisioner`) ma 40 powtarzalnych produktów (część z wariantami, bez liczenia, ukryta, bez
   stanu, z formatowanym opisem) w trzech kategoriach i pamięta stany, zmiany, dodane i usunięte produkty
-  (`product_edits`).
+  (`product_edits`) oraz kategorie (`category_lists`).
 
 ### Lista startowa
 

@@ -14,7 +14,7 @@ from accounts.permissions import IsEmailVerified
 from billing.models import Plan
 from config.pictures import InvalidPicture
 
-from . import backups, checklist, documents, history, orders, products, sales, services, shop_settings, team
+from . import backups, checklist, documents, history, orders, product_categories, products, sales, services, shop_settings, team
 from .choices import MAX_CATEGORY_COUNT, MIN_CATEGORY_COUNT, VAT_RATES, Country, Currency, Industry, Language, Timezone
 from .models import (
     InvalidTransition, Shop, ShopCredentials, ShopEvent, ShopInvitation, ShopOperation, ShopOrder, ShopOrderNote,
@@ -47,6 +47,7 @@ from .serializers import (
     ProductImageUploadSerializer,
     ProductStockSerializer,
     ProductWriteSerializer,
+    CategoryWriteSerializer,
     ShopCategoriesSerializer,
     ShopProductDetailSerializer,
     ShopProductsSerializer,
@@ -71,13 +72,14 @@ VERIFIED_ACTIONS = (
     "shop_order", "shop_order_action", "shop_order_notes", "shop_order_note", "shop_products", "shop_product",
     "shop_product_stock", "shop_product_categories", "shop_product_create", "shop_product_update",
     "shop_product_delete", "shop_product_image_add", "shop_product_image_main", "shop_product_image",
+    "shop_category_create", "shop_category", "shop_category_delete",
 )
 # What the staff may do in a shop they serve; the rest (settings, backups, panel access, deletion…) is the owner's.
 STAFF_ACTIONS = (
     "list", "retrieve", "shop_sales", "refresh_sales", "shop_orders", "shop_order", "shop_order_action",
     "shop_order_notes", "shop_order_note", "shop_products", "shop_product", "shop_product_stock",
     "shop_product_categories", "shop_product_create", "shop_product_update", "shop_product_image_add",
-    "shop_product_image_main", "shop_product_image", "leave",
+    "shop_product_image_main", "shop_product_image", "shop_category_create", "shop_category", "leave",
 )
 OPERATION_HISTORY_LENGTH = 20
 HISTORY_PAGE = 30
@@ -88,6 +90,11 @@ NOT_ACTIVE = "Ustawienia można zmieniać, gdy sklep działa."
 ORDER_NOT_ACTIVE = "Szczegóły zamówienia zobaczysz, gdy sklep działa."
 ORDER_CHANGE_NOT_ACTIVE = "Zamówienie zmienisz, gdy sklep działa."
 PRODUCTS_NOT_ACTIVE = "Produkty zobaczysz, gdy sklep działa."
+CATEGORY_NOT_FOUND = "Sklep nie ma takiej kategorii."
+CATEGORY_NAME_TAKEN = "W tym miejscu jest już kategoria o takiej nazwie."
+HAS_SUBCATEGORIES = "Ta kategoria ma podkategorie. Najpierw je przenieś albo usuń."
+PARENT_GONE = "Sklep nie ma już tej kategorii nadrzędnej."
+PARENT_INSIDE = "Kategoria nie może trafić do samej siebie ani do swojej podkategorii."
 TOO_MANY_IMAGES = f"Produkt ma już {products.MAX_IMAGES} zdjęć. Usuń któreś, żeby dodać nowe."
 IMAGE_GONE = "Produkt nie ma już tego zdjęcia."
 SHOP_NOT_FOUND = "Nie ma tego sklepu na Twojej liście. Mógł zostać usunięty albo nie jesteś już w jego zespole."
@@ -656,6 +663,12 @@ class ShopViewSet(
         409: OpenApiResponse(description="Sklep nie działa."),
         503: OpenApiResponse(description="Sklep nie odpowiada, nie przyjął klucza aplikacji albo odrzucił zmianę."),
     }
+    CATEGORY_ERRORS = {
+        404: OpenApiResponse(description="Sklep nie ma takiej kategorii."),
+        409: OpenApiResponse(description="Sklep nie działa albo kategoria ma podkategorie."),
+        503: PRODUCT_ERRORS[503],
+    }
+    CATEGORY_ID = OpenApiParameter("category_id", str, OpenApiParameter.PATH, description="id kategorii.")
     PRODUCT_ID = OpenApiParameter("product_id", str, OpenApiParameter.PATH, description="external_id produktu.")
 
     @extend_schema(
@@ -708,7 +721,52 @@ class ShopViewSet(
     def shop_product_categories(self, request, pk=None):
         shop = self.get_object()
         return self._in_shop(shop, lambda: Response(
-            ShopCategoriesSerializer({"categories": products.categories(shop)}).data,
+            self._categories_payload(product_categories.read(shop)),
+        ))
+
+    @extend_schema(
+        request=CategoryWriteSerializer,
+        responses={201: ShopCategoriesSerializer, **CATEGORY_ERRORS},
+        operation_id="shops_product_categories_create",
+    )
+    @shop_product_categories.mapping.post
+    def shop_category_create(self, request, pk=None):
+        """Made in the shop now, visible to customers; answers with the shop's categories read again."""
+        shop = self.get_object()
+        serializer = CategoryWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fields = serializer.validated_data
+        return self._in_shop(shop, lambda: Response(
+            self._categories_payload(product_categories.add(shop, fields["name"], fields.get("parent"), request.user)),
+            status=status.HTTP_201_CREATED,
+        ))
+
+    @extend_schema(
+        parameters=[CATEGORY_ID],
+        request=CategoryWriteSerializer,
+        responses={200: ShopCategoriesSerializer, **CATEGORY_ERRORS},
+        operation_id="shops_product_category_update",
+    )
+    @action(detail=True, methods=["patch"], url_path=r"products/categories/(?P<category_id>[0-9]{1,20})")
+    def shop_category(self, request, pk=None, category_id=None):
+        """Its name or place; only the fields sent, and of those only what differs from the shop."""
+        shop = self.get_object()
+        serializer = CategoryWriteSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        return self._in_shop(shop, lambda: Response(self._categories_payload(
+            product_categories.change(shop, category_id, serializer.validated_data, request.user),
+        )))
+
+    @extend_schema(
+        parameters=[CATEGORY_ID], request=None, responses={200: ShopCategoriesSerializer, **CATEGORY_ERRORS},
+        operation_id="shops_product_category_destroy",
+    )
+    @shop_category.mapping.delete
+    def shop_category_delete(self, request, pk=None, category_id=None):
+        """The owner's only; one without subcategories. Its products stay in the shop."""
+        shop = self.get_object()
+        return self._in_shop(shop, lambda: Response(
+            self._categories_payload(product_categories.remove(shop, category_id, request.user)),
         ))
 
     @extend_schema(
@@ -839,10 +897,24 @@ class ShopViewSet(
             return Response({"detail": IMAGE_GONE}, status=status.HTTP_404_NOT_FOUND)
         except products.SaleNotBelowPrice:
             return Response({"sale_price": [SALE_NOT_BELOW_PRICE]}, status=status.HTTP_400_BAD_REQUEST)
+        except product_categories.CategoryGone:
+            return Response({"detail": CATEGORY_NOT_FOUND}, status=status.HTTP_404_NOT_FOUND)
+        except product_categories.HasSubcategories:
+            return Response({"detail": HAS_SUBCATEGORIES}, status=status.HTTP_409_CONFLICT)
+        except product_categories.NameTaken:
+            return Response({"name": [CATEGORY_NAME_TAKEN]}, status=status.HTTP_400_BAD_REQUEST)
+        except product_categories.ParentGone:
+            return Response({"parent": [PARENT_GONE]}, status=status.HTTP_400_BAD_REQUEST)
+        except product_categories.ParentInside:
+            return Response({"parent": [PARENT_INSIDE]}, status=status.HTTP_400_BAD_REQUEST)
         except NotInShop:
             return Response({"detail": PRODUCT_NOT_FOUND}, status=status.HTTP_404_NOT_FOUND)
         except ShopApiError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+    @staticmethod
+    def _categories_payload(categories):
+        return ShopCategoriesSerializer({"categories": categories}).data
 
     def _product_payload(self, shop, product):
         return ShopProductDetailSerializer(product, context={"currency": shop.config.currency}).data

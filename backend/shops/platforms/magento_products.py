@@ -5,11 +5,12 @@ import secrets
 from datetime import date
 from urllib.parse import quote
 
+from ..product_categories import TreeCategory
 from ..products import (
     Category, Filter, Image, Product, ProductDetail, ProductPage, description_markup, description_text, gross, stock_count,
     url_slug,
 )
-from ..remote import UPLOAD_TIMEOUT, NotInShop
+from ..remote import UPLOAD_TIMEOUT, NotInShop, ShopApiError
 
 # The single source of a shop the platform set up.
 SOURCE = "default"
@@ -22,8 +23,9 @@ CATALOG_AND_SEARCH = 4
 # Magento's default attribute set for products, and the main website.
 DEFAULT_ATTRIBUTE_SET = 4
 MAIN_WEBSITE = 1
-# The tree's root and the store's root category, which every category is under.
+# The tree's root and the store's root category, which every category is under; the latter's id.
 ROOT_LEVELS = 1
+STORE_ROOT = 2
 # The roles of the main photo: on the product page, in the lists and in the cart.
 MAIN_TYPES = ["image", "small_image", "thumbnail"]
 # The most sold-out products the filter looks through.
@@ -69,17 +71,46 @@ class MagentoProducts:
         )
 
     def read_categories(self, shop):
-        """The tree, depth first, below the store's root category."""
+        """The tree below the store's root category."""
         found = []
 
-        def walk(node):
-            if int(node.get("level") or 0) > ROOT_LEVELS:
-                found.append(Category(str(node["id"]), node.get("name") or ""))
+        def walk(node, parent=None):
+            below = int(node.get("level") or 0) > ROOT_LEVELS
+            if below:
+                found.append(TreeCategory(
+                    str(node["id"]), node.get("name") or "", parent=parent, products=int(node.get("product_count") or 0),
+                ))
             for child in node.get("children_data") or []:
-                walk(child)
+                walk(child, str(node["id"]) if below else None)
 
         walk(self.api(shop).get("categories"))
         return tuple(found)
+
+    def create_category(self, shop, name, parent):
+        api = self.api(shop)
+        body = {"name": name, "parent_id": int(parent or STORE_ROOT), "is_active": True, "include_in_menu": True}
+        try:
+            api.post("categories", json={"category": body})
+        except ShopApiError as exc:
+            if type(exc) is not ShopApiError:
+                raise
+            # Most likely its address, made from the name, is taken ("Kawa" and "Kawa!"): once more with one of its own.
+            address = f"{url_slug(name)[:60] or 'kategoria'}-{secrets.token_hex(3)}"
+            api.post("categories", json={"category": {
+                **body, "custom_attributes": [{"attribute_code": "url_key", "value": address}],
+            }})
+
+    def update_category(self, shop, category, changes):
+        api = self.api(shop)
+        path = f"categories/{int(category.id)}"
+        if "parent" in changes:
+            # Last among its new siblings.
+            api.put(f"{path}/move", json={"parentId": int(changes["parent"] or STORE_ROOT)})
+        if "name" in changes:
+            api.put(path, json={"category": {"name": changes["name"]}})
+
+    def delete_category(self, shop, category):
+        self.api(shop).delete(f"categories/{int(category.id)}")
 
     def update_product(self, shop, product, changes):
         api = self.api(shop)
@@ -295,6 +326,9 @@ def _body(fields):
         body["extension_attributes"] = {"category_links": [
             {"position": index, "category_id": str(id)} for index, id in enumerate(fields["categories"])
         ]}
+        if fields["categories"]:
+            # The links alone are added to the product's categories; with these they take their place.
+            attributes.append({"attribute_code": "category_ids", "value": [str(id) for id in fields["categories"]]})
     if "visible" in fields:
         body["status"] = ENABLED if fields["visible"] else DISABLED
     if attributes:

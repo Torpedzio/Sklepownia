@@ -172,7 +172,25 @@ class BaseProvisioner:
         raise NotImplementedError
 
     def read_categories(self, shop):
-        """shops.products.Category of the products, in the shop's order, without the root ones. Read-only."""
+        """
+        shops.product_categories.TreeCategory of every product category, siblings in the shop's order, without the root
+        ones (a top one has no parent). Read-only.
+        """
+        raise NotImplementedError
+
+    def create_category(self, shop, name, parent):
+        """In the category with the id `parent`, None for the top, visible to customers also in the shop's menu."""
+        raise NotImplementedError
+
+    def update_category(self, shop, category, changes):
+        """
+        Saves `changes` ("name", "parent": None for the top; only what changed, checked) to `category`, a TreeCategory,
+        keeping its address. Raises shops.remote.ShopApiError (NotInShop when it's gone).
+        """
+        raise NotImplementedError
+
+    def delete_category(self, shop, category):
+        """`category` has no subcategories; its products stay in the shop."""
         raise NotImplementedError
 
     def update_product(self, shop, product, changes):

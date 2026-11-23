@@ -389,9 +389,10 @@ describe("the product's photos", () => {
 
 const CATEGORIES = {
   categories: [
-    { id: '3', name: 'Kawa' },
-    { id: '4', name: 'Herbata' },
-    { id: '5', name: 'Prezenty' },
+    { id: '3', name: 'Kawa', parent: null, products: 2 },
+    { id: '4', name: 'Herbata', parent: null, products: 0 },
+    { id: '5', name: 'Prezenty', parent: null, products: 1 },
+    { id: '6', name: 'Kawa', parent: '5', products: 1 },
   ],
 };
 
@@ -439,6 +440,14 @@ describe('the product form', () => {
       params: { id: '7', productId: '42' },
     });
     expect((readQuery('/shops/7/products/42/').data as ProductDetail).name).toBe('Kubek');
+  });
+
+  test('names subcategories with their parents and leads to the categories', async () => {
+    await openForm('new', {});
+
+    expect(await screen.findByRole('checkbox', { name: 'Prezenty › Kawa' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Dodaj albo zmień kategorie' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/shops/[id]/products/categories', params: { id: '7' } });
   });
 
   test('checks the name, the prices and the sale before sending', async () => {

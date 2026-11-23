@@ -167,13 +167,6 @@ def set_stock(shop, external_id, quantity, actor):
         )
 
 
-def categories(shop):
-    """The shop's product categories (Category), in the shop's order, without the root ones every product is in."""
-    from .provisioning import get_provisioner
-
-    return _call("the categories", shop, get_provisioner(shop.platform).read_categories, shop)
-
-
 def update(shop, external_id, changes, actor):
     """
     Saves `changes` ({field in FIELDS: value}; `sale_price` None ends the sale) and returns the product read again.

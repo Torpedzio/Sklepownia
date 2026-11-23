@@ -1,13 +1,18 @@
 """PrestaShop products through its webservice, mixed into PrestaShopProvisioner."""
 
+import logging
+from datetime import datetime
 from decimal import Decimal
 
+from ..product_categories import TreeCategory
 from ..products import (
     Category, Filter, Image, Product, ProductDetail, ProductPage, description_markup, description_text, gross, page_of,
     stock_count, url_slug,
 )
-from ..remote import NotInShop
+from ..remote import NotInShop, ShopApiError
 from ..remote.prestashop import Translated
+
+logger = logging.getLogger(__name__)
 
 # The webservice works the price out as the shop does: gross, and `final` after the sale.
 PRICES = {"price[final][use_tax]": "1", "price[regular][use_tax]": "1", "price[regular][use_reduction]": "0"}
@@ -29,6 +34,10 @@ STOCK_FIELDS = (
 # Types whose own stock the app sets: combinations and packs count it in their parts.
 COUNTED_TYPES = {"standard", "virtual"}
 OUT_OF_STOCK_RANGE = "[-999999999,0]"
+# The top menu's items ("CAT3,CAT4,…"); categories inside these come with them.
+MENU_SETTING = "MOD_BLOCKTOPMENU_ITEMS"
+# Products saved in one request.
+BATCH = 100
 
 
 class PrestaShopProducts:
@@ -77,22 +86,81 @@ class PrestaShopProducts:
         )
 
     def read_categories(self, shop):
-        """The tree below the home category, depth first in the shop's order."""
+        """The ones below the home category; the root and home ones lead to no top one, so the tree leaves them out."""
+        api = self.api(shop)
+        home = _settings(api)["PS_HOME_CATEGORY"]
+        rows = _rows(api.get("categories", {
+            "display": "[id,name,id_parent,position,nb_products_recursive]",
+        }), "categories")
+        return tuple(TreeCategory(
+            str(row["id"]), _text(row.get("name")),
+            parent=None if str(row["id_parent"]) == home else str(row["id_parent"]),
+            # -1 when it has none.
+            products=max(int(row.get("nb_products_recursive") or 0), 0),
+        ) for row in sorted(rows, key=lambda row: int(row.get("position") or 0)))
+
+    def create_category(self, shop, name, parent):
         api = self.api(shop)
         settings = _settings(api)
-        rows = _rows(api.get("categories", {"display": "[id,name,id_parent,position]"}), "categories")
-        children = {}
-        for row in sorted(rows, key=lambda row: int(row.get("position") or 0)):
-            children.setdefault(str(row["id_parent"]), []).append(row)
-        found = []
+        language = settings["PS_LANG_DEFAULT"]
+        id = int(api.send_xml("POST", "categories", "category", {
+            "id_parent": parent or settings["PS_HOME_CATEGORY"], "active": 1,
+            "name": Translated({language: name}),
+            "link_rewrite": Translated({language: url_slug(name)[:120] or "kategoria"}),
+        })["category"]["id"])
+        if parent is None and self._set_in_menu(api, shop, id, True):
+            # The menu keeps its markup until a category is saved.
+            api.send_xml("PATCH", f"categories/{id}", "category", {"id": id, "active": 1})
 
-        def walk(parent):
-            for row in children.get(parent, []):
-                found.append(Category(str(row["id"]), _text(row.get("name"))))
-                walk(str(row["id"]))
+    def update_category(self, shop, category, changes):
+        api = self.api(shop)
+        settings = _settings(api)
+        id = int(category.id)
+        fields = {"id": id}
+        if "name" in changes:
+            fields["name"] = Translated({settings["PS_LANG_DEFAULT"]: changes["name"]})
+        if "parent" in changes:
+            fields["id_parent"] = changes["parent"] or settings["PS_HOME_CATEGORY"]
+            # First, as saving the category refreshes the menu.
+            self._set_in_menu(api, shop, id, changes["parent"] is None)
+        api.send_xml("PATCH", f"categories/{id}", "category", fields)
 
-        walk(settings["PS_HOME_CATEGORY"])
-        return tuple(found)
+    def delete_category(self, shop, category):
+        api = self.api(shop)
+        home = _settings(api)["PS_HOME_CATEGORY"]
+        id = int(category.id)
+        # Products keep pointing at a deleted main category; the home one takes its place.
+        rows = _rows(api.get("products", {"filter[id_category_default]": f"[{id}]", "display": "[id]"}), "products")
+        for start in range(0, len(rows), BATCH):
+            api.send_xml("PATCH", "products", "product", [
+                {"id": int(row["id"]), "id_category_default": home} for row in rows[start:start + BATCH]
+            ])
+        self._set_in_menu(api, shop, id, False)
+        api.delete(f"categories/{id}")
+
+    @staticmethod
+    def _set_in_menu(api, shop, id, shown):
+        """Whether the top menu was changed. A failure here isn't one of the category's: the panel can fix the menu."""
+        try:
+            row = _first(api.get("configurations", {
+                "filter[name]": f"[{MENU_SETTING}]", "display": "[id,value]",
+            }), "configurations")
+            # Without the setting the shop has another menu.
+            if not row:
+                return False
+            item = f"CAT{id}"
+            items = [entry for entry in str(row.get("value") or "").split(",") if entry]
+            if (item in items) == shown:
+                return False
+            items = [*items, item] if shown else [entry for entry in items if entry != item]
+            api.send_xml("PATCH", f"configurations/{int(row['id'])}", "configuration", {
+                # The setting's own date may be 0000-00-00, which the webservice refuses to save.
+                "id": int(row["id"]), "value": ",".join(items), "date_add": f"{datetime.now():%Y-%m-%d %H:%M:%S}",
+            })
+            return True
+        except ShopApiError as exc:
+            logger.warning("Shop %s: the menu wasn't changed for category %s: %s", shop.pk, id, exc)
+            return False
 
     def update_product(self, shop, product, changes):
         api = self.api(shop)

@@ -62,9 +62,14 @@ export default function ShopProductsScreen() {
           <ThemedText type="title">Produkty</ThemedText>
           {shop ? <ThemedText themeColor="textSecondary">{shop.name}</ThemedText> : null}
         </View>
-        <Link href={{ pathname: '/shops/[id]/products/new', params: { id } }} asChild>
-          <Button title="Dodaj produkt" icon="plus" />
-        </Link>
+        <View style={styles.headerButtons}>
+          <Link href={{ pathname: '/shops/[id]/products/categories', params: { id } }} asChild>
+            <Button title="Kategorie" icon="category" variant="secondary" />
+          </Link>
+          <Link href={{ pathname: '/shops/[id]/products/new', params: { id } }} asChild>
+            <Button title="Dodaj produkt" icon="plus" />
+          </Link>
+        </View>
       </View>
     </>
   );
@@ -217,6 +222,11 @@ const styles = StyleSheet.create({
   headerText: {
     gap: Spacing.one,
     flexShrink: 1,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
   },
   filters: {
     gap: Spacing.three,

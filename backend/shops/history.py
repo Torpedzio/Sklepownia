@@ -63,7 +63,13 @@ def detail(event):
         return f"{event.data.get('name', '')}: {count}"
     if event.kind == Kind.PRODUCT_UPDATED:
         return ": ".join(filter(None, [event.data.get("name", ""), ", ".join(event.data.get("fields", []))]))
-    if event.kind in (Kind.PRODUCT_CREATED, Kind.PRODUCT_DELETED):
+    if event.kind == Kind.CATEGORY_UPDATED:
+        name, before = event.data.get("name", ""), event.data.get("before")
+        moved = [field for field in event.data.get("fields", []) if field != "Nazwa"]
+        return ": ".join(filter(None, [f"{before} → {name}" if before else name, ", ".join(moved)]))
+    if event.kind in (
+        Kind.PRODUCT_CREATED, Kind.PRODUCT_DELETED, Kind.CATEGORY_CREATED, Kind.CATEGORY_DELETED,
+    ):
         return event.data.get("name", "")
     if event.kind == Kind.MEMBER_REMOVED:
         return event.data.get("name") or event.data.get("email", "")

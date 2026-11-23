@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -12,6 +13,7 @@ import { useNotify } from '@/context/notifications';
 import { useApiQuery } from '@/hooks/use-api-query';
 import { useTheme } from '@/hooks/use-theme';
 import { api, ApiError } from '@/lib/api';
+import { categoryPath } from '@/lib/categories';
 import { currencySymbol } from '@/lib/format';
 import type { Platform, ProductCategories, ProductDetail, ProductFields } from '@/lib/types';
 
@@ -161,7 +163,7 @@ export function ProductForm({
 
   const options = (categories.data?.categories ?? []).map((category) => ({
     value: category.id,
-    label: category.name,
+    label: categoryPath(categories.data?.categories ?? [], category.id),
   }));
 
   return (
@@ -270,7 +272,7 @@ export function ProductForm({
             />
           ) : (
             <ThemedText type="small" themeColor="textSecondary">
-              Sklep nie ma jeszcze kategorii. Dodasz je w panelu sklepu.
+              Sklep nie ma jeszcze kategorii.
             </ThemedText>
           )
         ) : categories.error ? (
@@ -283,6 +285,10 @@ export function ProductForm({
         ) : (
           <ActivityIndicator style={styles.start} />
         )}
+        {/* This form waits underneath, and the new category is there on the way back. */}
+        <Link href={{ pathname: '/shops/[id]/products/categories', params: { id: shopId } }} asChild>
+          <Button title="Dodaj albo zmień kategorie" variant="ghost" icon="category" style={styles.start} />
+        </Link>
         <SwitchRow
           label="Widoczny w sklepie"
           description="Wyłączony: klienci go nie znajdą ani nie kupią."

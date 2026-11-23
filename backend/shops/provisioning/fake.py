@@ -1,6 +1,7 @@
 import random
 import secrets
 import time
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 
@@ -11,7 +12,8 @@ from .. import shop_settings
 from ..models import Server, Shop, ShopChecklist, ShopCredentials, ShopSettings
 from ..orders import Action, Address, Order, OrderDetail, OrderLine, Status, actions_for, customer_label
 from ..platforms import platform_info
-from ..products import Category, Filter, Image, Product, ProductDetail, ProductPage, page_of
+from ..product_categories import TreeCategory
+from ..products import Filter, Image, Product, ProductDetail, ProductPage, page_of
 from ..remote import NotInShop, ShopApiError
 from ..remote.fake import FakeApi
 from .base import (
@@ -29,7 +31,7 @@ FAKE_PRODUCTS = ("Kubek ceramiczny", "Świeca sojowa", "Notes w kratkę", "Torba
 FAKE_SHIPPING = Decimal("14.99")
 # How many made-up products a shop has, newest (highest id) first; more than one page.
 FAKE_PRODUCT_COUNT = 40
-FAKE_CATEGORIES = (Category("1", "Prezenty"), Category("2", "Dom"), Category("3", "Kuchnia"))
+FAKE_CATEGORIES = (TreeCategory("1", "Prezenty"), TreeCategory("2", "Dom"), TreeCategory("3", "Kuchnia", parent="2"))
 
 
 class FakeProvisioner(BaseProvisioner):
@@ -54,6 +56,8 @@ class FakeProvisioner(BaseProvisioner):
     stocks = {}
     # {(shop pk, product id): {field: value}} changed from the app; "created" and "deleted" mark the product's fate.
     product_edits = {}
+    # {shop pk: its TreeCategory list} once changed from the app; FAKE_CATEGORIES until then.
+    category_lists = {}
 
     def run_step(self, key, shop):
         time.sleep(settings.FAKE_PROVISIONER_STEP_DELAY)
@@ -278,7 +282,30 @@ class FakeProvisioner(BaseProvisioner):
 
     def read_categories(self, shop):
         FakeApi(shop).ping()
-        return FAKE_CATEGORIES
+        counts = {}
+        for id in self._product_ids(shop):
+            for category in self._detail(shop, id).categories:
+                counts[category.id] = counts.get(category.id, 0) + 1
+        return tuple(replace(category, products=counts.get(category.id, 0)) for category in self._categories(shop))
+
+    def create_category(self, shop, name, parent):
+        self._fail_at("create_category", shop)
+        categories = self._categories(shop)
+        id = str(max((int(category.id) for category in categories), default=0) + 1)
+        self.category_lists[shop.pk] = [*categories, TreeCategory(id, name, parent=parent)]
+
+    def update_category(self, shop, category, changes):
+        self._fail_at("update_category", shop)
+        self.category_lists[shop.pk] = [
+            replace(other, **changes) if other.id == category.id else other for other in self._categories(shop)
+        ]
+
+    def delete_category(self, shop, category):
+        self._fail_at("delete_category", shop)
+        self.category_lists[shop.pk] = [other for other in self._categories(shop) if other.id != category.id]
+
+    def _categories(self, shop):
+        return self.category_lists.get(shop.pk, FAKE_CATEGORIES)
 
     def set_product_stock(self, shop, product, quantity):
         self._fail_at("set_product_stock", shop)
@@ -359,7 +386,7 @@ class FakeProvisioner(BaseProvisioner):
             price, sale = edits.get("price", price), edits.get("sale_price", sale)
             fields.update({name: edits[name] for name in fields if name in edits})
         images = edits.get("images", [])
-        names = dict((category.id, category) for category in FAKE_CATEGORIES)
+        names = {category.id: category for category in self._categories(shop)}
         return ProductDetail(
             external_id=external_id, name=fields["name"], sku=fields["sku"],
             price=sale if sale is not None else price, regular_price=price if sale is not None else None,
