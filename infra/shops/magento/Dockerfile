@@ -51,6 +51,11 @@ WORKDIR /var/www/html
 COPY php.ini /usr/local/etc/php/conf.d/zz-magento.ini
 RUN printf '/var/www/data/\n/var/www/html/app/etc/env.php\n' > /usr/local/etc/php/opcache-blacklist.txt
 COPY --from=build --chown=www-data:www-data /var/www/html /var/www/html
+# Our fix of the cache; after the long build, so changing it doesn't repeat that. Fails when the code has changed.
+COPY cache-tags.patch /tmp/cache-tags.patch
+RUN patch -p1 --fuzz=0 --no-backup-if-mismatch < /tmp/cache-tags.patch \
+    && chown www-data:www-data vendor/mage-os/framework/Cache/Frontend/Adapter/SymfonyAdapters/FilesystemTagAdapter.php \
+    && rm /tmp/cache-tags.patch
 COPY entrypoint.sh /usr/local/bin/magento-entrypoint
 # Per-shop files live in the volume; the code points there.
 RUN mv pub/media /opt/media-skeleton \

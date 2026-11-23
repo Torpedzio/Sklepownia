@@ -74,6 +74,15 @@ Otwarcie sklepu, zasady zakupów i motyw zmienia się w panelu Magento.
   i `app/etc/env.php` są wyłączone z opcache ([php.ini](php.ini), `opcache-blacklist.txt`), bo zmieniają się
   w działającym sklepie (np. ustawienia pamięci podręcznej w panelu), a reszta kodu jest stała
   (`opcache.validate_timestamps=0`).
+- **Łatka pamięci podręcznej** ([cache-tags.patch](cache-tags.patch)). Mage-OS 4.0.0 trzyma indeks tagów w plikach
+  (`var/cache/tags`) i dopisuje do nich bez blokady na odczyt i zapis, więc równoległe żądania gubiły wpisy.
+  Zgubionego wpisu nie usuwał zapis w API ani `cache:clean`, dopiero `cache:flush` albo koniec ważności (menu po
+  godzinie, strony po dobie), np. nowa kategoria nie pojawiała się w menu. Łatka czyta i zmienia plik tagu pod jedną
+  blokadą. Dockerfile nakłada ją po długim budowaniu, a gdy kod Mage-OS się zmieni, budowanie się nie uda: wtedy łatkę
+  trzeba poprawić albo usunąć, jeśli Mage-OS ma już własną blokadę.
+- **Nowy obraz w działających sklepach:** po `docker compose build magento` uruchom w kontenerze workera
+  `python manage.py update_shop_containers <adresy sklepów>`. Pamięć podręczna jest w wolumenie i przetrwa, więc gdy
+  zmiana jej dotyczy, uruchom jeszcze `docker exec -u www-data shop-<id> php bin/magento cache:flush`.
 - **Adres https:** `setup:install` przyjmuje `--base-url-secure` tylko z `https://`, więc lokalnie (http) go nie podajemy.
 - **Kategorie** zapisujemy przez `CategoryRepository` z samym `parent_id`; ścieżkę (`1/2/<id>`) liczy Magento.
   Ustawiona ręcznie ścieżka rodzica daje kategorie, których nie widać w menu.

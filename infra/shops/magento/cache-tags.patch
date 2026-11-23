@@ -1,0 +1,156 @@
+Mage-OS 4.0.0 reads a cache tag's file, adds an id and writes it all back, locking only the write, so concurrent
+requests drop each other's ids: entries left out of a tag's file are no longer cleaned when e.g. a category changes.
+Here a file is read and changed under one lock. Drop the patch once Mage-OS does that itself.
+
+--- a/vendor/mage-os/framework/Cache/Frontend/Adapter/SymfonyAdapters/FilesystemTagAdapter.php
++++ b/vendor/mage-os/framework/Cache/Frontend/Adapter/SymfonyAdapters/FilesystemTagAdapter.php
+@@ -62,50 +62,68 @@
+      */
+     private function getTagIds(string $tag): array
+     {
+-        $file = $this->getTagFile($tag);
+-
+-        if (!file_exists($file)) {
++        $handle = @fopen($this->getTagFile($tag), 'r');
++        if ($handle === false) {
+             return [];
+         }
+ 
+-        $content = @file_get_contents($file);
+-        if ($content === false || $content === '') {
+-            return [];
+-        }
++        // Shared lock: never a file another process is just writing.
++        flock($handle, LOCK_SH);
++        $ids = $this->parseIds((string)stream_get_contents($handle));
++        fclose($handle);
+ 
+-        // IDs are stored one per line
++        return $ids;
++    }
++
++    /**
++     * IDs of a tag file's content, stored one per line
++     *
++     * @param string $content
++     * @return array
++     */
++    private function parseIds(string $content): array
++    {
+         $ids = trim(substr($content, 0, strrpos($content, "\n") ?: strlen($content)));
+         return $ids !== '' ? explode("\n", $ids) : [];
+     }
+ 
+     /**
+-     * Write IDs to a tag file
++     * Open a tag file for changing, locked against other processes until it is closed
+      *
+      * @param string $tag
+-     * @param array $ids
+-     * @return void
++     * @param string $mode
++     * @return resource|null Null when the file doesn't exist and $mode doesn't create it
+      */
+-    private function setTagIds(string $tag, array $ids): void
++    private function lockTagFile(string $tag, string $mode)
+     {
+         $file = $this->getTagFile($tag);
+ 
+-        if (empty($ids)) {
+-            // Remove tag file if no IDs
+-            @unlink($file);
+-            return;
+-        }
+-
+-        // Ensure directory exists before writing (defensive check)
+-        if (!is_dir($this->tagDirectory)) {
+-            @mkdir($this->tagDirectory, 0770, true);
+-        }
+-
+-        // Write IDs, one per line, with trailing newline
+-        $content = implode("\n", $ids) . "\n";
+-        if (@file_put_contents($file, $content, LOCK_EX) === false) {
+-            throw new \RuntimeException(
+-                sprintf('Failed to write tag file: %s', $file)
+-            );
++        while (true) {
++            $handle = @fopen($file, $mode);
++            if ($handle === false && $mode === 'c+' && !is_dir($this->tagDirectory)) {
++                // Ensure directory exists before writing (defensive check)
++                @mkdir($this->tagDirectory, 0770, true);
++                $handle = @fopen($file, $mode);
++            }
++            if ($handle === false) {
++                if ($mode !== 'c+') {
++                    return null;
++                }
++                throw new \RuntimeException(
++                    sprintf('Failed to write tag file: %s', $file)
++                );
++            }
++            if (!flock($handle, LOCK_EX)) {
++                fclose($handle);
++                throw new \RuntimeException(
++                    sprintf('Failed to lock tag file: %s', $file)
++                );
++            }
++            // Removed by another process while this one waited for the lock: what it wrote there would be lost.
++            if (fstat($handle)['nlink'] > 0) {
++                return $handle;
++            }
++            fclose($handle);
+         }
+     }
+ 
+@@ -118,10 +136,18 @@
+      */
+     private function addIdToTag(string $tag, string $id): void
+     {
+-        $ids = $this->getTagIds($tag);
+-        if (!in_array($id, $ids, true)) {
+-            $ids[] = $id;
+-            $this->setTagIds($tag, $ids);
++        $handle = $this->lockTagFile($tag, 'c+');
++        $written = true;
++        if (!in_array($id, $this->parseIds((string)stream_get_contents($handle)), true)) {
++            fseek($handle, 0, SEEK_END);
++            $written = fwrite($handle, $id . "\n") !== false && fflush($handle);
++        }
++        fclose($handle);
++
++        if (!$written) {
++            throw new \RuntimeException(
++                sprintf('Failed to write tag file: %s', $this->getTagFile($tag))
++            );
+         }
+     }
+ 
+@@ -134,13 +160,23 @@
+      */
+     private function removeIdFromTag(string $tag, string $id): void
+     {
+-        $ids = $this->getTagIds($tag);
+-        $key = array_search($id, $ids, true);
++        $handle = $this->lockTagFile($tag, 'r+');
++        if ($handle === null) {
++            return;
++        }
+ 
+-        if ($key !== false) {
+-            unset($ids[$key]);
+-            $this->setTagIds($tag, array_values($ids));
++        $ids = $this->parseIds((string)stream_get_contents($handle));
++        $left = array_diff($ids, [$id]);
++        if (!$left) {
++            // Remove tag file if no IDs
++            @unlink($this->getTagFile($tag));
++        } elseif (count($left) < count($ids)) {
++            ftruncate($handle, 0);
++            rewind($handle);
++            fwrite($handle, implode("\n", $left) . "\n");
++            fflush($handle);
+         }
++        fclose($handle);
+     }
+ 
+     /**

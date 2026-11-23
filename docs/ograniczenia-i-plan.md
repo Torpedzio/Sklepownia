@@ -68,11 +68,6 @@ Stan na listopad 2026. Gdy coś z tej listy zostanie zrobione, usuń to stąd w 
 - **Kategorie w aplikacji**: nazwa i miejsce w drzewie, dodawanie i usuwanie. Opis, zdjęcie, kolejność i widoczność
   zostają w panelu, a aplikacja zmienia tylko domyślny język. W PrestaShop nowa kategoria nie ma filtrów na swojej
   stronie (szablon filtrów obejmuje kategorie z założenia sklepu). Domyślnej kategorii WooCommerce nie da się usunąć.
-- **Magento: pamięć podręczna gubi wpisy.** Mage-OS zapisuje indeks tagów w plikach bez blokady, więc równoległe
-  żądania mogą nadpisać sobie wpisy (np. indeks `MAGE`). Takiego wpisu nie usuwa ani zapis w API, ani
-  `cache:clean`, dopiero `cache:flush` albo koniec ważności: menu po godzinie, a strony w pamięci stron po dobie.
-  Dlatego nowa kategoria może pojawić się w menu z opóźnieniem (aplikacja o tym mówi). Do poprawienia
-  w obrazie: blokada w `FilesystemTagAdapter`.
 - **Powiadomienia push** o nowym zamówieniu przychodzą przy odczycie sklepu, więc do 15 minut po złożeniu. Tematy
   wybiera się dla wszystkich sklepów naraz, nie osobno dla każdego. E-maile o awarii dostaje tylko właściciel.
   Od razu dawałby je webhook sklepu (WooCommerce `order.created`) wołający platformę. Aplikacja nie ma jeszcze

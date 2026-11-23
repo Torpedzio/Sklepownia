@@ -176,9 +176,8 @@ export default function ShopCategoriesScreen() {
       <ThemedText type="small" themeColor="textSecondary">
         {shop?.platform === 'woocommerce'
           ? 'Liczba produktów to te widoczne dla klientów, bez podkategorii.'
-          : 'Liczba produktów obejmuje podkategorie.'}
-        {shop?.platform === 'magento' ? ' Zmiany w menu sklepu mogą się pokazać nawet po godzinie.' : ''} Opis, zdjęcie
-        i kolejność kategorii zmienisz na razie w panelu sklepu.
+          : 'Liczba produktów obejmuje podkategorie.'}{' '}
+        Opis, zdjęcie i kolejność kategorii zmienisz na razie w panelu sklepu.
       </ThemedText>
     </Page>
   );
