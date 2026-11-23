@@ -322,6 +322,7 @@ CELERY_BEAT_SCHEDULE = {
     "reconcile-payments": {"task": "billing.tasks.reconcile_payments", "schedule": 5 * 60},
     "process-invoices": {"task": "billing.tasks.process_invoices", "schedule": 5 * 60},
     "sync-shop-orders": {"task": "shops.tasks.sync_all_shop_orders", "schedule": SHOP_ORDERS_SYNC_MINUTES * 60},
+    "connect-shops": {"task": "shops.tasks.connect_shops", "schedule": 60 * 60, "options": {"expires": 60 * 60}},
     "check-push-receipts": {"task": "push.tasks.check_push_receipts", "schedule": 15 * 60},
     "back-up-shops": {"task": "shops.tasks.back_up_all_shops", "schedule": crontab(hour=SHOPS_BACKUP_HOUR, minute=0)},
     # Expires: rounds queued behind a busy worker would run back to back and count a shop's failures seconds apart.

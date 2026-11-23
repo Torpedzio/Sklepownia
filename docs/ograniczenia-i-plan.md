@@ -82,6 +82,10 @@ Stan na listopad 2026. Gdy coś z tej listy zostanie zrobione, usuń to stąd w 
   a w WooCommerce także po e-mailu. W PrestaShop kod z aplikacji może połączyć się z kodem z panelu, który nie ma
   ograniczenia łączenia; liczba użyć obejmuje też anulowane zamówienia. Kod bez terminu ma w panelu PrestaShop rok 2099,
   a bez limitu milion użyć. W WooCommerce panel pokazuje jako termin dzień po ostatnim dniu kodu.
+- **Klucz API sklepu** odnawia się sam, ale odrzucony dopiero wtedy, gdy ktoś otworzy w aplikacji coś, co czyta sklep.
+  Nowy klucz nie pomoże, gdy API blokuje wtyczka albo administrator sklepu jest usunięty: worker próbuje do kilku razy
+  dziennie, a błąd widać w historii sklepu i w logu, bez alarmu do obsługi platformy. W Magento przy tej okazji sklep
+  z nieaktualnego obrazu dostaje nowy kontener i nie odpowiada przez kilkanaście sekund.
 - **Powiadomienia push** o nowym zamówieniu przychodzą przy odczycie sklepu, więc do 15 minut po złożeniu. Tematy
   wybiera się dla wszystkich sklepów naraz, nie osobno dla każdego. E-maile o awarii dostaje tylko właściciel.
   Od razu dawałby je webhook sklepu (WooCommerce `order.created`) wołający platformę. Aplikacja nie ma jeszcze
@@ -135,9 +139,6 @@ Kategorie dodaje się, zmienia, przenosi i usuwa na osobnym ekranie. Klienci maj
 ([backend.md](backend.md#klienci)), a kody rabatowe listę i formularz ([backend.md](backend.md#kody-rabatowe)).
 
 1. **Co zostaje w panelu:** lista z linkami „Otwórz w panelu” i poradami.
-
-Klucz API sklepu może usunąć właściciel w panelu; aplikacja zgłasza wtedy odrzucony klucz, a naprawia to dopiero
-`connect_shop_api`. Do rozważenia: samoczynne odnowienie klucza przez worker.
 
 ## Inne platformy sklepów
 

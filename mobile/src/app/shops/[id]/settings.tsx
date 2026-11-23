@@ -173,6 +173,8 @@ export default function ShopSettingsScreen() {
     } else if (operation.kind === 'restore_backup') {
       const restored = operation.backup_created_at ? backupName(operation.backup_created_at) : 'kopię';
       notify.success(`Przywróciliśmy ${restored}. Stan sprzed przywrócenia jest na liście kopii.`);
+    } else if (operation.kind === 'reconnect') {
+      notify.success('Sklep jest połączony z aplikacją.');
     } else if (operation.kind === 'remove_sample_products') {
       const removed = operation.result.removed ?? 0;
       notify.success(

@@ -10,7 +10,7 @@ class FakeApi:
     def __init__(self, shop):
         self.shop = shop
         if not ShopCredentials.objects.filter(shop=shop).exclude(api_key="").exists():
-            raise ShopNotConnected("Sklep nie jest jeszcze połączony z aplikacją.")
+            raise ShopNotConnected("Sklep nie jest połączony z aplikacją.")
 
     def ping(self):
         error = self.unreachable.get(self.shop.pk)

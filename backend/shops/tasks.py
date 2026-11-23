@@ -6,7 +6,7 @@ from django.utils import timezone
 from push import messages
 from push import services as push
 
-from . import backups, sales
+from . import backups, connection, sales
 from .emails import admin_access_message, invitation_message, team_message
 from .models import ProvisioningJob, SalesSync, Shop, ShopInvitation, ShopOperation, ShopOrder
 from .provisioning import get_provisioner
@@ -125,6 +125,11 @@ def count_shop_products(shop_id):
 @shared_task
 def sync_all_shop_orders():
     sales.sync_all()
+
+
+@shared_task
+def connect_shops():
+    connection.renew_missing()
 
 
 @shared_task

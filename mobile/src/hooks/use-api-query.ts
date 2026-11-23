@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { fetchQuery, readQuery, subscribeQuery } from '@/lib/query-cache';
 
+/** While a shop gets a new key, its screens load by themselves once it's there. */
+const CONNECTING_MS = 4000;
+
 type Options<T> = {
   /** Ms until the next refetch, or false to stop polling. */
   refetchInterval?: (data: T | undefined) => number | false;
@@ -41,7 +44,7 @@ export function useApiQuery<T>(path: string, { refetchInterval, enabled = true }
 
   const data = enabled ? (entry.data as T | undefined) : undefined;
   const error = enabled ? entry.error : null;
-  const interval = refetchInterval?.(data) ?? false;
+  const interval = refetchInterval?.(data) || (error?.data?.code === 'connecting' && CONNECTING_MS);
   // Every answer, an error too, sets the next poll.
   useEffect(() => {
     if (!interval) return;

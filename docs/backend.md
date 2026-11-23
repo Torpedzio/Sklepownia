@@ -21,6 +21,7 @@ backend/
 │   │                  restore_shop, update_shop_containers i connect_shop_api
 │   ├── categories.py  nazwy kategorii według branży
 │   ├── emails.py      e-mail z danymi sklepu i logowaniem (szablony w templates/shops/email/)
+│   ├── connection.py  samoczynne odnawianie klucza do API sklepu
 │   ├── orders.py      zamówienia wspólne dla platform: do kopii (Order) i szczegóły (OrderDetail), lista z kopii
 │   ├── products.py    produkty wspólne dla platform (Product, ProductDetail), czytane z API sklepu, zmiana stanu, edycja, dodawanie, usuwanie, zdjęcia
 │   ├── product_categories.py  kategorie produktów w sklepie: drzewo, dodawanie, zmiana nazwy i miejsca, usuwanie
@@ -439,6 +440,16 @@ Pola odpowiedzi: [api.md](api.md#kody-rabatowe). Kod platform: `platforms/woocom
   sklep odrzuci kod nowej reguły, reguła jest usuwana. Limity kodu idą za regułą.
 - Symulacja: trzy kody z `FAKE_DISCOUNTS` (w tym `advanced`), zmiany w `discount_lists`.
 
+### Odnawianie klucza API
+
+- Gdy odczyt albo zapis kończy się `ShopNotConnected` (brak klucza) albo `ShopRejected` (401, 403), widok woła
+  `connection.renew` i zwraca `code: connecting`. Operacja `reconnect` (bez `requested_by`, w historii sklepu) woła
+  `provisioner.renew_api_key` i `ping`, więc nie zderza się z ustawieniami ani kopią. Sklepom bez klucza zleca ją też
+  co godzinę `connect_shops`. Sklep, który nie odpowiada (`ShopUnavailable`), klucza nie zmienia.
+- Po każdej próbie, także udanej, jest przerwa: 10 minut, podwajana z każdą próbą z ostatniej doby. Udana też się
+  liczy, bo 403 bywa skutkiem wtyczki, a odnowienie w Magento może wymienić kontener. Przez 30 s po udanej odmowa
+  może jeszcze dotyczyć starego klucza, więc znaczy `connecting`.
+
 ### Lista startowa
 
 Pola odpowiedzi i kroki: [api.md](api.md#lista-startowa).
@@ -620,6 +631,7 @@ Renderuje pliki Markdown z repozytorium jako strony pod `/docs/`, z menu sekcji.
 | `billing.tasks.send_billing_email` | Opłacona płatność, nieudane odnowienie, koniec planu | Wysyła e-mail o planie i płatności |
 | `shops.tasks.run_shop_operation` | Zmiana i odczyt ustawień, nowe hasło, usunięcie produktów przykładowych, kopia i jej przywrócenie | Wykonuje operację (`run_operation`) |
 | `support.tasks.notify_about_contact_message` | Wysłanie formularza kontaktowego | Przekazuje wiadomość e-mailem |
+| `shops.tasks.connect_shops` | Co godzinę (Celery beat) | Zleca klucz działającym sklepom, które go nie mają ([odnawianie klucza API](#odnawianie-klucza-api)) |
 | `shops.tasks.sync_all_shop_orders` | Co `SHOP_ORDERS_SYNC_MINUTES` minut, domyślnie 15 (Celery beat) | Zleca odczyt zamówień działających sklepów, które nie były czytane od pół interwału |
 | `shops.tasks.sync_shop_orders` | Harmonogram, otwarcie podsumowania sprzedaży albo listy startowej, przycisk „Odśwież” | Kopiuje zmienione zamówienia sklepu (`sales.sync`) i powiadamia o nowych |
 | `shops.tasks.count_shop_products` | Otwarcie listy startowej z otwartym krokiem produktów | Liczy własne i przykładowe produkty w sklepie (`checklist.count`) |
@@ -698,6 +710,7 @@ Ustawienia testowe są w [conftest.py](../backend/conftest.py) i nie zależą od
 | `shops/tests/test_shops.py` | Zakładanie, limit sklepów, adresy, ponawianie, usuwanie, dostęp do panelu, opcje formularza, polecenia |
 | `shops/tests/test_settings.py` | Ustawienia sklepu: odczyt, walidacja, zapis przez operacje, kolejka jednej operacji, błędy, nowe hasło, produkty przykładowe |
 | `shops/tests/test_customers.py` | Klienci: lista, karta, sprostowanie, usunięcie konta, kopia danych i jej linki, obsługa, historia i zapytania do API każdej platformy |
+| `shops/tests/test_connection.py` | Odnawianie klucza API: kiedy się zaczyna, przerwy między próbami, błędy, sklepy bez klucza |
 | `shops/tests/test_discounts.py` | Kody rabatowe: lista, stany, dodawanie, zmiana, kody z panelu, obsługa, historia i zapytania do API każdej platformy |
 | `shops/tests/test_product_images.py` | Zdjęcia produktu: przygotowanie pliku, dodanie, główne, usunięcie, limit, obsługa, historia i zapytania do API każdej platformy |
 | `shops/tests/test_documents.py` | Regulamin i polityka prywatności: dane z faktur, publikacja przy włączeniu i po zmianach, wymagane pola i formaty, tylko Polska, podgląd, treść wzorów, polecenie `publish_shop_documents`, krok listy startowej |

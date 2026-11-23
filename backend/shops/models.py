@@ -249,7 +249,7 @@ class ShopSettings(models.Model):
 
 
 class ShopOperation(models.Model):
-    """Owner-requested work on a running shop, one at a time per shop."""
+    """Work on a running shop, asked for by its owner or (without `requested_by`) the platform; one at a time per shop."""
 
     class Kind(models.TextChoices):
         UPDATE_SETTINGS = "update_settings", "Zmiana ustawień"
@@ -259,6 +259,7 @@ class ShopOperation(models.Model):
         PUBLISH_DOCUMENTS = "publish_documents", "Nowa wersja regulaminu i polityki prywatności"
         CREATE_BACKUP = "create_backup", "Kopia zapasowa"
         RESTORE_BACKUP = "restore_backup", "Przywrócenie kopii zapasowej"
+        RECONNECT = "reconnect", "Odnowienie połączenia z aplikacją"
 
     class Status(models.TextChoices):
         QUEUED = "queued", "W kolejce"

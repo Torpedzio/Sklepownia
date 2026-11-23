@@ -199,7 +199,8 @@ export type ShopOperationKind =
   | 'remove_sample_products'
   | 'publish_documents'
   | 'create_backup'
-  | 'restore_backup';
+  | 'restore_backup'
+  | 'reconnect';
 
 /** One level of items can sit inside. */
 export type DocumentListItem = { text: string; items?: DocumentListItem[] };

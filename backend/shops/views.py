@@ -15,8 +15,8 @@ from billing.models import Plan
 from config.pictures import InvalidPicture
 
 from . import (
-    backups, checklist, customer_export, customers, discounts, documents, history, orders, product_categories, products, sales,
-    services, shop_settings, team,
+    backups, checklist, connection, customer_export, customers, discounts, documents, history, orders,
+    product_categories, products, sales, services, shop_settings, team,
 )
 from .choices import MAX_CATEGORY_COUNT, MIN_CATEGORY_COUNT, VAT_RATES, Country, Currency, Industry, Language, Timezone
 from .models import (
@@ -25,7 +25,7 @@ from .models import (
 )
 from .pictures import product_photo
 from .platforms import PLATFORMS, Platform, platform_info
-from .remote import NotInShop, ShopApiError
+from .remote import NotInShop, ShopApiError, ShopNotConnected, ShopRejected
 from .shop_settings import DocumentsSection, SellerRegister, SettingsUpdateSerializer
 from .tasks import send_admin_access_email
 from .serializers import (
@@ -132,6 +132,8 @@ SALE_NOT_BELOW_PRICE = "Cena promocyjna musi być niższa od ceny."
 ORDER_ACTION_GONE = "Tego nie da się już zrobić z tym zamówieniem. Sprawdź jego obecny stan."
 ORDER_NOT_FOUND = "Sklep nie ma takiego zamówienia."
 PANEL_NOT_READY = "Panel będzie dostępny, gdy sklep zostanie założony."
+CONNECTING = "Łączymy sklep z aplikacją. Spróbuj ponownie za chwilę."
+NOT_CONNECTING = "Aplikacja nie może się teraz połączyć ze sklepem. Spróbuj ponownie później."
 PLAN_REQUIRED = "Wybierz plan, żeby zakładać sklepy."
 BUSY = "Sklep jeszcze zapisuje poprzednie zmiany. Spróbuj za chwilę."
 
@@ -165,6 +167,14 @@ def _unindexed(response):
     response["Cache-Control"] = "private, no-store"
     response["X-Robots-Tag"] = "noindex"
     return response
+
+
+def _shop_error(shop, exc):
+    if isinstance(exc, (ShopNotConnected, ShopRejected)):
+        if connection.renew(shop):
+            return Response({"detail": CONNECTING, "code": "connecting"}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        exc = NOT_CONNECTING
+    return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
 def plural_shops(count):
@@ -641,7 +651,7 @@ class ShopViewSet(
         except NotInShop:
             return Response({"detail": ORDER_NOT_FOUND}, status=status.HTTP_404_NOT_FOUND)
         except ShopApiError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            return _shop_error(shop, exc)
         return Response(self._order_payload(shop, order))
 
     @extend_schema(
@@ -670,7 +680,7 @@ class ShopViewSet(
         except NotInShop:
             return Response({"detail": ORDER_NOT_FOUND}, status=status.HTTP_404_NOT_FOUND)
         except ShopApiError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            return _shop_error(shop, exc)
         return Response(self._order_payload(shop, order))
 
     @extend_schema(
@@ -718,7 +728,10 @@ class ShopViewSet(
     PRODUCT_ERRORS = {
         404: OpenApiResponse(description="Sklep nie ma takiego produktu."),
         409: OpenApiResponse(description="Sklep nie działa."),
-        503: OpenApiResponse(description="Sklep nie odpowiada, nie przyjął klucza aplikacji albo odrzucił zmianę."),
+        503: OpenApiResponse(
+            description="Sklep nie odpowiada, nie przyjął klucza aplikacji (code: connecting, gdy dostaje nowy) albo "
+                        "odrzucił zmianę.",
+        ),
     }
     CATEGORY_ERRORS = {
         404: OpenApiResponse(description="Sklep nie ma takiej kategorii."),
@@ -1155,7 +1168,7 @@ class ShopViewSet(
         except NotInShop:
             return Response({"detail": not_found}, status=status.HTTP_404_NOT_FOUND)
         except ShopApiError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            return _shop_error(shop, exc)
 
     def _with_customers(self, shop, work):
         return self._in_shop(shop, work, CUSTOMERS_NOT_ACTIVE, CUSTOMER_NOT_FOUND)

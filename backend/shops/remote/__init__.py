@@ -38,7 +38,7 @@ class ShopApi:
         self.shop = shop
         credentials = ShopCredentials.objects.filter(shop=shop).first()
         if credentials is None or not credentials.api_key:
-            raise ShopNotConnected("Sklep nie jest jeszcze połączony z aplikacją.")
+            raise ShopNotConnected("Sklep nie jest połączony z aplikacją.")
         self.session = requests.Session()
         self.session.headers["Accept"] = "application/json"
         self.authenticate(self.session, credentials)

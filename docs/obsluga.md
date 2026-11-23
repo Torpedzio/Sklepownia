@@ -110,9 +110,12 @@ docker compose exec worker python manage.py connect_shop_api --check [<slug>…]
 docker compose exec worker python manage.py connect_shop_api [<slug>…]           # nowy klucz i sprawdzenie
 ```
 
-Nowy klucz jest potrzebny sklepom PrestaShop i Magento sprzed tej funkcji i każdemu sklepowi, w którym właściciel
-usunął klucz w panelu (hasło aplikacji `platform` w profilu administratora WordPressa, klucz webservice
-`Sklepownia` w PrestaShop, integracja `Sklepownia` w Magento). Sklep Magento dostaje przy tym kontener
+Sklep bez klucza (PrestaShop i Magento sprzed tej funkcji) dostaje nowy co godzinę sam, a ten, który klucz odrzuca
+(właściciel usunął go w panelu), gdy ktoś otworzy jego produkty, klientów itp. w aplikacji. Polecenie jest potrzebne,
+gdy to się nie udało i naprawiło się przyczynę: następna samoczynna próba czeka od 10 minut do prawie doby.
+Próby i ich błędy widać w panelu admina (Shops → Shop operations, „Odnowienie połączenia z aplikacją”). W panelu
+sklepu klucz to hasło aplikacji `platform` w profilu administratora WordPressa, klucz webservice
+`Sklepownia` w PrestaShop, integracja `Sklepownia` w Magento. Sklep Magento dostaje przy tym kontener
 z aktualnego obrazu i nie odpowiada przez kilkanaście sekund. Sklepy, w których worker coś robi, polecenie pomija.
 
 ## Kopie zapasowe

@@ -11,6 +11,7 @@ from .base import ProvisioningError
 logger = logging.getLogger(__name__)
 
 GENERIC_ERROR = "Nie udało się wprowadzić zmian w sklepie. Spróbuj ponownie za chwilę."
+RECONNECT_ERROR = "Nie udało się połączyć sklepu z aplikacją. Za jakiś czas spróbujemy ponownie."
 PUBLISH_ERROR = "Nie udało się opublikować regulaminu i polityki prywatności w sklepie. Spróbuj ponownie za chwilę."
 
 Kind = ShopOperation.Kind
@@ -55,6 +56,8 @@ def run_operation(operation_id):
                 # Removed by the nightly clean-up after the owner picked it.
                 raise ProvisioningError(backups.BACKUP_GONE)
             operation.result = {"before": backups.restore(shop, operation.backup).pk}
+        elif operation.kind == Kind.RECONNECT:
+            _reconnect(provisioner, shop)
     except Exception as exc:
         logger.exception("Shop operation %s (%s) on shop %s failed", operation.pk, operation.kind, shop.pk)
         # Raw exception text may contain internals, so the owner only sees it for known errors.
@@ -66,6 +69,14 @@ def run_operation(operation_id):
         return operation
     _finish(operation, ShopOperation.Status.SUCCEEDED)
     return operation
+
+
+def _reconnect(provisioner, shop):
+    try:
+        provisioner.renew_api_key(shop)
+        provisioner.api(shop).ping()
+    except Exception as exc:
+        raise ProvisioningError(RECONNECT_ERROR) from exc
 
 
 def _update_settings(provisioner, shop, changes, keys):

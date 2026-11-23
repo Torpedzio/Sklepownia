@@ -132,8 +132,9 @@ dostępu do Dockera ([shops/remote/](../backend/shops/remote/)).
   | Magento | `/rest/all/V1/` | token integracji `Sklepownia` (Bearer) |
 
 - Klucz powstaje w kroku zakładania „Połączenie z aplikacją”, a „Końcowe sprawdzenie” wymaga, żeby API go przyjęło.
-  Przywrócenie kopii daje sklepowi nowy klucz, bo przywrócona baza ma klucz z dnia kopii. Sklepom sprzed tej funkcji
-  albo takim, w których właściciel usunął klucz w panelu, nowy daje `connect_shop_api`
+  Przywrócenie kopii daje sklepowi nowy klucz, bo przywrócona baza ma klucz z dnia kopii. Sklepowi
+  bez klucza (sprzed tej funkcji) albo takiemu, który go odrzuca (np. usunięty w panelu), nowy daje sam worker:
+  [backend.md](backend.md#odnawianie-klucza-api); ręcznie robi to `connect_shop_api`
   ([obsluga.md](obsluga.md#połączenie-aplikacji-ze-sklepem)).
 - Błędy są komunikatami dla właściciela (`ShopApiError`): sklep niedostępny (brak odpowiedzi albo strona „Sklep
   chwilowo niedostępny” z proxy), sklep bez klucza, klucz odrzucony, brak rzeczy w sklepie i błąd platformy z jej

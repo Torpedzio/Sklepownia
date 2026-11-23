@@ -31,7 +31,7 @@ class Command(BaseCommand):
             provisioner = get_provisioner(shop.platform)
             try:
                 if not check:
-                    provisioner.step_generate_api_keys(shop)
+                    provisioner.renew_api_key(shop)
                 provisioner.api(shop).ping()
             except ShopApiError as exc:
                 self.stderr.write(f"{shop.slug}: brak połączenia ({exc})")

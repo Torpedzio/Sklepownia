@@ -111,6 +111,9 @@ przez swoje API (wysyła też swoje e-maile do klienta); notatki zespołu trzyma
 Wymaga potwierdzonego e-maila; także dla obsługi. Produkty żyją tylko w sklepie: każda odpowiedź to odczyt API
 sklepu w tej chwili, platforma niczego nie zapisuje. Przy sklepie, który nie działa, każdy endpoint daje `409`,
 a gdy sklep nie odpowiada, nie przyjął klucza aplikacji albo odpowiedział w nieoczekiwany sposób, `503` z `detail`.
+Wszędzie, gdzie aplikacja sięga do API sklepu (zamówienie, produkty, kategorie, klienci, kody rabatowe), `503`
+z `code: connecting` znaczy, że sklep bez klucza albo z odrzuconym właśnie dostaje nowy: po kilku sekundach warto
+zapytać ponownie. Bez `code` nowy klucz nie pomógł i następna próba będzie później.
 
 | Metoda i ścieżka | Opis |
 |---|---|

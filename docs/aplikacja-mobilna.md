@@ -80,6 +80,7 @@ na telefonie są natywnym paskiem zakładek (`app-tabs.tsx`), a w przeglądarce 
 - **Pliki** (zdjęcia) `api` wysyła jako `FormData`, bez nagłówka JSON. Wybiera je `expo-image-picker`: zdjęcie profilowe z kadrowaniem do kwadratu ([lib/avatar.ts](../mobile/src/lib/avatar.ts), wgrywa `useAuth().changeAvatar()`), zdjęcia produktu po kilka z galerii albo z aparatu ([lib/photos.ts](../mobile/src/lib/photos.ts)). Teksty zgód na zdjęcia i aparat są w `app.json` (wtyczka `expo-image-picker`), więc ich zmiana wymaga nowej wersji natywnej.
 - **[lib/token-storage.ts](../mobile/src/lib/token-storage.ts):** tokeny trzyma w `expo-secure-store` na telefonie i w `localStorage` w przeglądarce.
 - **[hooks/use-api-query.ts](../mobile/src/hooks/use-api-query.ts)** to `useApiQuery<T>(ścieżka, {refetchInterval, enabled})`.
+  - Przy błędzie z `code: connecting` (sklep dostaje nowy klucz) sam pyta ponownie co 4 s.
   - Pobiera dane przy każdym wejściu na ekran i odświeża je w odstępach zależnych od danych. Tak lista i szczegóły śledzą zakładanie sklepu.
   - Zwraca `{data, error, isLoading, isStale, isRefreshing, refresh}`.
   - Dane trzyma w pamięci podręcznej ([lib/query-cache.ts](../mobile/src/lib/query-cache.ts)) według ścieżki, wspólnej dla wszystkich ekranów. Ekran otwarty ponownie od razu pokazuje ostatnie dane, a świeże podmienia, gdy przyjdą. Ekrany pytające o tę samą ścieżkę jednocześnie dzielą jedno zapytanie.

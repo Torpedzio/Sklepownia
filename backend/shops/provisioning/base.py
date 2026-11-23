@@ -101,6 +101,10 @@ class BaseProvisioner:
         """The shop's REST API (shops.remote); raises ShopNotConnected while the shop has no key."""
         raise NotImplementedError
 
+    def renew_api_key(self, shop):
+        """Gives a running shop a new key to its API in place of the old one, if any."""
+        self.step_generate_api_keys(shop)
+
     def read_settings(self, shop):
         """{section: {field: value}}, as in shops/shop_settings.py."""
         raise NotImplementedError
