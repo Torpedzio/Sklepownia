@@ -52,6 +52,53 @@ def shop_failed(shop):
     )
 
 
+def invited(shop, inviter):
+    return Notice(
+        Topic.TEAM,
+        f"Zaproszenie do sklepu „{shop.name}”",
+        f"{inviter} zaprasza Cię do zespołu. Odpowiesz na liście sklepów.",
+        "/shops",
+    )
+
+
+def member_joined(shop, person):
+    return Notice(
+        Topic.TEAM, f"Nowa osoba w zespole: {shop.name}", f"{person} ma już dostęp do sklepu.", f"/shops/{shop.pk}/team",
+    )
+
+
+def invitation_declined(shop, email):
+    return Notice(
+        Topic.TEAM, f"Zaproszenie odrzucone: {shop.name}", f"{email} nie dołączy do zespołu.", f"/shops/{shop.pk}/team",
+    )
+
+
+def member_left(shop, person, account_deleted=False):
+    body = f"{person} nie ma już dostępu do sklepu."
+    if account_deleted:
+        body = f"{person}: konto zostało usunięte, więc ta osoba nie ma już dostępu do sklepu."
+    return Notice(Topic.TEAM, f"Odejście z zespołu: {shop.name}", body, f"/shops/{shop.pk}/team")
+
+
+def removed_from_team(shop):
+    return Notice(
+        Topic.TEAM,
+        f"Nie jesteś już w zespole sklepu „{shop.name}”",
+        "Właściciel zakończył Twój dostęp. Sklep zniknął z Twojej listy.",
+        "/shops",
+    )
+
+
+def shop_deleted(shop):
+    """For the staff of a shop its owner deleted."""
+    return Notice(
+        Topic.TEAM,
+        f"Sklep „{shop.name}” został usunięty",
+        "Usunął go właściciel, więc zniknął z Twojej listy.",
+        "/shops",
+    )
+
+
 def renewal_failed(plan, next_attempt_at):
     return Notice(
         Topic.BILLING,

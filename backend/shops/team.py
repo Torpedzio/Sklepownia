@@ -7,11 +7,16 @@ from django.db.models import Case, CharField, Q, Value, When
 from django.utils import timezone
 from rest_framework.permissions import BasePermission
 
+from accounts.models import User
+from push import messages
+from push import services as push
+
 from . import history
-from .models import Shop, ShopInvitation, ShopMember
+from .models import Shop, ShopEvent, ShopInvitation, ShopMember
 
 Role = ShopMember.Role
 OWNER_ONLY = "Tylko właściciel sklepu może to zrobić."
+SHOP_GONE = "Tego sklepu już nie ma."
 
 
 class TeamError(Exception):
@@ -37,6 +42,16 @@ class StaffActions(BasePermission):
 
     def has_object_permission(self, request, view, shop):
         return shop.owner_id == request.user.pk or view.action in view.STAFF_ACTIONS
+
+
+def staff(shop):
+    return User.objects.filter(shop_memberships__shop=shop, is_active=True).order_by("pk")
+
+
+def tell_everyone(shop, notice):
+    """The owner and the staff; each by their own choice of topics."""
+    for user_id in (shop.owner_id, *staff(shop).values_list("pk", flat=True)):
+        push.notify(user_id, notice)
 
 
 def staff_limit(shop):
@@ -72,6 +87,8 @@ def invite(shop, email, invited_by):
     with transaction.atomic():
         # One invitation at a time per shop, so two can't both take the last place.
         shop = Shop.objects.select_for_update().select_related("owner").get(pk=shop.pk)
+        if shop.status == Shop.Status.DELETED:
+            raise TeamError(SHOP_GONE, conflict=True)
         if email == shop.owner.email:
             raise TeamError("To Twój adres: właściciel jest w zespole od początku.")
         if shop.members.filter(user__email=email).exists():
@@ -87,6 +104,10 @@ def invite(shop, email, invited_by):
         )
         history.record(shop, history.Kind.INVITATION_SENT, invited_by, email=email, **({} if created else {"again": True}))
         transaction.on_commit(lambda: send_invitation_email.delay(invitation.pk))
+        # As invitations_for: an unverified account doesn't see it yet.
+        invited = User.objects.filter(email=email, is_active=True, is_email_verified=True).first()
+        if invited is not None:
+            push.notify(invited.pk, messages.invited(shop, person_name(invited_by)))
     return invitation
 
 
@@ -106,6 +127,8 @@ def accept(invitation, user):
     """`invitation` from invitations_for(user). Returns the shop."""
     with transaction.atomic():
         shop = Shop.objects.select_for_update().get(pk=invitation.shop_id)
+        if shop.status == Shop.Status.DELETED:
+            raise TeamError(SHOP_GONE, conflict=True)
         if shop.owner_id == user.pk or shop.members.filter(user=user).exists():
             invitation.delete()
             return shop
@@ -116,12 +139,14 @@ def accept(invitation, user):
         ShopMember.objects.create(shop=shop, user=user)
         invitation.delete()
         history.record(shop, history.Kind.MEMBER_JOINED, user)
+        push.notify(shop.owner_id, messages.member_joined(shop, person_name(user)))
     return shop
 
 
 def decline(invitation, user):
     invitation.delete()
     history.record(invitation.shop, history.Kind.INVITATION_DECLINED, user, email=invitation.email)
+    push.notify(invitation.shop.owner_id, messages.invitation_declined(invitation.shop, invitation.email))
 
 
 def revoke(shop, invitation_id, by):
@@ -135,7 +160,9 @@ def revoke(shop, invitation_id, by):
 
 
 def remove_member(shop, user_id, by):
-    """False when the person isn't on the staff."""
+    """False when the person isn't on the staff. They are told, by push and e-mail."""
+    from .tasks import send_team_email
+
     member = shop.members.select_related("user").filter(user_id=user_id).first()
     if member is None:
         return False
@@ -143,6 +170,8 @@ def remove_member(shop, user_id, by):
     history.record(
         shop, history.Kind.MEMBER_REMOVED, by, email=member.user.email, name=member.user.get_full_name(),
     )
+    push.notify(member.user_id, messages.removed_from_team(shop))
+    transaction.on_commit(lambda: send_team_email.delay(member.user.email, shop.name, "removed"))
     return True
 
 
@@ -151,6 +180,41 @@ def leave(shop, user):
         raise TeamError("Właściciel nie może opuścić swojego sklepu. Możesz go usunąć.", conflict=True)
     if ShopMember.objects.filter(shop=shop, user=user).delete()[0]:
         history.record(shop, history.Kind.MEMBER_LEFT, user)
+        push.notify(shop.owner_id, messages.member_left(shop, person_name(user)))
+
+
+def shop_deleted(shop):
+    """
+    Inside the transaction that deletes the shop: tells the staff, who lose it from their lists, and drops the
+    invitations. The memberships stay with the row, so a shop brought back (restore_shop) has its team again.
+    """
+    from .tasks import send_team_email
+
+    for user in staff(shop):
+        push.notify(user.pk, messages.shop_deleted(shop))
+        transaction.on_commit(lambda email=user.email: send_team_email.delay(email, shop.name, "shop_deleted"))
+    shop.invitations.all().delete()
+
+
+def account_deleted(user, name, email):
+    """
+    Inside the account's deletion; `name` and `email` from before it was anonymised. The owners of the shops the
+    person served are told, and the address leaves the invitations and the shops' histories.
+    """
+    memberships = ShopMember.objects.filter(user=user).select_related("shop")
+    for membership in memberships.exclude(shop__status=Shop.Status.DELETED):
+        history.record(membership.shop, history.Kind.MEMBER_LEFT, user, account_deleted=True)
+        push.notify(membership.shop.owner_id, messages.member_left(membership.shop, name, account_deleted=True))
+    memberships.delete()
+    ShopInvitation.objects.filter(email=email).delete()
+    for event in ShopEvent.objects.filter(data__email=email):
+        event.data = {key: value for key, value in event.data.items() if key not in ("email", "name")}
+        event.data["erased"] = True
+        event.save(update_fields=["data"])
+
+
+def person_name(user):
+    return user.get_full_name() or user.email
 
 
 def _full(limit):

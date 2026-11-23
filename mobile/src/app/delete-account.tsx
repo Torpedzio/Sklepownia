@@ -36,7 +36,10 @@ export default function DeleteAccountScreen() {
   );
 }
 
-function DeleteForm({ shops, billing }: { shops: Shop[]; billing: BillingOverview }) {
+function DeleteForm({ shops: all, billing }: { shops: Shop[]; billing: BillingOverview }) {
+  // Shops the person only serves stay with their owners.
+  const shops = all.filter((shop) => shop.role === 'owner');
+  const served = all.filter((shop) => shop.role !== 'owner');
   const theme = useTheme();
   const notify = useNotify();
   const { user, deleteAccount } = useAuth();
@@ -93,8 +96,23 @@ function DeleteForm({ shops, billing }: { shops: Shop[]; billing: BillingOvervie
             ))}
           </View>
         ) : (
-          <ThemedText>Nie masz sklepów, więc żaden nie zniknie.</ThemedText>
+          <ThemedText>Nie masz własnych sklepów, więc żaden nie zniknie.</ThemedText>
         )}
+        {shops.length ? (
+          <ThemedText>
+            {shops.length === 1 ? 'Osoby z jego zespołu stracą do niego' : 'Osoby z ich zespołów stracą do nich'} dostęp.
+            Napiszemy do nich.
+          </ThemedText>
+        ) : null}
+        {served.length ? (
+          <ThemedText>
+            Twoje miejsce w zespole {served.length === 1 ? 'sklepu' : 'sklepów'}{' '}
+            {served.map((shop) => `„${shop.name}”`).join(', ')}.{' '}
+            {served.length === 1
+              ? 'Sam sklep zostaje, a właściciel zobaczy Twoje odejście w historii sklepu.'
+              : 'Same sklepy zostają, a właściciele zobaczą Twoje odejście w historii sklepów.'}
+          </ThemedText>
+        ) : null}
         {paying ? (
           <ThemedText>
             Plan {subscription.plan.name} przestanie działać od razu i nie pobierzemy już żadnej płatności. Za resztę

@@ -55,6 +55,8 @@ function InvitationCard({ invitation, onDone, onJoined }: CardProps) {
     } catch (e) {
       notify.error((e as Error).message);
       setPending(undefined);
+      // Revoked meanwhile, or its shop is gone: the card goes too.
+      await onDone();
     }
   }
 
@@ -66,7 +68,7 @@ function InvitationCard({ invitation, onDone, onJoined }: CardProps) {
           <ThemedText type="smallBold">Zaproszenie do obsługi sklepu</ThemedText>
           <ThemedText type="subtitle">{invitation.shop.name}</ThemedText>
           <ThemedText themeColor="textSecondary">
-            {who} zaprasza Cię do zespołu. Zobaczysz sklep i jego sprzedaż. Ważne do{' '}
+            {who} zaprasza Cię do zespołu. Zajmiesz się zamówieniami i produktami. Ważne do{' '}
             {formatDate(invitation.expires_at)}.
           </ThemedText>
         </View>

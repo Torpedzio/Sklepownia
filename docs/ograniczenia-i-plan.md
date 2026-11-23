@@ -65,8 +65,8 @@ Stan na listopad 2026. Gdy coś z tej listy zostanie zrobione, usuń to stąd w 
   bierze do 1000 brakujących produktów. Zdjęć nie da się przestawiać (poza wyborem głównego) ani kadrować, a usunięte
   z produktu WooCommerce zostaje w bibliotece mediów sklepu. Ceny w WooCommerce i Magento są takie, jak wpisane w sklepie (brutto przy
   ustawieniu platformy). Lista jest czytana ze sklepu, więc nie otworzy się, gdy sklep nie działa.
-- **Powiadomienia push** o nowym zamówieniu przychodzą przy odczycie sklepu, więc do 15 minut po złożeniu, i na
-  razie tylko do właściciela.
+- **Powiadomienia push** o nowym zamówieniu przychodzą przy odczycie sklepu, więc do 15 minut po złożeniu. Tematy
+  wybiera się dla wszystkich sklepów naraz, nie osobno dla każdego. E-maile o awarii dostaje tylko właściciel.
   Od razu dawałby je webhook sklepu (WooCommerce `order.created`) wołający platformę. Aplikacja nie ma jeszcze
   projektu EAS ani kluczy FCM i APNs, więc powiadomienia działają dopiero po ich dodaniu i w buildzie, nie w Expo Go.
   Brakuje powiadomień o niskim stanie magazynu.
@@ -115,10 +115,8 @@ czytane ze sklepu, zmiana statusu z numerem przesyłki i notatki zespołu ([back
 Produkty też mają już listę z wyszukiwaniem i filtrem braków, szczegóły, zmianę stanu, edycję, dodawanie, ukrywanie,
 usuwanie i zdjęcia z aparatu i z galerii ([backend.md](backend.md#produkty)). Warianty na razie w panelu.
 
-1. **Powiadomienia według osoby** (nowe zamówienia także dla obsługi, awarie) i przypadki brzegowe zespołu
-   (usunięcie konta członka, sklepu z zespołem).
-2. **Kategorie, klienci (z wnioskami RODO) i kody rabatowe.**
-3. **Co zostaje w panelu:** lista z linkami „Otwórz w panelu” i poradami.
+1. **Kategorie, klienci (z wnioskami RODO) i kody rabatowe.**
+2. **Co zostaje w panelu:** lista z linkami „Otwórz w panelu” i poradami.
 
 Klucz API sklepu może usunąć właściciel w panelu; aplikacja zgłasza wtedy odrzucony klucz, a naprawia to dopiero
 `connect_shop_api`. Do rozważenia: samoczynne odnowienie klucza przez worker.

@@ -540,6 +540,7 @@ export type ShopChecklist = {
 export type PushPreferences = {
   new_orders: boolean;
   shops: boolean;
+  team: boolean;
   billing: boolean;
   devices: { name: string; platform: 'ios' | 'android'; platform_display: string; last_seen_at: string }[];
 };

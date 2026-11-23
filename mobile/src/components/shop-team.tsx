@@ -20,7 +20,7 @@ export function TeamCard({ shopId }: { shopId: number }) {
   const members = team?.members.length ?? 0;
   const pending = team?.invitations.filter((invitation) => !invitation.expired).length ?? 0;
 
-  let summary = 'Zaproś osoby, które pomogą Ci prowadzić sklep. Zobaczą go w aplikacji razem ze sprzedażą.';
+  let summary = 'Zaproś osoby, które pomogą Ci prowadzić sklep. W aplikacji zajmą się zamówieniami i produktami.';
   if (members || pending) {
     summary = [
       members ? `${members} ${plural(members, ['osoba', 'osoby', 'osób'])} z obsługi` : 'Nikt jeszcze nie dołączył',

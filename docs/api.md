@@ -43,14 +43,14 @@ Limity zapytań: logowanie, rejestracja i ustawianie nowego hasła 10 na minutę
 
 ## Sklepy: `/api/shops/`
 
-Obsługa sklepu (`role: staff`) może tylko oglądać sklep (`GET shops/`, `GET shops/{id}/`), sprzedaż (`sales/`, `sales/refresh/`) i zamówienia (`orders/`, `orders/{order_id}/`, także ich obsługę: `actions/` i notatki), produkty (`products/`: także zmianę stanu, edycję, dodawanie i zdjęcia, bez usuwania produktu) oraz opuścić zespół (`leave/`). Pozostałe akcje na sklepie dają jej `403` z „Tylko właściciel sklepu może to zrobić.”. Osoba spoza sklepu dostaje `404`.
+Obsługa sklepu (`role: staff`) może tylko oglądać sklep (`GET shops/`, `GET shops/{id}/`), sprzedaż (`sales/`, `sales/refresh/`) i zamówienia (`orders/`, `orders/{order_id}/`, także ich obsługę: `actions/` i notatki), produkty (`products/`: także zmianę stanu, edycję, dodawanie i zdjęcia, bez usuwania produktu) oraz opuścić zespół (`leave/`). Pozostałe akcje na sklepie dają jej `403` z „Tylko właściciel sklepu może to zrobić.”. Osoba spoza sklepu (także usunięta z zespołu) dostaje `404` z `detail` po polsku.
 
 | Metoda i ścieżka | Opis |
 |---|---|
 | `GET shops/` | Sklepy użytkownika, własne i te, które obsługuje (bez usuniętych): `id, name, slug, url, status, status_display, platform, platform_display, is_test, created_at, down_since, role`. `role`: `owner` (właściciel) albo `staff` (obsługa). `platform`: `woocommerce`, `prestashop` albo `magento`. `is_test`: sklep sprzed płatnych planów. `down_since`: od kiedy działający sklep nie odpowiada klientom (gdy monitor już powiadomił właściciela), inaczej `null` |
 | `POST shops/` | Założenie sklepu (wymaga potwierdzonego e-maila i aktywnego planu). `201` ze szczegółami sklepu. `402` bez planu, `400` przy zajętym adresie albo osiągniętym limicie planu (sklepy testowe się nie liczą); limit sklepów Magento daje błąd pola `platform`. |
 | `GET shops/{id}/` | Szczegóły: pola z listy plus `panel_name` (np. „panel PrestaShop”), `setup_time` (ile trwa zakładanie, np. „około dwóch minut”), `owner` (`{id, name, email}` właściciela), `config` (wybory z formularza) i `provisioning` (ostatnie zadanie z krokami; kroki zależą od platformy) |
-| `DELETE shops/{id}/` | Usunięcie, `204`. W trakcie zakładania `409`. |
+| `DELETE shops/{id}/` | Usunięcie, `204`. W trakcie zakładania `409`. Obsługa sklepu dostaje powiadomienie i e-mail, a zaproszenia znikają. |
 | `POST shops/{id}/resume/` | Przywrócenie sklepu zawieszonego przez plan, gdy plan ma na niego miejsce, `200` ze szczegółami. `400`: brak miejsca, `402`: brak planu, `409`: sklep nie jest zawieszony. |
 | `POST shops/{id}/retry/` | Ponowienie po błędzie (wymaga potwierdzonego e-maila, a poza sklepami testowymi aktywnego planu: inaczej `402`), `202`. W innym stanie `409`. |
 | `GET shops/{id}/admin-access/` | `{admin_url, sent_to}`: adres panelu sklepu i adres e-mail, na który wysłano login i hasło. Samych danych logowania API nie zwraca. Tylko dla działającego sklepu, inaczej `409`. |
@@ -231,8 +231,8 @@ w każdym sklepie i bez właściciela; liczą się do niego też ważne zaprosze
 | `GET shops/{id}/team/` | `{owner, members, invitations, limit, used}`. `owner`: `{id, name, email}`. `members`: `{id, name, email, joined_at}` (`id` osoby). `invitations`: `{id, email, created_at, expires_at, expired}`, także przeterminowane (do ponownego wysłania). `limit`: `null` bez limitu. `used`: osoby i ważne zaproszenia. |
 | `POST shops/{id}/team/invitations/` | `{email}` → `201` z zaproszeniem i e-mail z linkiem do aplikacji (`APP_URL`: logowanie albo rejestracja z wpisanym adresem). Zaproszenie tego samego adresu odnawia termin (7 dni) i wysyła e-mail ponownie. `400` z `{email: [...]}` dla adresu właściciela albo osoby z zespołu, `409` z `detail`, gdy plan nie ma miejsca. Najwyżej 30 na godzinę. |
 | `DELETE shops/{id}/team/invitations/{invitation_id}/` | Cofnięcie zaproszenia, `204`; `404`, gdy go nie ma |
-| `DELETE shops/{id}/team/members/{user_id}/` | Usunięcie osoby z zespołu, `204`; `404`, gdy jej nie ma |
-| `POST shops/{id}/leave/` | Dla obsługi: opuszczenie zespołu, `204`. Właściciel dostaje `409`. |
+| `DELETE shops/{id}/team/members/{user_id}/` | Usunięcie osoby z zespołu, `204`; dostaje powiadomienie i e-mail. `404`, gdy jej nie ma |
+| `POST shops/{id}/leave/` | Dla obsługi: opuszczenie zespołu, `204`; właściciel dostaje powiadomienie. Właściciel sam dostaje `409`. |
 
 ## Zaproszenia: `/api/invitations/`
 
@@ -242,7 +242,7 @@ nie widzi żadnych). Przeterminowane i do usuniętych sklepów znikają z listy.
 | Metoda i ścieżka | Opis |
 |---|---|
 | `GET invitations/` | `[{id, shop: {id, name, url, platform, platform_display}, invited_by: {id, name, email} \| null, created_at, expires_at}]` |
-| `POST invitations/{id}/accept/` | Dołączenie do zespołu, `200` ze sklepem jak na liście (`role: staff`). Zaproszenie znika. `409`, gdy zespół jest już pełny (plan właściciela mógł się zmienić). |
+| `POST invitations/{id}/accept/` | Dołączenie do zespołu, `200` ze sklepem jak na liście (`role: staff`). Zaproszenie znika. `409`, gdy zespół jest już pełny (plan właściciela mógł się zmienić) albo sklepu już nie ma; `404` z `detail`, gdy zaproszenie jest nieaktualne. |
 | `POST invitations/{id}/decline/` | Odrzucenie, `204` |
 
 ## Powiadomienia push: `/api/push/`
@@ -254,11 +254,13 @@ i wybiera tematy.
 |---|---|
 | `POST push/devices/` | `{token, platform, name}`: token Expo (`ExponentPushToken[…]`), `ios` albo `android`, model telefonu. `201` dla nowego telefonu, `200` przy kolejnym zgłoszeniu. Telefon zalogowany na inne konto przechodzi do bieżącego. Zły format tokenu: `400`. |
 | `POST push/devices/forget/` | `{token}`: przy wylogowaniu telefon przestaje dostawać powiadomienia konta, `204` (także gdy go nie było) |
-| `GET push/preferences/` | `{new_orders, shops, billing, devices}`: tematy (domyślnie wszystkie włączone) i telefony `{name, platform, platform_display, last_seen_at}`, bez tokenów |
-| `PATCH push/preferences/` | Dowolne z `new_orders`, `shops`, `billing`; zwraca to samo co `GET` |
+| `GET push/preferences/` | `{new_orders, shops, team, billing, devices}`: tematy (domyślnie wszystkie włączone) i telefony `{name, platform, platform_display, last_seen_at}`, bez tokenów |
+| `PATCH push/preferences/` | Dowolne z `new_orders`, `shops`, `team`, `billing`; zwraca to samo co `GET` |
 
-Tematy: `new_orders` (nowe zamówienie w sklepie), `shops` (sklep gotowy, błąd zakładania), `billing` (nieudana opłata,
-koniec planu). Powiadomienie ma w `data.url` ścieżkę ekranu aplikacji, który otwiera, np. `/shops/7/orders/15` (nowe zamówienie; kilka naraz otwiera `/shops/7/orders`).
+Każda osoba wybiera tematy dla siebie. `new_orders` (nowe zamówienie) i `shops` (sklep nie działa i znowu działa)
+dostają właściciel i obsługa sklepu; `shops` właścicielowi mówi też o gotowym sklepie i błędzie zakładania. `team`:
+właścicielowi, kto dołączył, odrzucił zaproszenie albo odszedł (także przez usunięcie konta), a drugiej stronie
+zaproszenie, usunięcie z zespołu i usunięcie sklepu. `billing`: nieudana opłata, koniec planu. Powiadomienie ma w `data.url` ścieżkę ekranu aplikacji, który otwiera, np. `/shops/7/orders/15` (nowe zamówienie; kilka naraz otwiera `/shops/7/orders`).
 Wylogowanie ze wszystkich urządzeń, zmiana i reset hasła oraz usunięcie konta usuwają wszystkie telefony konta.
 
 ## Płatności: `/api/billing/`

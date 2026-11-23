@@ -382,11 +382,26 @@ describe('shop list', () => {
     expect(screen.getByText('Ceramika')).toBeTruthy();
   });
 
+  test('an invitation revoked meanwhile says so and goes', async () => {
+    signedIn(anna);
+    mockApi({
+      'GET /shops/': [[]],
+      'GET /invitations/': [[invitation], []],
+      'POST /invitations/7/accept/': new ApiError(404, { detail: 'To zaproszenie jest już nieaktualne.' }),
+    });
+    await renderScreen(<ShopsScreen />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Dołącz' }));
+
+    expect(await screen.findByText('To zaproszenie jest już nieaktualne.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Dołącz' })).toBeNull();
+  });
+
   test('declines an invitation, or says why joining failed', async () => {
     signedIn(anna);
     const api = mockApi({
       'GET /shops/': [[]],
-      'GET /invitations/': [[invitation], []],
+      'GET /invitations/': [[invitation], [invitation], []],
       'POST /invitations/7/accept/': new ApiError(409, { detail: 'Zespół sklepu jest już pełny.' }),
       'POST /invitations/7/decline/': undefined,
     });
@@ -638,11 +653,12 @@ describe('deleting the account', () => {
     status: 'active',
     cancel_at_period_end: false,
   };
-  const shop = (id: number, name: string, status: Shop['status'] = 'active') => ({
+  const shop = (id: number, name: string, status: Shop['status'] = 'active', role = 'owner') => ({
     id,
     name,
     url: `http://${name.toLowerCase()}.sklepy.localhost`,
     status,
+    role,
   });
 
   async function open(deleteAccount: jest.Mock, shops = [shop(1, 'Palarnia'), shop(2, 'Herbaciarnia', 'suspended')]) {
@@ -688,7 +704,7 @@ describe('deleting the account', () => {
     const deleteAccount = jest.fn();
     await open(deleteAccount, []);
 
-    expect(await screen.findByText('Nie masz sklepów, więc żaden nie zniknie.')).toBeTruthy();
+    expect(await screen.findByText('Nie masz własnych sklepów, więc żaden nie zniknie.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Hasło'), 'Sekretne-haslo-123');
     await fireEvent.press(screen.getByRole('button', { name: 'Usuń konto na zawsze' }));
 
@@ -709,6 +725,20 @@ describe('deleting the account', () => {
       'Sklep Palarnia zniknie od razu razem z danymi. Tego nie da się cofnąć.',
       'Usuń konto',
     );
+  });
+
+  test("someone else's shops stay; only the place in their teams goes", async () => {
+    (confirm as jest.Mock).mockResolvedValueOnce(false);
+    await open(jest.fn(), [shop(1, 'Palarnia', 'provisioning', 'staff'), shop(2, 'Ceramika', 'active', 'staff')]);
+
+    expect(await screen.findByText('Nie masz własnych sklepów, więc żaden nie zniknie.')).toBeTruthy();
+    expect(screen.getByText(/Twoje miejsce w zespole sklepów „Palarnia”, „Ceramika”\. Same sklepy zostają/)).toBeTruthy();
+    expect(screen.queryByText('palarnia.sklepy.localhost')).toBeNull();
+    expect(screen.queryByText(/jest właśnie zakładany/)).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Hasło'), 'Sekretne-haslo-123');
+    await fireEvent.press(screen.getByRole('button', { name: 'Usuń konto na zawsze' }));
+
+    expect(confirm).toHaveBeenCalledWith('Usunąć konto na zawsze?', 'Tego nie da się cofnąć.', 'Usuń konto');
   });
 
   test('a shop being set up has to finish first', async () => {

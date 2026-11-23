@@ -22,7 +22,8 @@ import { useWindowDimensions } from '@/hooks/use-window-dimensions';
 import { api } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { formatMoment, panelTitle } from '@/lib/format';
-import type { ShopAdminAccess, ShopDetail, ShopSettings, ShopStatus } from '@/lib/types';
+import { readQuery } from '@/lib/query-cache';
+import type { ShopAdminAccess, ShopDetail, ShopSettings, ShopStatus, Team } from '@/lib/types';
 
 const IN_PROGRESS = ['pending', 'provisioning'];
 const DOWN_REFRESH = 60_000;
@@ -67,11 +68,21 @@ export default function ShopScreen() {
     if (status === 'failed') notify.error(`Zakładanie sklepu „${name}” zatrzymało się. Spróbuj ponownie.`);
   }, [status, name, notify, isStale]);
 
-  if (!shop) {
+  // 404 also hides a remembered copy: the shop is deleted, or the person isn't in its team any more.
+  if (!shop || error?.status === 404) {
     return (
       <Page>
         {error ? (
-          <ThemedText themeColor="danger">{error.message}</ThemedText>
+          <>
+            <ThemedText themeColor="danger">{error.message}</ThemedText>
+            <Button
+              title="Wróć do listy sklepów"
+              variant="secondary"
+              icon="store"
+              onPress={() => router.dismissTo('/shops')}
+              style={styles.start}
+            />
+          </>
         ) : (
           <ActivityIndicator style={styles.loader} />
         )}
@@ -91,9 +102,12 @@ export default function ShopScreen() {
   }
 
   async function handleDelete() {
+    // Loaded by the team card below.
+    const members = (readQuery(`/shops/${id}/team/`).data as Team | undefined)?.members.length;
+    const team = members ? ' Osoby z zespołu stracą do niego dostęp, napiszemy do nich.' : '';
     const confirmed = await confirm(
       'Usunąć sklep?',
-      `Sklep „${shop!.name}” zniknie razem z produktami i zamówieniami. Tego nie da się cofnąć.`,
+      `Sklep „${shop!.name}” zniknie razem z produktami i zamówieniami.${team} Tego nie da się cofnąć.`,
       'Usuń sklep',
     );
     if (confirmed) {
@@ -178,7 +192,7 @@ export default function ShopScreen() {
             {down
               ? `Od ${formatMoment(shop.down_since!)} klienci nie mogą wejść do sklepu. Już to sprawdzamy i damy znać, gdy znowu zadziała.`
               : !owner
-                ? 'Sprzedaż sklepu sprawdzisz poniżej. Ustawieniami i panelem sklepu zajmuje się właściciel.'
+                ? 'Sprzedaż, zamówienia i produkty masz poniżej. Ustawieniami i panelem sklepu zajmuje się właściciel.'
                 : closed
                   ? 'Klienci widzą stronę „Wkrótce otwarcie”. Otworzysz sklep w ustawieniach, gdy będzie gotowy.'
                   : missing.length
@@ -297,6 +311,9 @@ export default function ShopScreen() {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+  },
+  start: {
+    alignSelf: 'flex-start',
   },
   loader: {
     marginVertical: Spacing.six,

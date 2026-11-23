@@ -115,7 +115,7 @@ export default function ShopTeamScreen() {
     const who = member.name || member.email;
     const confirmed = await confirm(
       'Usunąć z zespołu?',
-      `${who} przestanie widzieć sklep „${shop?.name ?? ''}” w aplikacji. Możesz zaprosić tę osobę ponownie.`,
+      `${who} przestanie widzieć sklep „${shop?.name ?? ''}” w aplikacji i dostanie o tym wiadomość. Możesz zaprosić tę osobę ponownie.`,
       'Usuń z zespołu',
     );
     if (confirmed) {
@@ -132,7 +132,7 @@ export default function ShopTeamScreen() {
       <View style={card}>
         <ThemedText type="heading">Zaproś osobę do obsługi</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          Osoba z obsługi widzi sklep i jego sprzedaż. Ustawienia, kopie zapasowe, plan i usunięcie sklepu zostają przy
+          Osoba z obsługi widzi sprzedaż, obsługuje zamówienia i prowadzi produkty. Ustawienia, kopie zapasowe, plan i usunięcie sklepu zostają przy
           Tobie. Zaproszenie przyjdzie e-mailem i jest ważne 7 dni. Każdy sklep ma własny zespół.
         </ThemedText>
         <TextField

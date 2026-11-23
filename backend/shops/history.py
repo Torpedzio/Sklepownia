@@ -37,6 +37,8 @@ def title(event):
 def detail(event):
     """What it was about, e.g. the changed settings or the invited address; empty when the title says it all."""
     operation = event.operation
+    if event.data.get("erased"):
+        return "Usunięte konto"
     if event.kind == Kind.OPERATION and operation is not None:
         if operation.kind == ShopOperation.Kind.UPDATE_SETTINGS:
             return ", ".join(describe_changes(operation.changes))

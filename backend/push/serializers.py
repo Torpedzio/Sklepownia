@@ -37,10 +37,11 @@ class PushPreferencesSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PushPreferences
-        fields = ["new_orders", "shops", "billing", "devices"]
+        fields = ["new_orders", "shops", "team", "billing", "devices"]
         extra_kwargs = {
             "new_orders": {"help_text": "Nowe zamówienia w sklepach."},
-            "shops": {"help_text": "Sklep gotowy albo błąd zakładania."},
+            "shops": {"help_text": "Sklep gotowy, błąd zakładania, sklep nie działa i znowu działa."},
+            "team": {"help_text": "Zaproszenia i zmiany w zespołach, koniec dostępu do sklepu."},
             "billing": {"help_text": "Nieudana opłata za plan, koniec planu."},
         }
 

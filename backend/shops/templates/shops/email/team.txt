@@ -1,0 +1,8 @@
+{% autoescape off %}{{ heading }}
+{{ subheading }}
+
+{{ intro }}
+
+--
+{{ platform }}. Wiadomość wysłana na {{ recipient }}.
+{% endautoescape %}

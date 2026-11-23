@@ -7,10 +7,11 @@ from django.core.management import call_command
 from django.db import connection
 from django.utils import timezone
 
+from accounts.models import User
 from monitoring import alerts, checks
 from monitoring.models import Heartbeat, Incident, ShopHealth
 from push.models import PushDevice
-from shops.models import Server, Shop, ShopBackup, ShopCredentials, ShopOperation, ShopSettings
+from shops.models import Server, Shop, ShopBackup, ShopCredentials, ShopMember, ShopOperation, ShopSettings
 from shops.provisioning.base import ContainerState, PageCheck
 from shops.provisioning.fake import FakeProvisioner
 from shops.tasks import back_up_all_shops
@@ -102,6 +103,23 @@ def test_a_shop_that_doesnt_answer_twice_is_restarted(shop, round_, mailoutbox, 
     assert incident.resolved_at is not None
     # The monitor dealt with it: nobody is told.
     assert mailoutbox == [] and push_outbox == []
+
+
+def test_the_shops_staff_hears_by_push_only(shop, round_, mailoutbox, push_outbox):
+    helper = User.objects.create_user(email="pomocnik@example.com", password="Sekretne-haslo-123")
+    PushDevice.objects.create(user=helper, token="ExpoPushToken[pomocnik]", platform="android")
+    ShopMember.objects.create(shop=shop, user=helper)
+    FakeProvisioner.pages[shop.pk] = PageCheck(status=500, seconds=0.3)
+    FakeProvisioner.repairs_help = False
+    round_()
+    round_()
+    del FakeProvisioner.pages[shop.pk]
+    round_()
+
+    assert [m.title for m in push_outbox if m.token == "ExpoPushToken[pomocnik]"] == [
+        "Sklep „Mój Sklep” nie działa", "Sklep „Mój Sklep” znowu działa",
+    ]
+    assert [message for message in mailoutbox if helper.email in message.to] == []
 
 
 def test_when_the_restart_doesnt_help_the_owner_and_the_staff_are_told(

@@ -341,12 +341,19 @@ ORDER_ACTIONS = [
 
 
 class OrderNoteSerializer(serializers.ModelSerializer):
-    author = PersonSerializer(allow_null=True, help_text="Pusty po usunięciu konta autora.")
+    author = serializers.SerializerMethodField(help_text="Pusty po usunięciu konta autora.")
     can_delete = serializers.SerializerMethodField(help_text="Autor notatki i właściciel sklepu mogą ją usunąć.")
 
     class Meta:
         model = ShopOrderNote
         fields = ["id", "text", "author", "created_at", "can_delete"]
+
+    @extend_schema_field(PersonSerializer(allow_null=True))
+    def get_author(self, note):
+        # A deleted account keeps its row, anonymised.
+        if note.author is None or note.author.deleted_at:
+            return None
+        return PersonSerializer(note.author).data
 
     def get_can_delete(self, note) -> bool:
         user = self.context["request"].user

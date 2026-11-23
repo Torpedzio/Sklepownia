@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 
 import NotificationsScreen from '@/app/notifications';
 import { PushPrompt } from '@/components/push-prompt';
+import { useAuth } from '@/context/auth';
 import { NotificationsProvider } from '@/context/notifications';
 import { enablePush, getPushPermission, pushBlocker } from '@/lib/push';
 import type { PushPreferences } from '@/lib/types';
@@ -10,6 +11,7 @@ import { mockApi } from '@/testing/api';
 
 jest.mock('expo-router', () => require('@/testing/router'));
 jest.mock('@/lib/api', () => ({ ...jest.requireActual('@/lib/api'), api: jest.fn() }));
+jest.mock('@/context/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/lib/push', () => ({
   pushBlocker: jest.fn(() => null),
   getPushPermission: jest.fn(async () => ({ permission: 'undetermined', canAskAgain: true })),
@@ -20,6 +22,7 @@ function preferences(overrides: Partial<PushPreferences> = {}): PushPreferences 
   return {
     new_orders: true,
     shops: true,
+    team: true,
     billing: true,
     devices: [
       { name: 'Pixel 8', platform: 'android', platform_display: 'Android', last_seen_at: '2026-11-03T09:00:00Z' },
@@ -36,6 +39,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   (pushBlocker as jest.Mock).mockReturnValue(null);
   permission('undetermined');
+  (useAuth as jest.Mock).mockReturnValue({ user: { plan: 'Standard', purpose: 'own_shop' } });
 });
 
 test('the owner chooses what the notifications are about', async () => {
@@ -50,6 +54,16 @@ test('the owner chooses what the notifications are about', async () => {
 
   expect(api.sent('PATCH /push/preferences/')).toEqual([{ new_orders: false }]);
   expect(screen.getByRole('switch', { name: 'Nowe zamówienia' }).props.accessibilityState.checked).toBe(false);
+});
+
+test('a team account chooses topics without the plan', async () => {
+  (useAuth as jest.Mock).mockReturnValue({ user: { plan: null, purpose: 'team' } });
+  mockApi({ 'GET /push/preferences/': preferences() });
+  await render(<NotificationsScreen />, { wrapper: NotificationsProvider });
+
+  expect(await screen.findByRole('switch', { name: 'Zespół' })).toBeTruthy();
+  expect(screen.getByRole('switch', { name: 'Nowe zamówienia' })).toBeTruthy();
+  expect(screen.queryByRole('switch', { name: 'Plan i płatności' })).toBeNull();
 });
 
 test('notifications are turned on for this phone', async () => {

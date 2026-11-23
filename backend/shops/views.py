@@ -1,8 +1,10 @@
 from django.conf import settings
 from django.db.models import Count, Q
+from django.http import Http404
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -88,6 +90,8 @@ ORDER_CHANGE_NOT_ACTIVE = "Zamówienie zmienisz, gdy sklep działa."
 PRODUCTS_NOT_ACTIVE = "Produkty zobaczysz, gdy sklep działa."
 TOO_MANY_IMAGES = f"Produkt ma już {products.MAX_IMAGES} zdjęć. Usuń któreś, żeby dodać nowe."
 IMAGE_GONE = "Produkt nie ma już tego zdjęcia."
+SHOP_NOT_FOUND = "Nie ma tego sklepu na Twojej liście. Mógł zostać usunięty albo nie jesteś już w jego zespole."
+INVITATION_GONE = "To zaproszenie jest już nieaktualne."
 PRODUCT_NOT_FOUND = "Sklep nie ma już tego produktu."
 STOCK_OF_VARIANTS = "Ten produkt ma warianty: ich stany zmienisz na razie w panelu sklepu."
 PRICE_OF_VARIANTS = "Ten produkt ma warianty z własnymi cenami: zmienisz je na razie w panelu sklepu."
@@ -236,6 +240,13 @@ class ShopViewSet(
             .exclude(status=Shop.Status.DELETED)
             .select_related("owner", "config__template", "health")
         )
+
+    def get_object(self):
+        # E.g. from a notification tapped after leaving the team.
+        try:
+            return super().get_object()
+        except Http404:
+            raise NotFound(SHOP_NOT_FOUND) from None
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -999,6 +1010,12 @@ class InvitationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         if getattr(self, "swagger_fake_view", False):
             return ShopInvitation.objects.none()
         return team.invitations_for(self.request.user)
+
+    def get_object(self):
+        try:
+            return super().get_object()
+        except Http404:
+            raise NotFound(INVITATION_GONE) from None
 
     @extend_schema(
         request=None,

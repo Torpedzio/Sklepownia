@@ -7,7 +7,7 @@ from push import messages
 from push import services as push
 
 from . import backups, sales
-from .emails import admin_access_message, invitation_message
+from .emails import admin_access_message, invitation_message, team_message
 from .models import ProvisioningJob, SalesSync, Shop, ShopInvitation, ShopOperation, ShopOrder
 from .provisioning import get_provisioner
 from .provisioning.operations import run_operation
@@ -101,6 +101,12 @@ def send_invitation_email(invitation_id):
     # Revoked or accepted in the meantime.
     if invitation is not None:
         invitation_message(invitation).send()
+
+
+# By value: the shop may be gone (its owner's account deleted) when the e-mail goes out.
+@shared_task(autoretry_for=(OSError, SMTPException), retry_backoff=True, max_retries=5)
+def send_team_email(email, shop_name, reason):
+    team_message(email, shop_name, reason).send()
 
 
 @shared_task

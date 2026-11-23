@@ -175,6 +175,42 @@ test('deleting asks first, then goes back', async () => {
   expect(api.sent('DELETE /shops/7/')).toHaveLength(1);
 });
 
+test('deleting warns that the team loses the shop', async () => {
+  (confirm as jest.Mock).mockResolvedValueOnce(false);
+  const team = {
+    owner: { id: 1, name: 'Anna', email: 'anna@example.com' },
+    members: [{ id: 2, name: 'Ola', email: 'ola@example.com', joined_at: '' }],
+    invitations: [],
+    limit: 2,
+    used: 1,
+  };
+  await open(shopDetail(), { 'GET /shops/7/settings/': shopSettings(), 'GET /shops/7/team/': team });
+  await screen.findByRole('button', { name: 'Zarządzaj zespołem' });
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Usuń sklep' }));
+
+  expect(confirm).toHaveBeenCalledWith(
+    'Usunąć sklep?',
+    expect.stringContaining('Osoby z zespołu stracą do niego dostęp, napiszemy do nich.'),
+    'Usuń sklep',
+  );
+});
+
+test('a shop no longer on the list says why, even with a remembered copy', async () => {
+  const gone = new ApiError(404, { detail: 'Nie ma tego sklepu na Twojej liście.' });
+  await open(shopDetail({ role: 'staff' }));
+  expect(await screen.findByText('Sklep działa')).toBeTruthy();
+  await screen.unmount();
+
+  mockApi({ [SHOP]: gone });
+  await render(<ShopScreen />, { wrapper: NotificationsProvider });
+
+  expect(await screen.findByText('Nie ma tego sklepu na Twojej liście.')).toBeTruthy();
+  expect(screen.queryByText('Sklep działa')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Wróć do listy sklepów' }));
+  expect(router.dismissTo).toHaveBeenCalledWith('/shops');
+});
+
 test('deleting can be called off', async () => {
   (confirm as jest.Mock).mockResolvedValueOnce(false);
   const { api } = await open(shopDetail(), { 'GET /shops/7/settings/': shopSettings() });

@@ -178,9 +178,9 @@ czym ich obsłużyć.
    `X-Shop-Unavailable`); sklep zamknięty w ustawieniach może odpowiadać `503`.
 3. Zatrzymany kontener monitor uruchamia od razu. Sklep, który nie odpowiada dwa razy z rzędu, nie działa: monitor
    restartuje kontener (raz na awarię), czeka na healthcheck i sprawdza ponownie.
-4. Gdy to nie pomaga, właściciel dostaje powiadomienie push i e-mail „Sklep nie działa, już to sprawdzamy”, aplikacja
-   pokazuje przy sklepie „Nie odpowiada”, a obsługa dostaje e-mail z przyczyną na `ALERT_EMAILS`. Po pierwszym
-   udanym sprawdzeniu oboje dostają „znowu działa”.
+4. Gdy to nie pomaga, właściciel dostaje powiadomienie push i e-mail „Sklep nie działa, już to sprawdzamy”, jego zespół
+   powiadomienie push, aplikacja pokazuje przy sklepie „Nie odpowiada”, a obsługa platformy dostaje e-mail z przyczyną na `ALERT_EMAILS`. Po pierwszym
+   udanym sprawdzeniu wszyscy dostają „znowu działa”.
 5. Obsługa słyszy też o usługach (Docker, proxy, baza, OpenSearch, poczta sklepów), małej ilości miejsca na dysku,
    prawie pełnym serwerze i kopiach zapasowych (nie udały się albo nie robiły się od ponad doby). Gdy nie działa
    Docker, proxy albo baza, runda nie ocenia sklepów: przyczyna jest jedna i obsługa już o niej wie.
@@ -204,12 +204,13 @@ platforma nie zna, więc:
 
 ## Powiadomienia push
 
-Aplikacja na telefonie (build, nie Expo Go) po zgodzie właściciela pobiera token Expo i zgłasza go
+Aplikacja na telefonie (build, nie Expo Go) po zgodzie osoby pobiera token Expo i zgłasza go
 (`POST /api/push/devices/`) przy starcie, po powrocie do aplikacji (najwyżej raz na godzinę) i po zmianie tokenu.
 
-1. Zdarzenie (nowe zamówienie przy odczycie sprzedaży, koniec zakładania sklepu, nieudana opłata, koniec planu)
-   woła `push.services.notify`. Po zatwierdzeniu transakcji worker wysyła powiadomienie na każdy telefon konta,
-   o ile właściciel chce ten temat.
+1. Zdarzenie (nowe zamówienie przy odczycie sprzedaży, awaria sklepu, koniec zakładania, zmiana w zespole, nieudana
+   opłata, koniec planu) woła `push.services.notify`; zamówienia i awarie idą do właściciela i całej obsługi sklepu
+   (`team.tell_everyone`). Po zatwierdzeniu transakcji worker wysyła powiadomienie na każdy telefon konta, o ile ta
+   osoba chce ten temat.
 2. Expo Push przekazuje je do APNs (iOS) i FCM (Android). Odpowiedź (ticket) trafia do `PushTicket`.
 3. Co 15 minut beat sprawdza potwierdzenia: telefon, który nie ma już aplikacji, jest usuwany.
 4. Dotknięcie powiadomienia otwiera ekran z `data.url`, także gdy aplikacja była zamknięta.

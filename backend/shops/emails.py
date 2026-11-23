@@ -82,6 +82,33 @@ def _listed(names):
     return text[0].upper() + text[1:]
 
 
+# To someone who lost a shop they served.
+TEAM_REASONS = {
+    "removed": {
+        "subject": "Nie jesteś już w zespole sklepu „{name}”",
+        "heading": "Nie jesteś już w zespole sklepu",
+        "intro": "Właściciel sklepu „{name}” zakończył Twój dostęp, więc sklep zniknął z Twojej listy. Twoje konto "
+                 "i inne sklepy zostają bez zmian. Jeśli to pomyłka, poproś właściciela o nowe zaproszenie.",
+    },
+    "shop_deleted": {
+        "subject": "Sklep „{name}” został usunięty",
+        "heading": "Sklep został usunięty",
+        "intro": "Właściciel usunął sklep „{name}”, więc zniknął z Twojej listy. Twoje konto i inne sklepy zostają "
+                 "bez zmian.",
+    },
+}
+
+
+def team_message(email, shop_name, reason):
+    texts = {key: text.format(name=shop_name) for key, text in TEAM_REASONS[reason].items()}
+    context = {**texts, "platform": settings.PLATFORM_NAME, "recipient": email, "subheading": shop_name}
+    message = EmailMultiAlternatives(
+        subject=texts["subject"], body=render_to_string("shops/email/team.txt", context), to=[email],
+    )
+    message.attach_alternative(render_to_string("shops/email/team.html", context), "text/html")
+    return message
+
+
 def invitation_message(invitation):
     """Leads to signing in, or signing up when the address has no account; the app shows the invitation there."""
     from accounts.models import User
@@ -97,7 +124,7 @@ def invitation_message(invitation):
         "recipient": invitation.email,
         "heading": "Zaproszenie do obsługi sklepu",
         "subheading": shop.name,
-        "intro": f"{name} zaprasza Cię do zespołu sklepu „{shop.name}”. W aplikacji zobaczysz sklep i jego sprzedaż.",
+        "intro": f"{name} zaprasza Cię do zespołu sklepu „{shop.name}”. W aplikacji zajmiesz się jego zamówieniami i produktami.",
         "action": "Zaloguj się na to konto, a zaproszenie pojawi się na liście sklepów."
         if has_account else "Załóż konto na ten adres, a po potwierdzeniu e-maila zaproszenie pojawi się na liście sklepów.",
         "url": f"{settings.APP_URL}{path}?{urlencode(params)}",

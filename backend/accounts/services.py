@@ -133,8 +133,7 @@ def delete_account(user):
     from billing.services import close_account
     from shops.services import ShopBeingSetUp, delete_all_shops
     from push.models import PushPreferences
-    from shops import history
-    from shops.models import ShopMember
+    from shops import team
 
     with transaction.atomic():
         # Same lock as creating a shop, so no shop appears meanwhile.
@@ -148,7 +147,7 @@ def delete_account(user):
                 f"Sklep „{busy.shop.name}” jest właśnie zakładany. Poczekaj, aż będzie gotowy, i spróbuj ponownie.",
             ) from None
         close_account(user)
-        email, avatar = user.email, user.avatar.name
+        name, email, avatar = team.person_name(user), user.email, user.avatar.name
         user.email = f"deleted-{user.pk}@deleted.invalid"
         user.first_name = user.last_name = ""
         user.avatar = ""
@@ -160,9 +159,7 @@ def delete_account(user):
         PasswordResetCode.objects.filter(user=user).delete()
         sign_out_everywhere(user)
         PushPreferences.objects.filter(user=user).delete()
-        for membership in ShopMember.objects.filter(user=user).select_related("shop"):
-            history.record(membership.shop, history.Kind.MEMBER_LEFT, user, account_deleted=True)
-        ShopMember.objects.filter(user=user).delete()
+        team.account_deleted(user, name, email)
         if avatar:
             transaction.on_commit(lambda: default_storage.delete(avatar))
         transaction.on_commit(lambda: send_account_deleted_email.delay(email, shops))

@@ -3,10 +3,11 @@ from django.db import models
 
 
 class Topic(models.TextChoices):
-    """The owner turns each topic on or off; Android shows each as its own channel."""
+    """Each person turns each topic on or off; Android shows each as its own channel."""
 
     NEW_ORDERS = "new_orders", "Nowe zamówienia"
     SHOPS = "shops", "Sklepy"
+    TEAM = "team", "Zespół"
     BILLING = "billing", "Plan i płatności"
 
 
@@ -37,6 +38,7 @@ class PushPreferences(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_preferences")
     new_orders = models.BooleanField(default=True)
     shops = models.BooleanField(default=True)
+    team = models.BooleanField(default=True)
     billing = models.BooleanField(default=True)
 
     class Meta:

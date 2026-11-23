@@ -13,5 +13,5 @@ class PushDeviceAdmin(admin.ModelAdmin):
 
 @admin.register(PushPreferences)
 class PushPreferencesAdmin(admin.ModelAdmin):
-    list_display = ["user", "new_orders", "shops", "billing"]
+    list_display = ["user", "new_orders", "shops", "team", "billing"]
     search_fields = ["user__email"]

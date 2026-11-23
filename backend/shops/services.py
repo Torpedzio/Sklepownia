@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from accounts.models import User
 
-from . import backups, history, shop_settings
+from . import backups, history, shop_settings, team
 from .choices import COUNTRY_TIMEZONES
 from .models import (
     InvalidTransition,
@@ -228,6 +228,7 @@ def delete_shop(shop):
     with transaction.atomic():
         shop = Shop.objects.select_for_update().get(pk=shop.pk)
         shop.transition_to(Shop.Status.DELETED)
+        team.shop_deleted(shop)
         transaction.on_commit(lambda: teardown_shop.delay(shop.pk))
 
 
@@ -247,6 +248,7 @@ def delete_all_shops(user):
     for shop in shops:
         if shop.status != Shop.Status.DELETED:
             shop.transition_to(Shop.Status.DELETED)
+            team.shop_deleted(shop)
             removed.append(shop.name)
         transaction.on_commit(lambda shop_id=shop.pk: teardown_shop.delay(shop_id))
     return removed

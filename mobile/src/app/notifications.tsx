@@ -9,6 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { Radius, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/auth';
 import { useNotify } from '@/context/notifications';
 import { useApiQuery } from '@/hooks/use-api-query';
 import { usePushPermission } from '@/hooks/use-push-permission';
@@ -18,18 +19,23 @@ import { formatTime } from '@/lib/settings-form';
 import type { PushBlocker } from '@/lib/push';
 import type { PushPreferences } from '@/lib/types';
 
-type Topic = 'new_orders' | 'shops' | 'billing';
+type Topic = 'new_orders' | 'shops' | 'team' | 'billing';
 
 const TOPICS: { key: Topic; label: string; description: string }[] = [
   {
     key: 'new_orders',
     label: 'Nowe zamówienia',
-    description: 'Gdy w sklepie pojawi się zamówienie. Sklepy sprawdzamy co kilka minut.',
+    description: 'W Twoich sklepach i w tych, które obsługujesz. Sklepy sprawdzamy co kilka minut.',
   },
   {
     key: 'shops',
     label: 'Sklepy',
-    description: 'Gdy nowy sklep jest gotowy albo jego zakładanie się zatrzyma.',
+    description: 'Gdy sklep przestanie działać i gdy znowu działa. Także gdy nowy sklep jest gotowy.',
+  },
+  {
+    key: 'team',
+    label: 'Zespół',
+    description: 'Zaproszenia do sklepów, kto dołączył do zespołu albo z niego odszedł.',
   },
   {
     key: 'billing',
@@ -48,11 +54,14 @@ const BLOCKED: Record<PushBlocker, string> = {
 export default function NotificationsScreen() {
   const theme = useTheme();
   const notify = useNotify();
+  const { user } = useAuth();
   const { data, error, refresh } = useApiQuery<PushPreferences>('/push/preferences/');
   const { blocker, permission, canAskAgain, enable } = usePushPermission();
   // Switches answer at once; the server's answer replaces them.
   const [pending, setPending] = useState<Partial<Record<Topic, boolean>>>({});
   const [enabling, setEnabling] = useState(false);
+  // Someone who only serves others' shops has no plan to hear about.
+  const topics = TOPICS.filter((topic) => topic.key !== 'billing' || user?.plan || user?.purpose !== 'team');
 
   async function toggle(topic: Topic, value: boolean) {
     setPending((current) => ({ ...current, [topic]: value }));
@@ -87,7 +96,7 @@ export default function NotificationsScreen() {
       <View style={styles.intro}>
         <ThemedText type="title">Powiadomienia</ThemedText>
         <ThemedText themeColor="textSecondary">
-          Powiadomimy Cię na telefonie o tym, co dzieje się w sklepach i z planem. E-maile przychodzą jak dotąd.
+          Powiadomimy Cię na telefonie o tym, co wybierzesz. Każda osoba w zespole ustawia to dla siebie. E-maile przychodzą jak dotąd.
         </ThemedText>
       </View>
 
@@ -139,7 +148,7 @@ export default function NotificationsScreen() {
         <ThemedText type="heading">O czym powiadamiać</ThemedText>
         {data ? (
           <View>
-            {TOPICS.map((topic) => (
+            {topics.map((topic) => (
               <SwitchRow
                 key={topic.key}
                 label={topic.label}

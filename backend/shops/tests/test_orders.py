@@ -627,6 +627,17 @@ def test_team_notes_come_with_the_order(auth_client, shop):
     ]
 
 
+def test_a_note_outlives_its_author_without_their_address(auth_client, shop):
+    from accounts.services import delete_account
+
+    add_order(shop, 7)
+    staff_client_for(shop).post(notes_path(shop), {"text": "Wysłane."}, format="json")
+    delete_account(User.objects.get(email="pomocnik@example.com"))
+
+    [note] = auth_client.get(f"/api/shops/{shop.pk}/orders/7/").data["notes"]
+    assert (note["text"], note["author"]) == ("Wysłane.", None)
+
+
 def test_a_note_is_deleted_by_its_author_or_the_owner(auth_client, shop):
     staff = staff_client_for(shop)
     owners = auth_client.post(notes_path(shop), {"text": "Od właściciela"}, format="json").data

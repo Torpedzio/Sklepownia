@@ -22,6 +22,7 @@ export type PushPermission = 'granted' | 'denied' | 'undetermined';
 const CHANNELS = [
   { id: 'new_orders', name: 'Nowe zamówienia', high: true },
   { id: 'shops', name: 'Sklepy', high: false },
+  { id: 'team', name: 'Zespół', high: false },
   { id: 'billing', name: 'Plan i płatności', high: false },
 ];
 

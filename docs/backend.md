@@ -66,6 +66,8 @@ Logika biznesowa, transakcje i kolejkowanie zadań są w serwisach.
     Konto dostaje `is_active=False` i `deleted_at`, a jego tokeny trafiają na czarną listę.
   - Sklepy są usuwane (`delete_all_shops`). `teardown_shop` po sprzątnięciu kontenera kasuje też wiersz sklepu,
     gdy właściciel nie ma już konta.
+  - Członkostwa w zespołach i zaproszenia na ten adres znikają, właściciele tych sklepów dostają powiadomienie, a adres
+    i imię znikają z historii ich sklepów (`team.account_deleted`). Notatki przy zamówieniach zostają bez autora.
   - Plan kończy się od razu jako `canceled` bez karty (`close_account`), czekające płatności są nieudane,
     a dane do faktury (`BillingProfile`) znikają. Płatność opłacona po usunięciu konta trafia do logu błędów jako do zwrotu.
   - Wiadomości z formularza kontaktowego zostają, bo to korespondencja z obsługą.
@@ -103,14 +105,20 @@ bez adresów zarezerwowanych dla platformy ([slugs.py](../backend/shops/slugs.py
 [team.py](../backend/shops/team.py): sklep prowadzi właściciel (`Shop.owner`) i obsługa (`ShopMember`).
 `visible_shops(user)` to sklepy własne i obsługiwane z adnotacją `role` (`owner` albo `staff`), z których korzysta
 `ShopViewSet`. Uprawnienie `StaffActions` przepuszcza obsługę tylko przez `STAFF_ACTIONS` z
-[views.py](../backend/shops/views.py) (lista, szczegóły, sprzedaż), a resztę zostawia właścicielowi. Usunięcie konta
-usuwa też jego członkostwa. Powiadomienia (nowe zamówienia, awarie) i e-maile o sklepie dostaje na razie tylko właściciel.
+[views.py](../backend/shops/views.py) (lista, szczegóły, sprzedaż, zamówienia, produkty), a resztę zostawia
+właścicielowi. Powiadomienia o nowych zamówieniach i awariach dostają wszyscy (`tell_everyone`), e-maile o sklepie
+(awaria, dane logowania) tylko właściciel.
+
+Osoba, która traci sklep (usunięta z zespołu, sklep usunięty, także razem z kontem właściciela), dostaje powiadomienie
+i e-mail (`send_team_email`). Usunięcie sklepu (`team.shop_deleted`) kasuje zaproszenia, a członkostwa zostawia:
+sklep przywrócony przez `restore_shop` ma swój zespół, a przy usunięciu konta właściciela znikają z wierszem sklepu.
+Osoby zablokowane przez admina (`is_active=False`) nie dostają nic.
 
 Zaproszenia: `invite` sprawdza limit (`staff_limit`: `Plan.max_staff` właściciela, 0 bez planu, `None` bez limitu;
 liczą się członkowie i ważne zaproszenia) pod blokadą wiersza sklepu i po commicie zleca e-mail
 (`send_invitation_email`). Link prowadzi do `APP_URL`: logowanie, gdy adres ma konto, inaczej rejestracja, z adresem
 w parametrze `email` (rejestracja dostaje też `purpose=team`). Zaproszenie widzi tylko konto z tym adresem, potwierdzonym (`invitations_for`). `accept` sprawdza
-limit jeszcze raz, bo plan mógł się zmienić. Właściciel nie może opuścić sklepu (`leave`).
+limit jeszcze raz, bo plan mógł się zmienić, i czy sklep nie został w międzyczasie usunięty. Właściciel nie może opuścić sklepu (`leave`).
 
 ### Historia działań
 
@@ -445,12 +453,12 @@ Opis działania, stanów i operatorów: [platnosci.md](platnosci.md).
 
 ## Aplikacja `push`
 
-Powiadomienia na telefony właścicieli. Przebieg: [architektura.md](architektura.md#powiadomienia-push), API: [api.md](api.md#powiadomienia-push-apipush).
+Powiadomienia na telefony właścicieli i obsługi sklepów. Przebieg: [architektura.md](architektura.md#powiadomienia-push), API: [api.md](api.md#powiadomienia-push-apipush).
 
 | Model | Opis |
 |---|---|
 | `PushDevice` | Telefon z tokenem Expo (unikalny), platformą i modelem; `last_seen_at` odświeża każde zgłoszenie z aplikacji |
-| `PushPreferences` | Tematy, o których właściciel chce wiedzieć (`new_orders`, `shops`, `billing`); bez wiersza wszystkie |
+| `PushPreferences` | Tematy, o których osoba chce wiedzieć (`new_orders`, `shops`, `team`, `billing`); bez wiersza wszystkie |
 | `PushTicket` | Powiadomienie przyjęte przez usługę push, czekające na sprawdzenie potwierdzenia (receipt) |
 
 - Inne aplikacje wołają `push.services.notify(user_id, notice)` z tekstem z [messages.py](../backend/push/messages.py).
@@ -462,7 +470,8 @@ Powiadomienia na telefony właścicieli. Przebieg: [architektura.md](architektur
   FCM lub APNs) trafiają do logu workera jako błąd.
 - Gdzie powstają powiadomienia: `shops.sales.sync` (zamówienia, które właśnie stały się sprzedażą: nowe w kopii albo
   wcześniej nieopłacone, złożone w ostatnich 7 dniach; pierwszy odczyt sklepu nic nie wysyła), `shops.tasks.provision_shop`
-  (gotowy sklep, błąd zakładania), `billing.services._notify` i `_end` (nieudana opłata, koniec planu).
+  (gotowy sklep, błąd zakładania), `monitoring.alerts` (awaria i jej koniec), `shops.team` (zaproszenia i zmiany w zespole,
+  usunięty sklep), `billing.services._notify` i `_end` (nieudana opłata, koniec planu).
 
 Nowe powiadomienie: funkcja w `messages.py` (temat, tytuł, treść, ekran aplikacji) i wywołanie `notify` w miejscu
 zdarzenia. Nowy temat: wartość w `Topic`, pole w `PushPreferences` z migracją, kanał w `CHANNELS` w
@@ -491,7 +500,8 @@ obsługa: [obsluga.md](obsluga.md#monitorowanie).
   i ma otwartą awarię. Naprawa raz na serię porażek: `start` od razu, `restart` gdy sklep nie działa. Zleca ją zadanie
   `repair_shop` (`checks.repair`), które czeka na healthcheck i routing, sprawdza stronę ponownie i dopiero gdy dalej
   źle, powiadamia. Rundy w trakcie naprawy (`repairing`, najwyżej `REPAIR_TIMEOUT`) nie liczą porażek.
-- `alerts.shop_down`: push (`Topic.SHOPS`) i e-mail do właściciela bez technicznej przyczyny, e-mail do obsługi
+- `alerts.shop_down`: push (`Topic.SHOPS`) do właściciela i zespołu sklepu, e-mail do właściciela bez technicznej przyczyny,
+  e-mail do obsługi platformy
   z tym, co widzi monitor i co naprawiał; `alerts.shop_back` po pierwszym udanym sprawdzeniu. Pozostałe awarie
   (`alerts.problem`) obsługa dostaje przy drugim sprawdzeniu z rzędu (kopie od razu) i po ich końcu (`alerts.solved`).
   Wysyłkę robią zadania po zatwierdzeniu transakcji.
@@ -528,6 +538,7 @@ Renderuje pliki Markdown z repozytorium jako strony pod `/docs/`, z menu sekcji.
 | `shops.tasks.back_up_all_shops` | Co noc o `SHOPS_BACKUP_HOUR` (Celery beat) | Kopia każdego działającego i zawieszonego sklepu, potem porządki w repozytorium (`backups.back_up_all`); monitor dostaje listę nieudanych |
 | `accounts.tasks.send_account_deleted_email` | Usunięcie konta | Potwierdzenie na dawny adres z listą usuniętych sklepów |
 | `shops.tasks.send_invitation_email` | Zaproszenie do zespołu i jego odnowienie | E-mail z linkiem do aplikacji; cofnięte zaproszenie nic nie wysyła; przy błędzie serwera pocztowego ponawia |
+| `shops.tasks.send_team_email` | Usunięcie z zespołu, usunięcie sklepu z zespołem | E-mail do osoby, która straciła sklep; dostaje nazwę sklepu, bo jego wiersza może już nie być |
 | `shops.tasks.send_admin_access_email` | Koniec zakładania, nowe hasło, prośba z aplikacji | Wysyła właścicielowi e-mail ze szczegółami sklepu i danymi logowania ([emails.py](../backend/shops/emails.py)); przy błędzie serwera pocztowego ponawia |
 | `billing.tasks.renew_subscriptions` | Co 15 minut (Celery beat) | Odnawia plany, ponawia nieudane odnowienia, kończy anulowane i niezapłacone |
 | `billing.tasks.reconcile_payments` | Co 5 minut (Celery beat) | Pyta operatora o płatności, które wciąż czekają; po dobie oznacza je jako niedokończone |
@@ -540,7 +551,7 @@ Renderuje pliki Markdown z repozytorium jako strony pod `/docs/`, z menu sekcji.
 | `shops.tasks.sync_all_shop_orders` | Co `SHOP_ORDERS_SYNC_MINUTES` minut, domyślnie 15 (Celery beat) | Zleca odczyt zamówień działających sklepów, które nie były czytane od pół interwału |
 | `shops.tasks.sync_shop_orders` | Harmonogram, otwarcie podsumowania sprzedaży albo listy startowej, przycisk „Odśwież” | Kopiuje zmienione zamówienia sklepu (`sales.sync`) i powiadamia o nowych |
 | `shops.tasks.count_shop_products` | Otwarcie listy startowej z otwartym krokiem produktów | Liczy własne i przykładowe produkty w sklepie (`checklist.count`) |
-| `push.tasks.send_push` | Nowe zamówienie, koniec zakładania sklepu, nieudana opłata, koniec planu | Wysyła powiadomienie na telefony użytkownika; ponawia, gdy Expo nie odpowiada |
+| `push.tasks.send_push` | Nowe zamówienie, awaria sklepu, koniec zakładania, zmiana w zespole, nieudana opłata, koniec planu | Wysyła powiadomienie na telefony użytkownika; ponawia, gdy Expo nie odpowiada |
 | `push.tasks.check_push_receipts` | Co 15 minut (Celery beat) | Sprawdza potwierdzenia wysłanych powiadomień, usuwa telefony bez aplikacji |
 | `monitoring.tasks.check_shops` | Co `MONITOR_INTERVAL_MINUTES` minut, domyślnie 5 (Celery beat; runda czekająca dłużej w kolejce przepada) | Runda monitora (`checks.run`) |
 | `monitoring.tasks.repair_shop` | Runda znalazła zatrzymany albo nieodpowiadający sklep | Uruchamia albo restartuje kontener, sprawdza sklep ponownie, przy dalszej awarii powiadamia |

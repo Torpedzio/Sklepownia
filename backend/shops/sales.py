@@ -13,8 +13,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from push import messages
-from push import services as push
 
+from . import team
 from .models import SalesSync, Shop, ShopOrder
 from .provisioning import get_provisioner
 
@@ -82,7 +82,7 @@ def sync(shop_id):
         ShopOrder.objects.filter(shop=shop, placed_at__lt=oldest).delete()
     recent = [order for order in new_sales if order.placed_at >= now - ANNOUNCED_FOR]
     if announce and recent:
-        push.notify(shop.owner_id, messages.new_orders(shop, sorted(recent, key=lambda order: order.placed_at)))
+        team.tell_everyone(shop, messages.new_orders(shop, sorted(recent, key=lambda order: order.placed_at)))
     return not state.error
 
 

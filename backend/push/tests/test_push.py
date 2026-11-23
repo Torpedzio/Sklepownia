@@ -18,7 +18,7 @@ from push.senders.base import Message, PushError, PushUnavailable
 from push.senders.expo import ExpoSender
 from push.senders.memory import MemorySender
 from shops import sales
-from shops.models import Shop
+from shops.models import Shop, ShopMember
 from shops.orders import Order
 
 pytestmark = pytest.mark.django_db
@@ -80,7 +80,7 @@ def test_the_owner_chooses_what_the_notifications_are_about(auth_client, verifie
     data = auth_client.get("/api/push/preferences/").data
     changed = auth_client.patch("/api/push/preferences/", {"new_orders": False}, format="json").data
 
-    assert (data["new_orders"], data["shops"], data["billing"]) == (True, True, True)
+    assert (data["new_orders"], data["shops"], data["team"], data["billing"]) == (True, True, True, True)
     assert [(d["name"], d["platform_display"]) for d in data["devices"]] == [("Pixel 8", "Android")]
     assert (changed["new_orders"], changed["shops"]) == (False, True)
     assert "token" not in data["devices"][0]
@@ -131,6 +131,27 @@ def test_a_new_order_is_announced(shop, shop_orders, push_outbox, django_capture
 
     assert push_outbox == [Message(token=TOKEN, title="Nowe zamówienie: Palarnia", body="Nr 2 na 1 234,50 zł, Anna N.",
                                    url=f"/shops/{shop.pk}/orders/2", topic="new_orders")]
+
+
+def test_the_staff_hears_of_new_orders_unless_they_turned_them_off(shop, shop_orders, push_outbox,
+                                                                   django_capture_on_commit_callbacks):
+    phone(shop.owner)
+    tokens = {"chce": "ExpoPushToken[chce]", "nie-chce": "ExpoPushToken[nie]", "zablokowany": "ExpoPushToken[blok]",
+              "obcy": "ExpoPushToken[obcy]"}
+    people = {}
+    for name, token in tokens.items():
+        people[name] = User.objects.create_user(email=f"{name}@example.com", password="Sekretne-haslo-123")
+        phone(people[name], token)
+        if name != "obcy":
+            ShopMember.objects.create(shop=shop, user=people[name])
+    PushPreferences.objects.create(user=people["nie-chce"], new_orders=False)
+    User.objects.filter(pk=people["zablokowany"].pk).update(is_active=False)
+    sync(shop, django_capture_on_commit_callbacks)
+    shop_orders.append(order(2))
+
+    sync(shop, django_capture_on_commit_callbacks)
+
+    assert {message.token for message in push_outbox} == {TOKEN, tokens["chce"]}
 
 
 def test_several_new_orders_come_as_one_notification(shop, shop_orders, push_outbox,

@@ -8,7 +8,9 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from accounts.services import delete_account
 from billing.models import Plan, Subscription
-from shops.models import Shop, ShopInvitation, ShopMember
+from push.models import PushDevice
+from shops import history, team
+from shops.models import Shop, ShopEvent, ShopInvitation, ShopMember
 
 pytestmark = pytest.mark.django_db
 
@@ -102,6 +104,140 @@ def test_a_deleted_account_leaves_the_teams(staff_client, shop, helper):
     delete_account(helper)
 
     assert not ShopMember.objects.filter(user=helper).exists()
+
+
+# Who hears about the team
+
+
+def phone(user):
+    PushDevice.objects.create(user=user, token=f"ExpoPushToken[{user.pk}]", platform="android")
+
+
+def told(push_outbox, user):
+    return [(m.title, m.body, m.url) for m in push_outbox if m.token == f"ExpoPushToken[{user.pk}]" and m.topic == "team"]
+
+
+def test_the_staff_is_told_when_the_owner_deletes_the_shop(auth_client, staff_client, shop, helper, push_outbox,
+                                                           django_capture_on_commit_callbacks):
+    phone(helper)
+    phone(shop.owner)
+    invite(auth_client, shop, "nowa@example.com", django_capture_on_commit_callbacks)
+    mail.outbox.clear()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        auth_client.delete(f"/api/shops/{shop.pk}/")
+
+    assert told(push_outbox, helper) == [
+        ("Sklep „Mój Sklep” został usunięty", "Usunął go właściciel, więc zniknął z Twojej listy.", "/shops"),
+    ]
+    assert told(push_outbox, shop.owner) == []
+    assert [(message.to, message.subject) for message in mail.outbox] == [
+        (["pomocnik@example.com"], "Sklep „Mój Sklep” został usunięty"),
+    ]
+    assert "„Mój Sklep”" in mail.outbox[0].alternatives[0][0]
+    # Nobody can join any more; the team waits in case the shop is brought back.
+    assert not ShopInvitation.objects.exists()
+    assert shop.members.count() == 1
+
+
+def test_the_staff_is_told_when_the_owners_account_is_deleted(auth_client, staff_client, shop, helper, push_outbox,
+                                                              django_capture_on_commit_callbacks):
+    phone(helper)
+    mail.outbox.clear()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        delete_account(shop.owner)
+
+    assert not Shop.objects.filter(pk=shop.pk).exists()
+    assert [title for title, _, _ in told(push_outbox, helper)] == ["Sklep „Mój Sklep” został usunięty"]
+    assert [m.subject for m in mail.outbox if m.to == [helper.email]] == ["Sklep „Mój Sklep” został usunięty"]
+
+
+def test_a_shop_deleted_earlier_is_not_announced_again(auth_client, staff_client, shop, helper,
+                                                       django_capture_on_commit_callbacks):
+    with django_capture_on_commit_callbacks(execute=True):
+        auth_client.delete(f"/api/shops/{shop.pk}/")
+    mail.outbox.clear()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        delete_account(shop.owner)
+
+    assert [m for m in mail.outbox if m.to == [helper.email]] == []
+
+
+def test_the_owner_is_told_when_a_members_account_is_deleted(shop, staff_client, helper, push_outbox,
+                                                             django_capture_on_commit_callbacks):
+    User.objects.filter(pk=helper.pk).update(first_name="Ola", last_name="Nowak")
+    phone(shop.owner)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        delete_account(helper)
+
+    assert told(push_outbox, shop.owner) == [(
+        "Odejście z zespołu: Mój Sklep",
+        "Ola Nowak: konto zostało usunięte, więc ta osoba nie ma już dostępu do sklepu.",
+        f"/shops/{shop.pk}/team",
+    )]
+
+
+def test_a_deleted_accounts_address_leaves_invitations_and_history(auth_client, shop, helper,
+                                                                   django_capture_on_commit_callbacks):
+    invite(auth_client, shop, helper.email, django_capture_on_commit_callbacks)
+    ShopMember.objects.create(shop=shop, user=helper)
+    auth_client.delete(f"/api/shops/{shop.pk}/team/members/{helper.pk}/")
+
+    delete_account(helper)
+
+    assert not ShopInvitation.objects.exists()
+    assert not ShopEvent.objects.filter(data__icontains="pomocnik").exists()
+    events = {event.kind: history.detail(event) for event in ShopEvent.objects.filter(shop=shop)}
+    assert events[ShopEvent.Kind.INVITATION_SENT] == "Usunięte konto"
+    assert events[ShopEvent.Kind.MEMBER_REMOVED] == "Usunięte konto"
+
+
+def test_joining_declining_and_leaving_are_told_to_the_owner(auth_client, invited, shop, push_outbox,
+                                                             django_capture_on_commit_callbacks):
+    phone(shop.owner)
+    client = client_for(invited)
+    with django_capture_on_commit_callbacks(execute=True):
+        client.post(f"/api/invitations/{ShopInvitation.objects.get().pk}/accept/")
+        client.post(f"/api/shops/{shop.pk}/leave/")
+    invite(auth_client, shop, invited.email, django_capture_on_commit_callbacks)
+    with django_capture_on_commit_callbacks(execute=True):
+        client.post(f"/api/invitations/{ShopInvitation.objects.get().pk}/decline/")
+
+    assert [(title, body) for title, body, _ in told(push_outbox, shop.owner)] == [
+        ("Nowa osoba w zespole: Mój Sklep", "nowa@example.com ma już dostęp do sklepu."),
+        ("Odejście z zespołu: Mój Sklep", "nowa@example.com nie ma już dostępu do sklepu."),
+        ("Zaproszenie odrzucone: Mój Sklep", "nowa@example.com nie dołączy do zespołu."),
+    ]
+
+
+def test_the_invited_and_removed_person_is_told(auth_client, shop, helper, push_outbox,
+                                                django_capture_on_commit_callbacks):
+    phone(helper)
+    invite(auth_client, shop, helper.email, django_capture_on_commit_callbacks)
+    ShopMember.objects.create(shop=shop, user=helper)
+    mail.outbox.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        auth_client.delete(f"/api/shops/{shop.pk}/team/members/{helper.pk}/")
+
+    assert [(title, url) for title, _, url in told(push_outbox, helper)] == [
+        ("Zaproszenie do sklepu „Mój Sklep”", "/shops"), ("Nie jesteś już w zespole sklepu „Mój Sklep”", "/shops"),
+    ]
+    [message] = mail.outbox
+    assert (message.to, message.subject) == ([helper.email], "Nie jesteś już w zespole sklepu „Mój Sklep”")
+
+
+def test_a_shop_deleted_meanwhile_takes_nobody_in(invited, shop):
+    invitation = ShopInvitation.objects.select_related("shop").get()
+    Shop.objects.filter(pk=shop.pk).update(status=Shop.Status.DELETED)
+
+    with pytest.raises(team.TeamError, match="Tego sklepu już nie ma"):
+        team.accept(invitation, invited)
+    with pytest.raises(team.TeamError, match="Tego sklepu już nie ma"):
+        team.invite(shop, "ktos@example.com", shop.owner)
+    assert not shop.members.exists()
 
 
 # Invitations

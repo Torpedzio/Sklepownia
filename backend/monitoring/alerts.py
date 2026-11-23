@@ -1,11 +1,11 @@
 """
 Incidents and alerts: staff (ALERT_EMAILS) hear about lasting incidents and their end; a shop's owner hears when it
-is down and back (push and e-mail).
+is down and back (push and e-mail), its staff by push.
 """
 
 from django.db import transaction
 
-import push.services as push
+from shops import team
 
 from . import texts
 from .models import Heartbeat, Incident
@@ -54,13 +54,13 @@ def shop_down(shop, health, incident, now):
     incident.alerted_at = now
     incident.save(update_fields=["alerted_at"])
     since = health.failing_since
-    push.notify(shop.owner_id, texts.shop_down_notice(shop, since))
+    team.tell_everyone(shop, texts.shop_down_notice(shop, since))
     _email_owner(shop, "down", since)
     tell_staff(*texts.shop_down_for_staff(shop, health, incident))
 
 
 def shop_back(shop, since, now):
-    push.notify(shop.owner_id, texts.shop_back_notice(shop, since, now))
+    team.tell_everyone(shop, texts.shop_back_notice(shop, since, now))
     _email_owner(shop, "back", since, now)
     tell_staff(*texts.shop_back_for_staff(shop, since, now))
 
