@@ -4,6 +4,7 @@ import { ActivityIndicator, Linking, RefreshControl, StyleSheet, View } from 're
 
 import { backArrowOptions } from '@/components/back-link';
 import { Page } from '@/components/page';
+import { ProductPhotos } from '@/components/product-photos';
 import { ProductImage, stockLabel } from '@/components/product-row';
 import { Badge } from '@/components/status-badge';
 import { StockEditor } from '@/components/stock-editor';
@@ -19,7 +20,7 @@ import { formatMoney } from '@/lib/format';
 import { readQuery, writeQuery } from '@/lib/query-cache';
 import type { ProductDetail, ShopDetail, ShopProducts } from '@/lib/types';
 
-/** One product as the shop has it now: its stock, editing, hiding and (for the owner) deleting it. */
+/** One product as the shop has it now: its photos, stock, editing, hiding and (for the owner) deleting it. */
 export default function ShopProductScreen() {
   const { id, productId } = useLocalSearchParams<{ id: string; productId: string }>();
   const theme = useTheme();
@@ -141,6 +142,10 @@ export default function ShopProductScreen() {
         />
       </View>
 
+      <Card title="Zdjęcia">
+        <ProductPhotos shopId={id} product={product} onChanged={(changed) => writeQuery(path, changed)} />
+      </Card>
+
       <Card title="Stan magazynowy">
         <StockEditor
           key={product.stock ?? 'none'}
@@ -206,8 +211,8 @@ export default function ShopProductScreen() {
       <ThemedText type="small" themeColor="textSecondary">
         Produkt odczytaliśmy ze sklepu przy otwarciu.{' '}
         {shop?.role === 'staff'
-          ? 'Zdjęcia i warianty zmienia na razie właściciel sklepu w jego panelu.'
-          : `Zdjęcia i warianty zmienisz na razie w ${panel.replace(/^panel\b/, 'panelu')}.`}
+          ? 'Warianty zmienia na razie właściciel sklepu w jego panelu.'
+          : `Warianty zmienisz na razie w ${panel.replace(/^panel\b/, 'panelu')}.`}
       </ThemedText>
     </Page>
   );

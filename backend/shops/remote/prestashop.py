@@ -1,6 +1,6 @@
 from xml.etree import ElementTree
 
-from . import ShopApi
+from . import UPLOAD_TIMEOUT, ShopApi
 
 
 class PrestaShopApi(ShopApi):
@@ -30,6 +30,9 @@ class PrestaShopApi(ShopApi):
         _fill(ElementTree.SubElement(root, resource), fields.items())
         body = ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
         return self.request(method, path, params=params, data=body, headers={"Content-Type": "application/xml"})
+
+    def upload_image(self, path, filename, content, mime_type="image/jpeg"):
+        return self.request("POST", path, files={"image": (filename, content, mime_type)}, timeout=UPLOAD_TIMEOUT)
 
 
 class Translated(dict):

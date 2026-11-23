@@ -1,10 +1,10 @@
 """WooCommerce products through its REST API (wc/v3), mixed into WooCommerceProvisioner."""
 
 from ..products import (
-    Category, Filter, Product, ProductDetail, ProductPage, description_markup, description_text, gross, page_of,
+    Category, Filter, Image, Product, ProductDetail, ProductPage, description_markup, description_text, gross, page_of,
     stock_count,
 )
-from ..remote import NotInShop
+from ..remote import NotInShop, ShopApiError
 
 # Product types whose own stock the app sets; variable and grouped ones keep it in their parts, external ones have none.
 COUNTED_TYPES = {"simple"}
@@ -40,6 +40,7 @@ class WooCommerceProducts:
             url=(row.get("permalink") or "") if row.get("status") == "publish" else "",
             description=description,
             formatted_description=formatted,
+            images=tuple(Image(str(image["id"]), image.get("src") or "") for image in row.get("images") or []),
         )
 
     def read_categories(self, shop):
@@ -54,6 +55,36 @@ class WooCommerceProducts:
         if fields.get("stock") is not None:
             body.update(manage_stock=True, stock_quantity=fields["stock"])
         return str(self.api(shop).post("products", json=body)["id"])
+
+    def add_product_image(self, shop, product, filename, content):
+        api = self.api(shop)
+        media = int(api.upload_media(filename, content)["id"])
+        images = [{"id": int(image.id)} for image in product.images]
+        try:
+            self._save_images(api, product, [*images, {"id": media, "alt": product.name}])
+        except ShopApiError:
+            # Don't leave a photo no product uses in the media library.
+            try:
+                api.delete(f"wp/v2/media/{media}", {"force": "true"})
+            except ShopApiError:
+                pass
+            raise
+
+    def set_main_product_image(self, shop, product, image_id):
+        # The first one is the main one.
+        ids = sorted((image.id for image in product.images), key=lambda id: id != image_id)
+        self._save_images(self.api(shop), product, [{"id": int(id)} for id in ids])
+
+    def remove_product_image(self, shop, product, image_id):
+        # It stays in the media library: other products or pages may use it.
+        self._save_images(
+            self.api(shop), product, [{"id": int(image.id)} for image in product.images if image.id != image_id],
+        )
+
+    @staticmethod
+    def _save_images(api, product, images):
+        """The whole list: WooCommerce drops the photos left out."""
+        api.put(f"products/{int(product.external_id)}", json={"images": images})
 
     def delete_product(self, shop, product):
         # To the bin, from which the panel can bring it back for 30 days.

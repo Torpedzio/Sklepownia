@@ -3,12 +3,14 @@ from django.db.models import Count, Q
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from accounts.permissions import IsEmailVerified
 from billing.models import Plan
+from config.pictures import InvalidPicture
 
 from . import backups, checklist, documents, history, orders, products, sales, services, shop_settings, team
 from .choices import MAX_CATEGORY_COUNT, MIN_CATEGORY_COUNT, VAT_RATES, Country, Currency, Industry, Language, Timezone
@@ -16,6 +18,7 @@ from .models import (
     InvalidTransition, Shop, ShopCredentials, ShopEvent, ShopInvitation, ShopOperation, ShopOrder, ShopOrderNote,
     ShopTemplate,
 )
+from .pictures import product_photo
 from .platforms import PLATFORMS, Platform, platform_info
 from .remote import NotInShop, ShopApiError
 from .shop_settings import DocumentsSection, SellerRegister, SettingsUpdateSerializer
@@ -39,6 +42,7 @@ from .serializers import (
     OrderNoteCreateSerializer,
     OrderNoteSerializer,
     ProductCreateSerializer,
+    ProductImageUploadSerializer,
     ProductStockSerializer,
     ProductWriteSerializer,
     ShopCategoriesSerializer,
@@ -64,13 +68,14 @@ VERIFIED_ACTIONS = (
     "restore_backup", "team", "invite", "revoke_invitation", "remove_member", "shop_history", "shop_orders",
     "shop_order", "shop_order_action", "shop_order_notes", "shop_order_note", "shop_products", "shop_product",
     "shop_product_stock", "shop_product_categories", "shop_product_create", "shop_product_update",
-    "shop_product_delete",
+    "shop_product_delete", "shop_product_image_add", "shop_product_image_main", "shop_product_image",
 )
 # What the staff may do in a shop they serve; the rest (settings, backups, panel access, deletion…) is the owner's.
 STAFF_ACTIONS = (
     "list", "retrieve", "shop_sales", "refresh_sales", "shop_orders", "shop_order", "shop_order_action",
     "shop_order_notes", "shop_order_note", "shop_products", "shop_product", "shop_product_stock",
-    "shop_product_categories", "shop_product_create", "shop_product_update", "leave",
+    "shop_product_categories", "shop_product_create", "shop_product_update", "shop_product_image_add",
+    "shop_product_image_main", "shop_product_image", "leave",
 )
 OPERATION_HISTORY_LENGTH = 20
 HISTORY_PAGE = 30
@@ -81,6 +86,8 @@ NOT_ACTIVE = "Ustawienia można zmieniać, gdy sklep działa."
 ORDER_NOT_ACTIVE = "Szczegóły zamówienia zobaczysz, gdy sklep działa."
 ORDER_CHANGE_NOT_ACTIVE = "Zamówienie zmienisz, gdy sklep działa."
 PRODUCTS_NOT_ACTIVE = "Produkty zobaczysz, gdy sklep działa."
+TOO_MANY_IMAGES = f"Produkt ma już {products.MAX_IMAGES} zdjęć. Usuń któreś, żeby dodać nowe."
+IMAGE_GONE = "Produkt nie ma już tego zdjęcia."
 PRODUCT_NOT_FOUND = "Sklep nie ma już tego produktu."
 STOCK_OF_VARIANTS = "Ten produkt ma warianty: ich stany zmienisz na razie w panelu sklepu."
 PRICE_OF_VARIANTS = "Ten produkt ma warianty z własnymi cenami: zmienisz je na razie w panelu sklepu."
@@ -749,6 +756,61 @@ class ShopViewSet(
             shop, products.set_stock(shop, product_id, serializer.validated_data["quantity"], request.user),
         )))
 
+    @extend_schema(
+        parameters=[PRODUCT_ID],
+        request={"multipart/form-data": ProductImageUploadSerializer},
+        responses={201: ShopProductDetailSerializer, **PRODUCT_ERRORS},
+        operation_id="shops_product_images_create",
+    )
+    @action(
+        detail=True, methods=["post"], url_path=r"products/(?P<product_id>[0-9]{1,20})/images",
+        parser_classes=[MultiPartParser], throttle_classes=[ScopedRateThrottle], throttle_scope="product_images",
+    )
+    def shop_product_image_add(self, request, pk=None, product_id=None):
+        """One photo, put in the shop now after the others; answers with the product read again."""
+        shop = self.get_object()
+        serializer = ProductImageUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            photo = product_photo(serializer.validated_data["image"])
+        except InvalidPicture as exc:
+            return Response({"image": [str(exc)]}, status=status.HTTP_400_BAD_REQUEST)
+        return self._in_shop(shop, lambda: Response(
+            self._product_payload(shop, products.add_image(shop, product_id, photo, request.user)),
+            status=status.HTTP_201_CREATED,
+        ))
+
+    IMAGE_ID = OpenApiParameter("image_id", str, OpenApiParameter.PATH, description="id zdjęcia z `images`.")
+
+    @extend_schema(
+        parameters=[PRODUCT_ID, IMAGE_ID], request=None, responses={200: ShopProductDetailSerializer, **PRODUCT_ERRORS},
+        operation_id="shops_product_images_destroy",
+    )
+    @action(
+        detail=True, methods=["delete"],
+        url_path=r"products/(?P<product_id>[0-9]{1,20})/images/(?P<image_id>[0-9]{1,20})",
+    )
+    def shop_product_image(self, request, pk=None, product_id=None, image_id=None):
+        """Answers with the product read again: another photo may be the main one now."""
+        shop = self.get_object()
+        return self._in_shop(shop, lambda: Response(
+            self._product_payload(shop, products.remove_image(shop, product_id, image_id, request.user)),
+        ))
+
+    @extend_schema(
+        parameters=[PRODUCT_ID, IMAGE_ID], request=None, responses={200: ShopProductDetailSerializer, **PRODUCT_ERRORS},
+        operation_id="shops_product_images_main",
+    )
+    @action(
+        detail=True, methods=["post"],
+        url_path=r"products/(?P<product_id>[0-9]{1,20})/images/(?P<image_id>[0-9]{1,20})/main",
+    )
+    def shop_product_image_main(self, request, pk=None, product_id=None, image_id=None):
+        shop = self.get_object()
+        return self._in_shop(shop, lambda: Response(
+            self._product_payload(shop, products.set_main_image(shop, product_id, image_id, request.user)),
+        ))
+
     @staticmethod
     def _in_shop(shop, work):
         """`work()`'s response, or why the shop couldn't do it."""
@@ -760,6 +822,10 @@ class ShopViewSet(
             return Response({"detail": STOCK_OF_VARIANTS}, status=status.HTTP_409_CONFLICT)
         except products.PriceOfVariants:
             return Response({"detail": PRICE_OF_VARIANTS}, status=status.HTTP_409_CONFLICT)
+        except products.TooManyImages:
+            return Response({"detail": TOO_MANY_IMAGES}, status=status.HTTP_409_CONFLICT)
+        except products.ImageGone:
+            return Response({"detail": IMAGE_GONE}, status=status.HTTP_404_NOT_FOUND)
         except products.SaleNotBelowPrice:
             return Response({"sale_price": [SALE_NOT_BELOW_PRICE]}, status=status.HTTP_400_BAD_REQUEST)
         except NotInShop:

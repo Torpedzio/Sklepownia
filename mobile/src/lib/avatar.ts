@@ -1,10 +1,11 @@
 import * as ImagePicker from 'expo-image-picker';
 
+import { photoFile, photoForm, type PhotoFile } from './photos';
+
 /** The backend's upload limit; it stores the picture as a 512×512 square. */
 export const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 
-/** A web `File`, or what React Native's FormData takes for a file on the device. */
-export type AvatarFile = Blob | { uri: string; name: string; type: string };
+export type AvatarFile = PhotoFile;
 
 export async function pickAvatar(): Promise<AvatarFile | null> {
   const result = await ImagePicker.launchImageLibraryAsync({
@@ -14,16 +15,9 @@ export async function pickAvatar(): Promise<AvatarFile | null> {
     quality: 0.85,
   });
   const asset = result.canceled ? undefined : result.assets[0];
-  if (!asset) return null;
-  if (asset.fileSize && asset.fileSize > MAX_AVATAR_BYTES) {
-    throw new Error('Zdjęcie jest za duże. Wybierz plik do 10 MB.');
-  }
-  if (asset.file) return asset.file;
-  return { uri: asset.uri, name: asset.fileName ?? 'avatar.jpg', type: asset.mimeType ?? 'image/jpeg' };
+  return asset ? photoFile(asset, MAX_AVATAR_BYTES, 'avatar.jpg') : null;
 }
 
 export function avatarForm(file: AvatarFile) {
-  const form = new FormData();
-  form.append('avatar', file as Blob);
-  return form;
+  return photoForm('avatar', file);
 }

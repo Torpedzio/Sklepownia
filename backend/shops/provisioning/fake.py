@@ -11,7 +11,7 @@ from .. import shop_settings
 from ..models import Server, Shop, ShopChecklist, ShopCredentials, ShopSettings
 from ..orders import Action, Address, Order, OrderDetail, OrderLine, Status, actions_for, customer_label
 from ..platforms import platform_info
-from ..products import Category, Filter, Product, ProductDetail, ProductPage, page_of
+from ..products import Category, Filter, Image, Product, ProductDetail, ProductPage, page_of
 from ..remote import NotInShop, ShopApiError
 from ..remote.fake import FakeApi
 from .base import (
@@ -297,6 +297,22 @@ class FakeProvisioner(BaseProvisioner):
             self.stocks[(shop.pk, external_id)] = fields["stock"]
         return external_id
 
+    def add_product_image(self, shop, product, filename, content):
+        self._fail_at("add_product_image", shop)
+        number = max([int(image.id) for image in product.images], default=int(product.external_id) * 100) + 1
+        self._save_images(shop, product, [*product.images, Image(str(number), f"{shop.url}/zdjecia/{filename}")])
+
+    def set_main_product_image(self, shop, product, image_id):
+        self._fail_at("set_main_product_image", shop)
+        self._save_images(shop, product, sorted(product.images, key=lambda image: image.id != image_id))
+
+    def remove_product_image(self, shop, product, image_id):
+        self._fail_at("remove_product_image", shop)
+        self._save_images(shop, product, [image for image in product.images if image.id != image_id])
+
+    def _save_images(self, shop, product, images):
+        self.product_edits.setdefault((shop.pk, product.external_id), {})["images"] = images
+
     def delete_product(self, shop, product):
         self._fail_at("delete_product", shop)
         self.product_edits[(shop.pk, product.external_id)] = {"deleted": True}
@@ -342,15 +358,17 @@ class FakeProvisioner(BaseProvisioner):
             }
             price, sale = edits.get("price", price), edits.get("sale_price", sale)
             fields.update({name: edits[name] for name in fields if name in edits})
+        images = edits.get("images", [])
         names = dict((category.id, category) for category in FAKE_CATEGORIES)
         return ProductDetail(
             external_id=external_id, name=fields["name"], sku=fields["sku"],
             price=sale if sale is not None else price, regular_price=price if sale is not None else None,
             stock=stock if counted else None, in_stock=stock > 0 if counted else True, visible=fields["visible"],
-            image="", has_variants=variants,
+            image=images[0].url if images else "", has_variants=variants,
             categories=tuple(names[id] for id in fields["categories"] if id in names),
             url=f"{shop.url}/produkt/{external_id}/" if fields["visible"] else "",
             description=fields["description"], formatted_description=number % 13 == 0,
+            images=tuple(images),
         )
 
     def change_order(self, shop, order, action, *, tracking_number="", carrier=""):

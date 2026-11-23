@@ -11,7 +11,6 @@ import { useApiQuery } from '@/hooks/use-api-query';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { panelLocative, panelTitle } from '@/lib/format';
 import { plural } from '@/lib/plural';
 import type { ChecklistStepKey, ShopChecklist as Checklist, ShopDetail } from '@/lib/types';
 
@@ -128,10 +127,12 @@ export function ShopChecklist({ shop, onOpenSettings }: Props) {
     },
     products: {
       title: 'Dodaj pierwszy produkt',
-      description:
-        `Zdjęcia, opis i cenę dodasz w ${panelLocative(shop.panel_name)}. ` +
-        'Zauważymy produkt, gdy wrócisz do aplikacji.',
-      action: { title: panelTitle(shop.panel_name), icon: 'admin', onPress: () => onOpenSettings('reczne') },
+      description: 'Wystarczy nazwa i cena, a zdjęcia zrobisz od razu telefonem. Krok odhaczy się sam.',
+      action: {
+        title: 'Dodaj produkt',
+        icon: 'plus',
+        onPress: () => router.push({ pathname: '/shops/[id]/products/new', params: { id: String(shop.id) } }),
+      },
     },
     sample_products: {
       title: 'Usuń przykładowe produkty',

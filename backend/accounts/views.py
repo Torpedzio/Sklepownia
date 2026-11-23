@@ -16,8 +16,10 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from config.pictures import InvalidPicture
+
 from . import services
-from .avatars import InvalidAvatar, process_avatar
+from .avatars import process_avatar
 from .tasks import send_password_changed_email
 from .serializers import (
     AuthTokensSerializer,
@@ -175,7 +177,7 @@ class AvatarView(APIView):
         serializer.is_valid(raise_exception=True)
         try:
             picture = process_avatar(serializer.validated_data["avatar"])
-        except InvalidAvatar as exc:
+        except InvalidPicture as exc:
             return Response({"avatar": [str(exc)]}, status=status.HTTP_400_BAD_REQUEST)
         user = request.user
         previous = user.avatar.name

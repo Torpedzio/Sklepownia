@@ -156,6 +156,7 @@ REST_FRAMEWORK = {
         'admin_access_email': '5/hour',
         'shop_invitations': '30/hour',
         'avatar': '30/hour',
+        'product_images': '200/hour',
     },
 }
 

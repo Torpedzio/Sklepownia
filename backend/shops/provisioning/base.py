@@ -187,6 +187,20 @@ class BaseProvisioner:
         """A simple product from `fields` (as in update_product, plus `stock`: pieces or None); returns its id."""
         raise NotImplementedError
 
+    def add_product_image(self, shop, product, filename, content):
+        """
+        Adds a photo (JPEG bytes) after `product`'s others; its first photo becomes the main one. `product` is the
+        shops.products.ProductDetail just read, here and below.
+        """
+        raise NotImplementedError
+
+    def set_main_product_image(self, shop, product, image_id):
+        raise NotImplementedError
+
+    def remove_product_image(self, shop, product, image_id):
+        """If it's the main one, the next one (if any) becomes the main one."""
+        raise NotImplementedError
+
     def delete_product(self, shop, product):
         raise NotImplementedError
 

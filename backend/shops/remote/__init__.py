@@ -7,6 +7,8 @@ from ..unavailable import UNAVAILABLE_HEADER
 
 CONNECT_TIMEOUT = 5
 READ_TIMEOUT = 30
+# A shop makes all its sizes of a photo before it answers.
+UPLOAD_TIMEOUT = 90
 # The name of the key in the shop's panel, so the owner knows what it's for.
 KEY_NAME = "Sklepownia"
 
@@ -68,13 +70,15 @@ class ShopApi:
     def delete(self, path, params=None):
         return self.request("DELETE", path, params=params)
 
-    def request(self, method, path, params=None, json=None, data=None, headers=None):
+    def request(
+        self, method, path, params=None, json=None, data=None, files=None, headers=None, timeout=READ_TIMEOUT,
+    ):
         url, params = self.address(path, dict(params or {}))
         try:
             # A redirect would turn a POST into a GET and drop the key on another host.
             response = self.session.request(
-                method, url, params=params, json=json, data=data, headers=headers,
-                timeout=(CONNECT_TIMEOUT, READ_TIMEOUT), allow_redirects=False,
+                method, url, params=params, json=json, data=data, files=files, headers=headers,
+                timeout=(CONNECT_TIMEOUT, timeout), allow_redirects=False,
             )
         except requests.Timeout:
             raise ShopUnavailable("Sklep nie odpowiedział na czas.") from None
@@ -91,6 +95,9 @@ class ShopApi:
             raise ShopRejected("Sklep nie przyjął klucza aplikacji.")
         if 300 <= status < 400:
             raise ShopApiError("Sklep przekierował zapytanie pod inny adres.")
+        if status < 300 and response.headers.get("Content-Type", "").startswith("image/"):
+            # PrestaShop answers a photo with the photo.
+            return None
         try:
             body = response.json() if response.content else None
         except ValueError:

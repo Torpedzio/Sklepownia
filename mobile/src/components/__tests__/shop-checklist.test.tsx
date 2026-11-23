@@ -31,10 +31,11 @@ test('the next step to do is open, the done ones are ticked off', async () => {
   expect(screen.getByText('3 z 7')).toBeTruthy();
   expect(screen.getByRole('progressbar').props.accessibilityValue).toMatchObject({ now: 3, max: 7 });
   expect(screen.getByLabelText('Ustaw płatności: zrobione')).toBeTruthy();
-  // The first step left is open, with its way to the panel.
-  expect(screen.getByText(/Zdjęcia, opis i cenę dodasz w panelu WordPressa/)).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Panel WordPressa' }));
-  expect(openSettings).toHaveBeenCalledWith('reczne');
+  // The first step left is open, with its way to the form.
+  expect(screen.getByText(/Wystarczy nazwa i cena/)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Dodaj produkt' }));
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/shops/[id]/products/new', params: { id: '7' } });
+  expect(openSettings).not.toHaveBeenCalled();
   // The others show only their title.
   expect(screen.queryByText(/Kup coś we własnym sklepie/)).toBeNull();
 });

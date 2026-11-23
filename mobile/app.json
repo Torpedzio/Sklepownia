@@ -42,8 +42,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Sklepownia potrzebuje dostępu do zdjęć, żeby ustawić zdjęcie profilowe.",
-          "cameraPermission": false,
+          "photosPermission": "Sklepownia potrzebuje dostępu do zdjęć, żeby dodać zdjęcia produktów i zdjęcie profilowe.",
+          "cameraPermission": "Sklepownia potrzebuje aparatu, żeby zrobić zdjęcia produktów.",
           "microphonePermission": false
         }
       ],

@@ -22,7 +22,8 @@ backend/
 │   ├── categories.py  nazwy kategorii według branży
 │   ├── emails.py      e-mail z danymi sklepu i logowaniem (szablony w templates/shops/email/)
 │   ├── orders.py      zamówienia wspólne dla platform: do kopii (Order) i szczegóły (OrderDetail), lista z kopii
-│   ├── products.py    produkty wspólne dla platform (Product, ProductDetail), czytane z API sklepu, zmiana stanu, edycja, dodawanie, usuwanie
+│   ├── products.py    produkty wspólne dla platform (Product, ProductDetail), czytane z API sklepu, zmiana stanu, edycja, dodawanie, usuwanie, zdjęcia
+│   ├── pictures.py    zdjęcie produktu z aplikacji przygotowane dla sklepu (JPEG, rozmiar, bez metadanych)
 │   ├── sales.py       kopia zamówień ze sklepów i podsumowanie sprzedaży dla aplikacji
 │   ├── checklist.py   lista startowa nowego sklepu: kroki odhaczane same i liczenie produktów
 │   ├── backups.py     kopie zapasowe: kopia, przywrócenie, nocny przebieg, przechowywanie, lista dla aplikacji
@@ -341,6 +342,19 @@ Pola odpowiedzi: [api.md](api.md#produkty).
   braków bierze do 1000 SKU z ilością ≤ 0. Cena promocyjna (`special_price`) liczy się w swoich datach. Produkty
   inne niż `simple` i `virtual` mają `has_variants`. Odczyt po `entity_id`, bo adres produktu w API bierze SKU,
   które właściciel może zmienić.
+- Zdjęcia: `add_image`, `set_main_image` i `remove_image` czytają produkt przed zmianą (limit `MAX_IMAGES`, istnienie
+  zdjęcia) i po niej; w provisionerze `add_product_image`, `set_main_product_image`, `remove_product_image`. Plik
+  przygotowuje [shops/pictures.py](../backend/shops/pictures.py) (JPEG do 2048 px i 1,9 MB), a otwiera
+  [config/pictures.py](../backend/config/pictures.py), wspólny ze zdjęciem profilowym: formaty, limit 40 mln pikseli
+  (zdjęcie JPEG z większej matrycy jest zmniejszane już przy odczycie), obrót z EXIF. Wysyłanie ma dłuższy limit czasu
+  (`UPLOAD_TIMEOUT`).
+  - WooCommerce: plik do biblioteki mediów (`wp/v2/media`), potem `PUT products/{id}` z całą listą `images` (pierwsze
+    jest główne). Gdy produkt go nie przyjmie, plik jest usuwany z biblioteki. Zdjęcie usunięte z produktu zostaje
+    w bibliotece, bo może być użyte gdzie indziej.
+  - PrestaShop: `images/products/{id}` (multipart; odpowiedzią jest samo zdjęcie), okładka przez `id_default_image`.
+    Usunięcie okładki zostawiłoby produkt bez niej, więc najpierw okładką staje się następne zdjęcie.
+  - Magento: cała galeria (`media_gallery_entries`) przez `POST products` z `id`, jak przy zmianie produktu; zdjęcie
+    główne ma role `image`, `small_image` i `thumbnail`. Filmy i ukryte pozycje galerii zostają.
 - Symulacja (`FakeProvisioner`) ma 40 powtarzalnych produktów (część z wariantami, bez liczenia, ukryta, bez
   stanu, z formatowanym opisem) w trzech kategoriach i pamięta stany, zmiany, dodane i usunięte produkty
   (`product_edits`).
@@ -600,6 +614,7 @@ Ustawienia testowe są w [conftest.py](../backend/conftest.py) i nie zależą od
 | `accounts/tests/test_auth.py` | Rejestracja, logowanie, potwierdzanie e-maila, limity prób, `/me` |
 | `shops/tests/test_shops.py` | Zakładanie, limit sklepów, adresy, ponawianie, usuwanie, dostęp do panelu, opcje formularza, polecenia |
 | `shops/tests/test_settings.py` | Ustawienia sklepu: odczyt, walidacja, zapis przez operacje, kolejka jednej operacji, błędy, nowe hasło, produkty przykładowe |
+| `shops/tests/test_product_images.py` | Zdjęcia produktu: przygotowanie pliku, dodanie, główne, usunięcie, limit, obsługa, historia i zapytania do API każdej platformy |
 | `shops/tests/test_documents.py` | Regulamin i polityka prywatności: dane z faktur, publikacja przy włączeniu i po zmianach, wymagane pola i formaty, tylko Polska, podgląd, treść wzorów, polecenie `publish_shop_documents`, krok listy startowej |
 | `shops/tests/test_online_payments.py` | Płatności online w ustawieniach: klucze tylko w drodze do sklepu (szyfrowane, czyszczone, ukryte w historii), wymagane pola, nowy tryb, format, Magento |
 | `shops/tests/test_backups.py` | Kopie zapasowe: lista i limit kopii właściciela, przywrócenie z kopią stanu sprzed niego i powrotem po błędzie, odczyt sklepu po przywróceniu, noc, przechowywanie, uzgadnianie z repozytorium, usunięcie sklepu i konta, polecenia, kontener narzędzia restic |

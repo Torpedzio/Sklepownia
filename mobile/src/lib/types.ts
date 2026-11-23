@@ -628,6 +628,8 @@ export type Category = { id: string; name: string };
 
 export type ProductCategories = { categories: Category[] };
 
+export type ProductPhoto = { id: string; url: string };
+
 export type ProductDetail = Product & {
   currency: string;
   categories: Category[];
@@ -637,6 +639,8 @@ export type ProductDetail = Product & {
   description: string;
   /** The shop's description has formatting (lists, bold…) that saving it from the app drops. */
   formatted_description: boolean;
+  /** The main one first. */
+  images: ProductPhoto[];
 };
 
 /** What the app saves in a product; a change sends only some. Prices gross, with a dot. */

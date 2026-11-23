@@ -6,6 +6,7 @@ never stored: the shop is the only place they live, and the owner may change the
 import html
 import logging
 import re
+import secrets
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -21,6 +22,8 @@ logger = logging.getLogger(__name__)
 PAGE = 30
 # The most a stock can be set to from the app; more is surely a typo.
 MAX_STOCK = 999_999
+# Photos of one product added from the app.
+MAX_IMAGES = 20
 
 
 class Filter:
@@ -56,6 +59,12 @@ class Category:
 
 
 @dataclass(frozen=True)
+class Image:
+    id: str
+    url: str
+
+
+@dataclass(frozen=True)
 class ProductDetail(Product):
     categories: tuple[Category, ...]
     # The product's page in the shop, or "" when it has none yet (e.g. hidden).
@@ -64,6 +73,8 @@ class ProductDetail(Product):
     description: str = ""
     # The shop's description has formatting (lists, bold…) that saving it from the app drops.
     formatted_description: bool = False
+    # The main one first, then in the shop's order.
+    images: tuple[Image, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -82,6 +93,14 @@ class PriceOfVariants(Exception):
 
 class SaleNotBelowPrice(Exception):
     pass
+
+
+class TooManyImages(Exception):
+    pass
+
+
+class ImageGone(Exception):
+    """The product doesn't have this photo (any more)."""
 
 
 # What the app changes in a product, with the history's names for them; `stock` only when adding one.
@@ -201,6 +220,55 @@ def create(shop, fields, actor):
     external_id = _call("a new product", shop, get_provisioner(shop.platform).create_product, shop, fields)
     history.record(shop, ShopEvent.Kind.PRODUCT_CREATED, actor, name=fields["name"])
     return read(shop, external_id)
+
+
+def add_image(shop, external_id, photo, actor):
+    """Adds `photo` (JPEG bytes, see pictures.py) as the last one, the main one if it's the first; reads it again."""
+    from .provisioning import get_provisioner
+
+    product = read(shop, external_id)
+    if len(product.images) >= MAX_IMAGES:
+        raise TooManyImages()
+    # Shops show the file's name in the photo's address; the rest keeps names from clashing.
+    filename = f"{url_slug(product.name)[:60] or 'produkt'}-{secrets.token_hex(4)}.jpg"
+    _call("a new photo", shop, get_provisioner(shop.platform).add_product_image, shop, product, filename, photo)
+    return _images_changed(shop, product, actor)
+
+
+def set_main_image(shop, external_id, image_id, actor):
+    """The photo customers see first, e.g. in the shop's lists; returns the product read again."""
+    from .provisioning import get_provisioner
+
+    product = read(shop, external_id)
+    _has_image(product, image_id)
+    if product.images[0].id == image_id:
+        return product
+    provisioner = get_provisioner(shop.platform)
+    _call("a change of the main photo", shop, provisioner.set_main_product_image, shop, product, image_id)
+    return _images_changed(shop, product, actor)
+
+
+def remove_image(shop, external_id, image_id, actor):
+    """When it's the main one, the next one takes its place; returns the product read again."""
+    from .provisioning import get_provisioner
+
+    product = read(shop, external_id)
+    _has_image(product, image_id)
+    _call("a photo's removal", shop, get_provisioner(shop.platform).remove_product_image, shop, product, image_id)
+    return _images_changed(shop, product, actor)
+
+
+def _has_image(product, image_id):
+    if image_id not in [image.id for image in product.images]:
+        raise ImageGone()
+
+
+def _images_changed(shop, product, actor):
+    try:
+        return read(shop, product.external_id)
+    finally:
+        # Done in the shop even when reading it again fails.
+        history.record(shop, ShopEvent.Kind.PRODUCT_UPDATED, actor, name=product.name, fields=["Zdjęcia"])
 
 
 def delete(shop, external_id, actor):

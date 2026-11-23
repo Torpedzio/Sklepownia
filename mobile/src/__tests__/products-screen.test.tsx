@@ -8,6 +8,7 @@ import ShopProductsScreen from '@/app/shops/[id]/products';
 import { NotificationsProvider } from '@/context/notifications';
 import { ApiError } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
+import { pickPhotos, takePhoto } from '@/lib/photos';
 import { clearQueryCache, readQuery, writeQuery } from '@/lib/query-cache';
 import type { Product, ProductDetail, ShopProducts } from '@/lib/types';
 import { mockApi } from '@/testing/api';
@@ -15,6 +16,11 @@ import { shopDetail } from '@/testing/fixtures';
 
 jest.mock('expo-router', () => require('@/testing/router'));
 jest.mock('@/lib/api', () => ({ ...jest.requireActual('@/lib/api'), api: jest.fn() }));
+jest.mock('@/lib/photos', () => ({
+  ...jest.requireActual('@/lib/photos'),
+  pickPhotos: jest.fn(),
+  takePhoto: jest.fn(),
+}));
 jest.mock('@/lib/confirm', () => ({ confirm: jest.fn(async () => true) }));
 
 function product(id: string, fields: Partial<Product> = {}): Product {
@@ -151,6 +157,7 @@ function detail(fields: Partial<ProductDetail> = {}): ProductDetail {
     url: 'https://palarnia.example.com/kawa-41',
     description: 'Palona jasno.\n\nZ Etiopii.',
     formatted_description: false,
+    images: [],
     ...fields,
   };
 }
@@ -282,6 +289,101 @@ describe('the product', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Usuń produkt' }));
 
     expect(api.calls.map((call) => call.key)).not.toContain('DELETE /shops/7/products/41/');
+  });
+});
+
+const photo = (id: string) => ({ id, url: `https://palarnia.example.com/${id}.jpg` });
+const file = (name: string) => ({ uri: `file:///${name}`, name, type: 'image/jpeg' });
+
+describe("the product's photos", () => {
+  const IMAGES = 'POST /shops/7/products/41/images/';
+
+  test('a photo from the camera is sent and shown as the main one', async () => {
+    (takePhoto as jest.Mock).mockResolvedValue([file('a.jpg')]);
+    const { api } = await openProduct(detail(), { [IMAGES]: detail({ images: [photo('5')] }) });
+
+    expect(await screen.findByText(/nie ma jeszcze zdjęć/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Zrób zdjęcie' }));
+
+    expect(await screen.findByText('Dodane: 1 zdjęcie.')).toBeTruthy();
+    expect(api.sent(IMAGES)[0]).toBeInstanceOf(FormData);
+    expect(screen.getByRole('button', { name: 'Zdjęcie 1 z 1, główne' })).toBeTruthy();
+  });
+
+  test('photos from the gallery go one by one, up to what still fits', async () => {
+    (pickPhotos as jest.Mock).mockResolvedValue([file('a.jpg'), file('b.jpg')]);
+    const eighteen = Array.from({ length: 18 }, (_, index) => photo(String(index + 1)));
+    const { api } = await openProduct(detail({ images: eighteen }), {
+      [IMAGES]: [
+        detail({ images: [...eighteen, photo('19')] }),
+        detail({ images: [...eighteen, photo('19'), photo('20')] }),
+      ],
+    });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Wybierz z galerii' }));
+
+    expect(await screen.findByText('Dodane: 2 zdjęcia.')).toBeTruthy();
+    expect(pickPhotos).toHaveBeenCalledWith(2);
+    expect(api.sent(IMAGES).length).toBe(2);
+    expect(screen.getByText(/To już 20 zdjęć/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Wybierz z galerii' })).toBeNull();
+  });
+
+  test('a photo refused midway says what went in and why the rest did not', async () => {
+    (pickPhotos as jest.Mock).mockResolvedValue([file('a.jpg'), file('b.jpg'), file('c.jpg')]);
+    const { api } = await openProduct(detail(), {
+      [IMAGES]: [
+        detail({ images: [photo('5')] }),
+        new ApiError(400, { image: ['To nie jest zdjęcie albo plik jest uszkodzony.'] }),
+      ],
+    });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Wybierz z galerii' }));
+
+    expect(
+      await screen.findByText('Dodane: 1 zdjęcie z 3. To nie jest zdjęcie albo plik jest uszkodzony.'),
+    ).toBeTruthy();
+    expect(api.sent(IMAGES).length).toBe(2);
+    expect(screen.getByRole('button', { name: 'Zdjęcie 1 z 1, główne' })).toBeTruthy();
+  });
+
+  test('backing out sends nothing, and no access to the camera is explained', async () => {
+    (pickPhotos as jest.Mock).mockResolvedValue([]);
+    (takePhoto as jest.Mock).mockRejectedValue(new Error('Aplikacja nie ma dostępu do aparatu.'));
+    const { api } = await openProduct(detail());
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Wybierz z galerii' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Zrób zdjęcie' }));
+
+    expect(await screen.findByText('Aplikacja nie ma dostępu do aparatu.')).toBeTruthy();
+    expect(api.sent(IMAGES)).toEqual([]);
+  });
+
+  test('the staff makes another photo the main one and removes one after confirming', async () => {
+    const { api } = await openProduct(
+      detail({ images: [photo('5'), photo('6')] }),
+      {
+        'POST /shops/7/products/41/images/6/main/': detail({ images: [photo('6'), photo('5')] }),
+        'DELETE /shops/7/products/41/images/5/': detail({ images: [photo('6')] }),
+      },
+      'staff',
+    );
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Zdjęcie 2 z 2' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ustaw jako główne' }));
+    expect(await screen.findByText('To zdjęcie jest teraz główne.')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Zdjęcie 2 z 2' }));
+    (confirm as jest.Mock).mockResolvedValueOnce(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Usuń zdjęcie' }));
+    expect(api.calls.map((call) => call.key)).not.toContain('DELETE /shops/7/products/41/images/5/');
+    await fireEvent.press(screen.getByRole('button', { name: 'Usuń zdjęcie' }));
+
+    expect(await screen.findByText('Zdjęcie usunięte.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Zdjęcie 1 z 1, główne' })).toBeTruthy();
+    // The main one has no "set as main".
+    await fireEvent.press(screen.getByRole('button', { name: 'Zdjęcie 1 z 1, główne' }));
+    expect(screen.queryByRole('button', { name: 'Ustaw jako główne' })).toBeNull();
   });
 });
 

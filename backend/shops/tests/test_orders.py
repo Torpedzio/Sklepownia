@@ -247,6 +247,16 @@ class Api:
         self.writes.append(("DELETE", path, None))
         return {}
 
+    def request(self, method, path, json=None, timeout=None):
+        return getattr(self, method.lower())(path, json=json)
+
+    def upload_media(self, filename, content):
+        self.writes.append(("UPLOAD", filename, content))
+        return {"id": 90}
+
+    def upload_image(self, path, filename, content):
+        self.writes.append(("UPLOAD", path, content))
+
 
 @pytest.fixture
 def platform_shop(db):

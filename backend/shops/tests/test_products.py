@@ -346,7 +346,7 @@ WOO_PRODUCT = {
     "id": 31, "name": "Kawa Etiopia", "sku": "KE-250", "type": "simple", "status": "publish",
     "catalog_visibility": "visible", "price": "35.00", "regular_price": "42.00", "sale_price": "35.00",
     "on_sale": True, "manage_stock": True, "stock_quantity": 7, "stock_status": "instock",
-    "images": [{"src": "https://palarnia.example.com/kawa.jpg"}], "categories": [{"id": 16, "name": "Kawa"}],
+    "images": [{"id": 70, "src": "https://palarnia.example.com/kawa.jpg"}], "categories": [{"id": 16, "name": "Kawa"}],
     "description": "<p>Palona <strong>jasno</strong>.</p>",
     "permalink": "https://palarnia.example.com/produkt/kawa-etiopia/",
 }

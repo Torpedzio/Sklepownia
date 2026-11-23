@@ -1,14 +1,15 @@
 """Magento products through its REST API, mixed into MagentoProvisioner. Stock is kept by the inventory (MSI) source."""
 
+import base64
 import secrets
 from datetime import date
 from urllib.parse import quote
 
 from ..products import (
-    Category, Filter, Product, ProductDetail, ProductPage, description_markup, description_text, gross, stock_count,
+    Category, Filter, Image, Product, ProductDetail, ProductPage, description_markup, description_text, gross, stock_count,
     url_slug,
 )
-from ..remote import NotInShop
+from ..remote import UPLOAD_TIMEOUT, NotInShop
 
 # The single source of a shop the platform set up.
 SOURCE = "default"
@@ -23,6 +24,8 @@ DEFAULT_ATTRIBUTE_SET = 4
 MAIN_WEBSITE = 1
 # The tree's root and the store's root category, which every category is under.
 ROOT_LEVELS = 1
+# The roles of the main photo: on the product page, in the lists and in the cart.
+MAIN_TYPES = ["image", "small_image", "thumbnail"]
 # The most sold-out products the filter looks through.
 MAX_SOLD_OUT = 1000
 
@@ -51,11 +54,7 @@ class MagentoProducts:
 
     def read_product(self, shop, external_id):
         api = self.api(shop)
-        # By id: the API's own product address takes the SKU, which the owner may change.
-        rows = api.get("products", Criteria().where("entity_id", int(external_id)).page(1, 1).params).get("items")
-        if not rows:
-            raise NotInShop("Nie ma tego produktu w sklepie.")
-        row = rows[0]
+        row = self._row(api, external_id)
         product = _product(shop, row, self._stock(api, [row["sku"]]))
         attributes = _attributes(row)
         description, formatted = description_text(attributes.get("description"))
@@ -66,6 +65,7 @@ class MagentoProducts:
             url=f"{shop.url}/{attributes['url_key']}.html" if product.visible and attributes.get("url_key") else "",
             description=description,
             formatted_description=formatted,
+            images=tuple(Image(str(entry["id"]), _image_url(shop, entry["file"])) for entry in _photos(row)),
         )
 
     def read_categories(self, shop):
@@ -110,6 +110,45 @@ class MagentoProducts:
         self.set_product_stock(shop, _sku_only(sku), fields.get("stock") or 0)
         return str(created["id"])
 
+    def add_product_image(self, shop, product, filename, content):
+        self._save_photos(shop, product, lambda photos: [*photos, {
+            "media_type": "image", "label": product.name, "disabled": False, "types": [],
+            "content": {
+                "base64_encoded_data": base64.b64encode(content).decode(), "type": "image/jpeg", "name": filename,
+            },
+        }])
+
+    def set_main_product_image(self, shop, product, image_id):
+        self._save_photos(
+            shop, product, lambda photos: sorted(photos, key=lambda entry: str(entry.get("id")) != image_id),
+        )
+
+    def remove_product_image(self, shop, product, image_id):
+        self._save_photos(
+            shop, product, lambda photos: [entry for entry in photos if str(entry.get("id")) != image_id],
+        )
+
+    def _save_photos(self, shop, product, change):
+        """
+        Saves the whole gallery, the photos (main first) as `change` returns them; Magento drops the entries left out.
+        Through the product and not products/{sku}/media, whose address refuses a SKU with a slash.
+        """
+        api = self.api(shop)
+        row = self._row(api, product.external_id)
+        photos = _photos(row)
+        ids = {entry["id"] for entry in photos}
+        # Videos and entries hidden from customers stay, after the photos.
+        others = [entry for entry in row.get("media_gallery_entries") or [] if entry["id"] not in ids]
+        entries = []
+        for position, entry in enumerate([*change(photos), *others], start=1):
+            types = [type for type in entry.get("types") or [] if type not in MAIN_TYPES]
+            if position == 1 and entry not in others:
+                types = [*MAIN_TYPES, *types]
+            entries.append({**entry, "types": types, "position": position})
+        api.request("POST", "products", timeout=UPLOAD_TIMEOUT, json={"product": {
+            "id": int(product.external_id), "sku": row["sku"], "media_gallery_entries": entries,
+        }})
+
     def delete_product(self, shop, product):
         api = self.api(shop)
         sku = product.sku
@@ -129,6 +168,14 @@ class MagentoProducts:
         self.api(shop).post("inventory/source-items", json={"sourceItems": [{
             "sku": product.sku, "source_code": SOURCE, "quantity": quantity, "status": 1 if quantity > 0 else 0,
         }]})
+
+    @staticmethod
+    def _row(api, external_id):
+        # By id: the API's own product address takes the SKU, which the owner may change.
+        rows = api.get("products", Criteria().where("entity_id", int(external_id)).page(1, 1).params).get("items")
+        if not rows:
+            raise NotInShop("Nie ma tego produktu w sklepie.")
+        return rows[0]
 
     @staticmethod
     def _stock(api, skus):
@@ -205,9 +252,22 @@ def _product(shop, row, stock):
         stock=count,
         in_stock=sells,
         visible=row.get("status") == ENABLED and row.get("visibility") != NOT_VISIBLE_INDIVIDUALLY,
-        image=f"{shop.url}/media/catalog/product{image}" if image else "",
+        image=_image_url(shop, image),
         has_variants=row.get("type_id") not in COUNTED_TYPES,
     )
+
+
+def _image_url(shop, file):
+    return f"{shop.url}/media/catalog/product{file}" if file else ""
+
+
+def _photos(row):
+    """The gallery's photos customers see, the main one first."""
+    entries = [
+        entry for entry in row.get("media_gallery_entries") or []
+        if entry.get("media_type") == "image" and not entry.get("disabled")
+    ]
+    return sorted(entries, key=lambda entry: ("image" not in (entry.get("types") or []), entry.get("position") or 0))
 
 
 def _in_dates(attributes):

@@ -613,6 +613,17 @@ class ShopCategoriesSerializer(serializers.Serializer):
     categories = CategorySerializer(many=True, help_text="W kolejności sklepu, bez kategorii głównej.")
 
 
+class ProductImageSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    url = serializers.CharField()
+
+
+class ProductImageUploadSerializer(serializers.Serializer):
+    image = serializers.FileField(
+        help_text="JPG, PNG, WebP albo GIF do 20 MB; do sklepu trafia JPEG do 2048 px bez metadanych.",
+    )
+
+
 class ShopProductDetailSerializer(ProductSerializer):
     currency = serializers.SerializerMethodField()
     categories = CategorySerializer(many=True)
@@ -621,6 +632,7 @@ class ShopProductDetailSerializer(ProductSerializer):
     formatted_description = serializers.BooleanField(
         help_text="Opis w sklepie ma formatowanie (listy, pogrubienia…), które zapis z aplikacji usunie.",
     )
+    images = ProductImageSerializer(many=True, help_text="Główne zdjęcie pierwsze.")
 
     @extend_schema_field(str)
     def get_currency(self, product):

@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 from ..products import (
-    Category, Filter, Product, ProductDetail, ProductPage, description_markup, description_text, gross, page_of,
+    Category, Filter, Image, Product, ProductDetail, ProductPage, description_markup, description_text, gross, page_of,
     stock_count, url_slug,
 )
 from ..remote import NotInShop
@@ -73,6 +73,7 @@ class PrestaShopProducts:
             url=f"{shop.url}/index.php?controller=product&id_product={int(row['id'])}" if product.visible else "",
             description=description,
             formatted_description=formatted,
+            images=_images(shop, row),
         )
 
     def read_categories(self, shop):
@@ -127,6 +128,21 @@ class PrestaShopProducts:
         if fields.get("sale_price") is not None:
             self._set_sale(api, id, fields["price"], fields["sale_price"])
         return str(id)
+
+    def add_product_image(self, shop, product, filename, content):
+        # PrestaShop makes the first one the cover.
+        self.api(shop).upload_image(f"images/products/{int(product.external_id)}", filename, content)
+
+    def set_main_product_image(self, shop, product, image_id):
+        id = int(product.external_id)
+        self.api(shop).send_xml("PATCH", f"products/{id}", "product", {"id": id, "id_default_image": int(image_id)})
+
+    def remove_product_image(self, shop, product, image_id):
+        others = [image.id for image in product.images if image.id != image_id]
+        if others and product.images[0].id == image_id:
+            # PrestaShop would leave the product without a cover; first, so it has one even if the removal fails.
+            self.set_main_product_image(shop, product, others[0])
+        self.api(shop).delete(f"images/products/{int(product.external_id)}/{int(image_id)}")
 
     def delete_product(self, shop, product):
         self.api(shop).delete(f"products/{int(product.external_id)}")
@@ -218,9 +234,19 @@ def _product(shop, row, stock):
         in_stock=bool(count and count > 0),
         visible=str(row.get("active")) == "1" and row.get("visibility") != "none",
         # The theme's product-list size, public like the shop's pages.
-        image=f"{shop.url}/img/p/{'/'.join(image)}/{image}-home_default.jpg" if image.isdigit() else "",
+        image=_image_url(shop, image),
         has_variants=has_variants,
     )
+
+
+def _image_url(shop, id):
+    return f"{shop.url}/img/p/{'/'.join(id)}/{id}-home_default.jpg" if id.isdigit() else ""
+
+
+def _images(shop, row):
+    main = str(row.get("id_default_image") or "")
+    ids = [str(image["id"]) for image in (row.get("associations") or {}).get("images") or []]
+    return tuple(Image(id, _image_url(shop, id)) for id in sorted(ids, key=lambda id: id != main))
 
 
 def _fields(changes, settings, *, rate):

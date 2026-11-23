@@ -28,8 +28,8 @@ export default function NewProductScreen() {
       <View style={styles.header}>
         <ThemedText type="title">Nowy produkt</ThemedText>
         <ThemedText themeColor="textSecondary">
-          Dodamy go od razu w sklepie{shop ? ` „${shop.name}”` : ''}. Zdjęcia i warianty dodasz na razie w panelu
-          sklepu.
+          Dodamy go od razu w sklepie{shop ? ` „${shop.name}”` : ''}. Zdjęcia dodasz w następnym kroku,
+          a warianty na razie w panelu sklepu.
         </ThemedText>
       </View>
       <ProductForm

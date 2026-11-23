@@ -21,7 +21,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useWindowDimensions } from '@/hooks/use-window-dimensions';
 import { api } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { formatMoment, panelLocative, panelTitle } from '@/lib/format';
+import { formatMoment, panelTitle } from '@/lib/format';
 import type { ShopAdminAccess, ShopDetail, ShopSettings, ShopStatus } from '@/lib/types';
 
 const IN_PROGRESS = ['pending', 'provisioning'];
@@ -183,7 +183,7 @@ export default function ShopScreen() {
                   ? 'Klienci widzą stronę „Wkrótce otwarcie”. Otworzysz sklep w ustawieniach, gdy będzie gotowy.'
                   : missing.length
                     ? `Zanim ogłosisz sklep, ustaw ${missing.join(' i ')}. Bez tego klienci nie złożą zamówienia.`
-                    : `Klienci mogą już kupować. Produkty dodasz w ${panelLocative(shop.panel_name)}, a resztę zmienisz w ustawieniach.`}
+                    : 'Klienci mogą już kupować. Produkty dodasz poniżej, a resztę zmienisz w ustawieniach.'}
           </ThemedText>
           <View style={styles.actions}>
             <Button title="Otwórz sklep" icon="external" onPress={() => Linking.openURL(shop.url)} />
