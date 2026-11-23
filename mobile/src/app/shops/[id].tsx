@@ -208,7 +208,7 @@ export default function ShopScreen() {
                   title={panelTitle(shop.panel_name)}
                   icon="admin"
                   variant="secondary"
-                  onPress={() => openSettings('reczne')}
+                  onPress={() => router.push({ pathname: '/shops/[id]/panel', params: { id: String(shop.id) } })}
                 />
               </>
             ) : null}
@@ -299,7 +299,13 @@ export default function ShopScreen() {
 
       {owner ? <TeamCard shopId={shop.id} /> : <LeaveTeam shop={shop} />}
 
-      {owner ? <ShopGuidesPanel platform={shop.platform} adminUrl={active ? access?.admin_url : undefined} /> : null}
+      {owner ? (
+        <ShopGuidesPanel
+          platform={shop.platform}
+          shopId={active ? shop.id : undefined}
+          adminUrl={active ? access?.admin_url : undefined}
+        />
+      ) : null}
 
       {owner && !inProgress ? (
         <Button title="Usuń sklep" variant="danger" onPress={handleDelete} disabled={busy} style={styles.delete} />

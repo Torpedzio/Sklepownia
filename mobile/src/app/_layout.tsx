@@ -122,6 +122,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="shops/[id]/customers/[customerId]" options={{ title: 'Klient' }} />
         <Stack.Screen name="shops/[id]/discounts" options={{ title: 'Kody rabatowe' }} />
         <Stack.Screen name="shops/[id]/discounts/[discountId]" options={{ title: 'Kod rabatowy' }} />
+        <Stack.Screen name="shops/[id]/panel" options={{ title: 'Panel sklepu' }} />
         <Stack.Screen name="shops/[id]/team" options={{ title: 'Zespół' }} />
         <Stack.Screen name="shops/[id]/history" options={{ title: 'Historia' }} />
         <Stack.Screen name="billing/index" options={{ title: 'Plan i płatności' }} />

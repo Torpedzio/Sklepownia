@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { PanelLink } from '@/components/panel-link';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
@@ -80,12 +81,18 @@ export function OrderActions({
   }
 
   if (!order.actions.length) {
+    const closed = order.status === 'completed' || order.status === 'cancelled';
     return (
-      <ThemedText type="small" themeColor="textSecondary">
-        {order.status === 'completed' || order.status === 'cancelled'
-          ? 'To zamówienie jest zamknięte. Nic tu już nie trzeba robić.'
-          : 'Tego zamówienia nie da się już zmienić w aplikacji. Zrobisz to w panelu sklepu.'}
-      </ThemedText>
+      <View style={styles.form}>
+        <ThemedText type="small" themeColor="textSecondary">
+          {closed
+            ? 'To zamówienie jest zamknięte. Nic tu już nie trzeba robić.'
+            : 'Tego zamówienia nie da się już zmienić w aplikacji. Zrobisz to w panelu sklepu.'}
+        </ThemedText>
+        {order.status === 'cancelled' ? null : (
+          <PanelLink shopId={shopId} group="orders" title={closed ? 'Zwrot w panelu sklepu' : undefined} />
+        )}
+      </View>
     );
   }
 
@@ -158,9 +165,12 @@ export function OrderActions({
         ) : null}
       </View>
       {open && !can('cancel') ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          Sklep ma już fakturę do tego zamówienia, więc anulujesz je, robiąc zwrot w panelu sklepu.
-        </ThemedText>
+        <>
+          <ThemedText type="small" themeColor="textSecondary">
+            Sklep ma już fakturę do tego zamówienia, więc anulujesz je, robiąc zwrot w panelu sklepu.
+          </ThemedText>
+          <PanelLink shopId={shopId} group="orders" />
+        </>
       ) : null}
     </View>
   );

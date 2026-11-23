@@ -79,10 +79,7 @@ test('the buttons open the shop, its settings and the WordPress panel', async ()
 
   expect(openURL).toHaveBeenCalledWith('http://palarnia.localhost:8080');
   expect(router.push).toHaveBeenCalledWith({ pathname: '/shops/[id]/settings', params: { id: '7' } });
-  expect(router.push).toHaveBeenCalledWith({
-    pathname: '/shops/[id]/settings',
-    params: { id: '7', section: 'reczne' },
-  });
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/shops/[id]/panel', params: { id: '7' } });
 });
 
 test('a running shop shows its start checklist, which opens the settings it needs', async () => {
@@ -274,6 +271,20 @@ test('the tips open the right page of the WordPress panel', async () => {
   expect(openURL).toHaveBeenCalledWith(
     'http://palarnia.localhost:8080/wp-admin/admin.php?page=wc-settings&tab=general',
   );
+});
+
+test('a tip about what the app does leads to the app, not to the panel', async () => {
+  await open(shopDetail(), {
+    'GET /shops/7/settings/': shopSettings(),
+    'GET /shops/7/admin-access/': { admin_url: 'http://palarnia.localhost:8080/wp-admin/', sent_to: 'a@example.com' },
+  });
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Porada 3: Dodaj swoje produkty' }));
+  expect(await screen.findByText('W aplikacji: Produkty → Dodaj produkt')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Dodaj swoje produkty: otwórz w aplikacji' }));
+
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/shops/[id]/products/new', params: { id: '7' } });
+  expect(screen.queryByRole('button', { name: 'Dodaj swoje produkty: otwórz w panelu sklepu' })).toBeNull();
 });
 
 test('a Magento shop gets tips for its own panel, which open its start page', async () => {

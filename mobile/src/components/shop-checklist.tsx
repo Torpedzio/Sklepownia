@@ -152,7 +152,7 @@ export function ShopChecklist({ shop, onOpenSettings }: Props) {
     },
     test_order: {
       title: 'Złóż próbne zamówienie',
-      description: 'Kup coś we własnym sklepie, żeby sprawdzić koszyk, płatność i dostawę. Potem anulujesz je w panelu.',
+      description: 'Kup coś we własnym sklepie, żeby sprawdzić koszyk, płatność i dostawę. Potem anulujesz je w aplikacji.',
       action: { title: 'Otwórz sklep', icon: 'external', onPress: () => Linking.openURL(shop.url) },
     },
   };

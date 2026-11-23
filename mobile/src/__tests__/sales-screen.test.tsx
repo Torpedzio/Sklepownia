@@ -38,8 +38,8 @@ test('the overview shows the sales, what to handle and the latest orders', async
 
   await fireEvent.press(screen.getByRole('button', { name: 'Panel WordPressa' }));
   expect(router.push).toHaveBeenCalledWith({
-    pathname: '/shops/[id]/settings',
-    params: { id: '7', section: 'reczne' },
+    pathname: '/shops/[id]/panel',
+    params: { id: '7', section: 'zamowienia' },
   });
 });
 

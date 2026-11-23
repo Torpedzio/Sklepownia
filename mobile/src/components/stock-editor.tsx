@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { PanelLink } from '@/components/panel-link';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
@@ -28,10 +29,13 @@ export function StockEditor({
 
   if (product.has_variants) {
     return (
-      <ThemedText type="small" themeColor="textSecondary">
-        Ten produkt ma warianty albo składa się z innych produktów, więc każdy z nich ma własny stan. Zmienisz je na
-        razie w panelu sklepu.
-      </ThemedText>
+      <View style={styles.locked}>
+        <ThemedText type="small" themeColor="textSecondary">
+          Ten produkt ma warianty albo składa się z innych produktów, więc każdy z nich ma własny stan. Zmienisz je na
+          razie w panelu sklepu.
+        </ThemedText>
+        <PanelLink shopId={shopId} group="products" />
+      </View>
     );
   }
 
@@ -109,6 +113,9 @@ export function StockEditor({
 }
 
 const styles = StyleSheet.create({
+  locked: {
+    gap: Spacing.three,
+  },
   editor: {
     gap: Spacing.three,
   },

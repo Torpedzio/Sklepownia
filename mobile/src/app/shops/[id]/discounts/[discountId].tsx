@@ -6,6 +6,7 @@ import { backArrowOptions } from '@/components/back-link';
 import { DiscountForm } from '@/components/discount-form';
 import { Page } from '@/components/page';
 import { Badge } from '@/components/status-badge';
+import { PanelLink } from '@/components/panel-link';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Note } from '@/components/ui/note';
@@ -138,10 +139,13 @@ export default function ShopDiscountScreen() {
       </Card>
 
       {discount.advanced ? (
-        <Note>
-          Ten kod ma warunki ustawione w panelu sklepu, np. wybrane produkty, darmową dostawę albo grupę klientów. Tam
-          go zmienisz, a tutaj możesz go włączyć albo wyłączyć.
-        </Note>
+        <>
+          <Note>
+            Ten kod ma warunki ustawione w panelu sklepu, np. wybrane produkty, darmową dostawę albo grupę klientów. Tam
+            go zmienisz, a tutaj możesz go włączyć albo wyłączyć.
+          </Note>
+          <PanelLink shopId={id} group="discounts" />
+        </>
       ) : (
         <Card title="Ustawienia kodu">
           <DiscountForm

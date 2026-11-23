@@ -39,9 +39,9 @@ export default function HelpScreen() {
         <View style={styles.intro}>
           <ThemedText type="title">Pomoc</ThemedText>
           <ThemedText type="lead" themeColor="textSecondary">
-            Najczęstsze sprawy załatwisz w panelu sklepu. Jak się do niego zalogować, znajdziesz na ekranie swojego
-            sklepu. Porady poniżej prowadzą po panelu wybranego systemu, a na ekranie sklepu każda ma przycisk, który
-            otwiera panel.
+            Najczęstsze sprawy załatwisz w aplikacji, a resztę w panelu sklepu. Porady poniżej mówią, gdzie co zrobić
+            w wybranym systemie. Na ekranie sklepu każda ma przycisk, który otwiera właściwy ekran albo panel, a pod
+            przyciskiem panelu jest lista wszystkiego, co robi się tylko w nim.
           </ThemedText>
         </View>
 

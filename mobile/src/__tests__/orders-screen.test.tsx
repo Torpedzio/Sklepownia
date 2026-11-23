@@ -255,6 +255,11 @@ describe('handling the order', () => {
     expect(screen.getByText('Zrealizowane')).toBeTruthy();
     expect(screen.getByText('Przesyłka 6200123 (InPost)')).toBeTruthy();
     expect(screen.getByText(/zamknięte/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Zwrot w panelu sklepu' }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/shops/[id]/panel',
+      params: { id: '7', section: 'zamowienia' },
+    });
     // The answer is the order read again; no second read of the shop.
     expect(api.calls.filter((call) => call.key === 'GET /shops/7/orders/41/').length).toBe(1);
   });

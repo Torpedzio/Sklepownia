@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import {
   Linking,
@@ -19,13 +20,15 @@ import type { Platform } from "@/lib/types";
 type ShopGuidesPanelProps = {
   /** A new platform needs a new panel (`key`), starting from the first tip. */
   platform: Platform;
-  /** Gives each tip a button: the right page in WooCommerce, the start page in PrestaShop and Magento. */
+  /** Gives the tips about what the app does a button to their screen. */
+  shopId?: number;
+  /** Gives the tips about the panel a button: the right page in WooCommerce, the start page in PrestaShop and Magento. */
   adminUrl?: string;
 };
 
 const SWIPE_DISTANCE = 50;
 
-export function ShopGuidesPanel({ platform, adminUrl }: ShopGuidesPanelProps) {
+export function ShopGuidesPanel({ platform, shopId, adminUrl }: ShopGuidesPanelProps) {
   const theme = useTheme();
   const guides = ShopGuides[platform];
   // Every tip of every category in one sequence, so "Next" carries on into the next category.
@@ -40,6 +43,7 @@ export function ShopGuidesPanel({ platform, adminUrl }: ShopGuidesPanelProps) {
   const [direction, setDirection] = useState<1 | -1>(1);
   const slide = slides[index];
   const { guide, tip, tipIndex } = slide;
+  const { app } = tip;
   const isLast = index === slides.length - 1;
   const nextGuide = guides[slide.guideIndex + 1];
   const endsCategory = tipIndex === guide.tips.length - 1;
@@ -171,7 +175,15 @@ export function ShopGuidesPanel({ platform, adminUrl }: ShopGuidesPanelProps) {
                 {tip.menu}
               </ThemedText>
             </View>
-            {adminUrl ? (
+            {app && shopId !== undefined ? (
+              <Button
+                title={app.title}
+                variant="secondary"
+                accessibilityLabel={`${tip.title}: otwórz w aplikacji`}
+                onPress={() => router.push(app.href(shopId))}
+              />
+            ) : null}
+            {adminUrl && !app ? (
               <Button
                 title={tip.adminPath ? "Otwórz w panelu" : "Otwórz panel"}
                 variant="secondary"

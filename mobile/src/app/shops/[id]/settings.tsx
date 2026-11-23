@@ -8,6 +8,7 @@ import { DocumentsSettings } from '@/components/documents-settings';
 import { Icon } from '@/components/icon';
 import { OnlinePayment } from '@/components/online-payment';
 import { Page } from '@/components/page';
+import { PanelLink } from '@/components/panel-link';
 import { SettingsMenu, SettingsPane, type SettingsMenuItem } from '@/components/settings-menu';
 import { SettingsSection } from '@/components/settings-section';
 import { supports } from '@/components/shop-overview';
@@ -512,13 +513,7 @@ export default function ShopSettingsScreen() {
                     PayPal, a Przelewy24 i PayU nie są jeszcze dostępne.
                   </Note>
                 )}
-                <Button
-                  title="Przejdź do ustawień ręcznych"
-                  icon="chevron"
-                  variant="ghost"
-                  onPress={() => select('manual')}
-                  style={styles.start}
-                />
+                <PanelLink shopId={id} group="settings" />
               </SettingsSection>
             ) : null}
             {active === 'shipping' ? (
@@ -672,6 +667,7 @@ export default function ShopSettingsScreen() {
                   onChange={(value) => set('appearance', 'theme', value)}
                   error={fieldError('appearance', 'theme')}
                 />
+                <PanelLink shopId={id} group="look" title="Logo i reszta wyglądu w panelu" />
               </SettingsSection>
             ) : null}
             {active === 'manual' ? (
@@ -679,6 +675,7 @@ export default function ShopSettingsScreen() {
                 title="Ustawienia ręczne"
                 description={`Wszystko, czego nie ma w aplikacji, ustawisz w ${panelLocative(settings.panel_name)} swojego sklepu.`}>
                 <ShopLoginSteps shopId={Number(id)} />
+                <PanelLink shopId={id} title="Co zrobisz w panelu" />
               </SettingsSection>
             ) : null}
             {active === 'security' ? (

@@ -6,6 +6,7 @@ import { backArrowOptions } from '@/components/back-link';
 import { CategoryForm } from '@/components/category-form';
 import { Icon } from '@/components/icon';
 import { Page } from '@/components/page';
+import { PanelLink } from '@/components/panel-link';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Radius, Spacing } from '@/constants/theme';
@@ -179,6 +180,7 @@ export default function ShopCategoriesScreen() {
           : 'Liczba produktów obejmuje podkategorie.'}{' '}
         Opis, zdjęcie i kolejność kategorii zmienisz na razie w panelu sklepu.
       </ThemedText>
+      <PanelLink shopId={id} group="products" />
     </Page>
   );
 }

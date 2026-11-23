@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
+import { PanelLink } from '@/components/panel-link';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Spacing } from '@/constants/theme';
@@ -125,9 +126,12 @@ export function CustomerRequests({
       </View>
 
       {platform === 'woocommerce' ? null : (
-        <ThemedText type="small" themeColor="textSecondary">
-          Opinii o produktach aplikacja tu nie widzi. Jeśli ta osoba je pisała, sprawdź i usuń je w panelu sklepu.
-        </ThemedText>
+        <>
+          <ThemedText type="small" themeColor="textSecondary">
+            Opinii o produktach aplikacja tu nie widzi. Jeśli ta osoba je pisała, sprawdź i usuń je w panelu sklepu.
+          </ThemedText>
+          <PanelLink shopId={shopId} group="customers" />
+        </>
       )}
       <ThemedText type="small" themeColor="textSecondary">
         Na wniosek klienta masz miesiąc. Zanim wyślesz dane albo usuniesz konto, upewnij się, że wniosek pochodzi od tej

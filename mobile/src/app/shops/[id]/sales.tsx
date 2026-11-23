@@ -190,7 +190,7 @@ export default function ShopSalesScreen() {
                       icon="admin"
                       variant="ghost"
                       onPress={() =>
-                        router.push({ pathname: '/shops/[id]/settings', params: { id: String(id), section: 'reczne' } })
+                        router.push({ pathname: '/shops/[id]/panel', params: { id: String(id), section: 'zamowienia' } })
                       }
                     />
                   )}

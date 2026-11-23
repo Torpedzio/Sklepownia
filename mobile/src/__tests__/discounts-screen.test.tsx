@@ -185,6 +185,8 @@ describe('a code', () => {
     expect(await screen.findByText(/warunki ustawione w panelu/)).toBeTruthy();
     expect(screen.queryByText('Ustawienia kodu')).toBeNull();
     expect(screen.getByRole('switch', { name: 'Kod włączony' })).toBeTruthy();
+    await press('Jak to zrobić w panelu');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/shops/[id]/panel', params: { id: '7', section: 'rabaty' } });
 
     await press('Usuń kod');
     await waitFor(() => expect(router.replace).toHaveBeenCalled());

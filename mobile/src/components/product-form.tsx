@@ -2,6 +2,7 @@ import { Link } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { PanelLink } from '@/components/panel-link';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { ChipMultiSelect } from '@/components/ui/chip-select';
@@ -178,9 +179,10 @@ export function ProductForm({
           placeholder="np. Kubek ceramiczny"
         />
         {pricesLocked ? (
-          <Note>
-            Ten produkt ma warianty z własnymi cenami. Zmienisz je na razie w panelu sklepu.
-          </Note>
+          <>
+            <Note>Ten produkt ma warianty z własnymi cenami. Zmienisz je na razie w panelu sklepu.</Note>
+            <PanelLink shopId={shopId} group="products" />
+          </>
         ) : (
           <View style={styles.prices}>
             <View style={styles.price}>

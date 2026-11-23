@@ -115,8 +115,12 @@ Stan na listopad 2026. Gdy coś z tej listy zostanie zrobione, usuń to stąd w 
 - **Porady w innych językach.** Instrukcja logowania i porady podają polskie nazwy z paneli WordPressa,
   PrestaShop i Magento, także dla sklepów założonych w innym języku. Polski pakiet Magento nie tłumaczy kilku
   nazw (np. „Delivery Methods”), więc porady podają je po angielsku, tak jak w panelu.
-- **Porady PrestaShop i Magento otwierają stronę startową panelu.** Adresy stron w ich panelach zawierają token sesji
-  albo tajny klucz, więc przycisk przy poradzie nie przeniesie od razu na właściwą stronę.
+- **Porady i lista „co w panelu” w PrestaShop i Magento otwierają stronę startową panelu.** Adresy stron w ich panelach
+  zawierają token sesji albo tajny klucz. Sprawdzone bez niego: PrestaShop przenosi na stronę po zalogowaniu, ale osobie
+  już zalogowanej pokazuje ostrzeżenie „Nieprawidłowy token”, a Magento zawsze otwiera pulpit. Nie wyłączamy tych
+  zabezpieczeń. Pomogłoby logowanie jednym kliknięciem (wyżej).
+- **Lista „co w panelu”** ([panel-tasks.ts](../mobile/src/constants/panel-tasks.ts)) jest pisana ręcznie: gdy aplikacja
+  przejmie którąś sprawę, trzeba ją z listy usunąć.
 
 ## Plan: obsługa sklepu w aplikacji i zespół
 
@@ -124,7 +128,7 @@ Cel: najważniejsze czynności prowadzenia sklepu są w aplikacji, a panel sklep
 sklepu właściciel dodaje inne osoby. Ustalenia: dwie stałe role (właściciel, obsługa) bez wybierania uprawnień;
 liczba osób w zespole według planu (start do 5, standard do 20, business bez limitu); wszystko od razu na trzech
 platformach; dostęp obsługi do panelu sklepu później. Podstawą jest API sklepów
-([architektura.md](architektura.md#api-sklepów)). Kolejne kroki:
+([architektura.md](architektura.md#api-sklepów)).
 
 Role i zaproszenia już są ([backend.md](backend.md#zespół)): obsługa prowadzi zamówienia, produkty, klientów
 i kody rabatowe, resztę robi właściciel; nowe czynności trafiają do `STAFF_ACTIONS`. Zaprasza się
@@ -137,8 +141,8 @@ Produkty też mają już listę z wyszukiwaniem i filtrem braków, szczegóły, 
 usuwanie i zdjęcia z aparatu i z galerii ([backend.md](backend.md#produkty)). Warianty na razie w panelu.
 Kategorie dodaje się, zmienia, przenosi i usuwa na osobnym ekranie. Klienci mają listę, kartę i wnioski RODO
 ([backend.md](backend.md#klienci)), a kody rabatowe listę i formularz ([backend.md](backend.md#kody-rabatowe)).
-
-1. **Co zostaje w panelu:** lista z linkami „Otwórz w panelu” i poradami.
+Sprawy, które zostają w panelu, są na osobnym ekranie z poradami i przyciskami „Otwórz w panelu”
+([aplikacja-mobilna.md](aplikacja-mobilna.md)). Plan jest zrobiony; dalsze czynności w aplikacji to lista braków wyżej.
 
 ## Inne platformy sklepów
 
