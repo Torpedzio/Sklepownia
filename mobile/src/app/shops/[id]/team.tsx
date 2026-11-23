@@ -132,8 +132,9 @@ export default function ShopTeamScreen() {
       <View style={card}>
         <ThemedText type="heading">Zaproś osobę do obsługi</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          Osoba z obsługi widzi sprzedaż, obsługuje zamówienia i prowadzi produkty. Ustawienia, kopie zapasowe, plan i usunięcie sklepu zostają przy
-          Tobie. Zaproszenie przyjdzie e-mailem i jest ważne 7 dni. Każdy sklep ma własny zespół.
+          Osoba z obsługi widzi sprzedaż, obsługuje zamówienia i zajmuje się produktami, klientami i kodami rabatowymi.
+          Ustawienia, kopie zapasowe, plan i usunięcie sklepu zostają przy Tobie. Zaproszenie przyjdzie e-mailem i jest
+          ważne 7 dni. Każdy sklep ma własny zespół.
         </ThemedText>
         <TextField
           label="E-mail"

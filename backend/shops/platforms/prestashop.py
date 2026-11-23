@@ -28,6 +28,7 @@ from ..provisioning.packages import Package
 from ..remote import KEY_NAME, ShopApiError
 from ..remote.prestashop import PrestaShopApi
 from .prestashop_customers import PrestaShopCustomers, _address, _zone_named
+from .prestashop_discounts import PrestaShopDiscounts
 from .prestashop_products import PrestaShopProducts, _first, _rows
 
 SAMPLE_PRODUCT_CATEGORIES = 3
@@ -534,7 +535,7 @@ echo "\\n%(marker)s" . $row['domain'];
 """ % {"marker": OUTPUT_MARKER}
 
 
-class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, ContainerProvisioner):
+class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, PrestaShopDiscounts, ContainerProvisioner):
     ENV_KEYS = tuple(CONTAINER_ENV)
     API = PrestaShopApi
     START_FAILED = "PrestaShop nie wystartował."

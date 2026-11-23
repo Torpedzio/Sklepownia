@@ -67,9 +67,14 @@ def detail(event):
         name, before = event.data.get("name", ""), event.data.get("before")
         moved = [field for field in event.data.get("fields", []) if field != "Nazwa"]
         return ": ".join(filter(None, [f"{before} → {name}" if before else name, ", ".join(moved)]))
+    if event.kind == Kind.DISCOUNT_UPDATED:
+        name, before = event.data.get("name", ""), event.data.get("before")
+        switched = {True: "włączony", False: "wyłączony"}.get(event.data.get("active"))
+        changes = [*([switched] if switched else []), *event.data.get("fields", [])]
+        return ": ".join(filter(None, [f"{before} → {name}" if before else name, ", ".join(changes)]))
     if event.kind in (
         Kind.PRODUCT_CREATED, Kind.PRODUCT_DELETED, Kind.CATEGORY_CREATED, Kind.CATEGORY_DELETED,
-        Kind.CUSTOMER_EXPORTED, Kind.CUSTOMER_DELETED,
+        Kind.CUSTOMER_EXPORTED, Kind.CUSTOMER_DELETED, Kind.DISCOUNT_CREATED, Kind.DISCOUNT_DELETED,
     ):
         return event.data.get("name", "")
     if event.kind == Kind.MEMBER_REMOVED:

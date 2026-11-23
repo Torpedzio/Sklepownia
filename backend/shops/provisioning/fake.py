@@ -2,7 +2,7 @@ import random
 import secrets
 import time
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -13,6 +13,7 @@ from ..customers import (
     GUEST_PREFIX, Customer, CustomerDetail, CustomerOrder, CustomerPage, guest, guest_order_id,
     newest, same_email,
 )
+from ..discounts import Discount, DiscountPage, Kind
 from ..models import Server, Shop, ShopChecklist, ShopCredentials, ShopSettings
 from ..orders import Action, Address, Order, OrderDetail, OrderLine, Status, actions_for, customer_label
 from ..platforms import platform_info
@@ -38,6 +39,12 @@ FAKE_SHIPPING = Decimal("14.99")
 # How many made-up products a shop has, newest (highest id) first; more than one page.
 FAKE_PRODUCT_COUNT = 40
 FAKE_CATEGORIES = (TreeCategory("1", "Prezenty"), TreeCategory("2", "Dom"), TreeCategory("3", "Kuchnia", parent="2"))
+
+FAKE_DISCOUNTS = (
+    Discount("3", "DOSTAWA", Kind.OTHER, None, used=4, advanced=True),
+    Discount("2", "STALY20", Kind.AMOUNT, Decimal("20.00"), minimum=Decimal("150.00"), per_customer=1, used=2),
+    Discount("1", "LATO10", Kind.PERCENT, Decimal("10.00"), ends=date(2026, 8, 31), limit=100, used=37),
+)
 
 
 class FakeProvisioner(BaseProvisioner):
@@ -68,6 +75,8 @@ class FakeProvisioner(BaseProvisioner):
     customer_edits = {}
     # Set by tests: {shop pk: its shops.customers.Review list}.
     customer_reviews = {}
+    # {shop pk: its shops.discounts.Discount list, newest first} once changed from the app; until then FAKE_DISCOUNTS.
+    discount_lists = {}
 
     def run_step(self, key, shop):
         time.sleep(settings.FAKE_PROVISIONER_STEP_DELAY)
@@ -400,6 +409,41 @@ class FakeProvisioner(BaseProvisioner):
     def read_customer_reviews(self, shop, customer):
         FakeApi(shop).ping()
         return tuple(self.customer_reviews.get(shop.pk, ()))
+
+    def read_discounts(self, shop, *, query, offset, limit):
+        FakeApi(shop).ping()
+        rows = [row for row in self._discounts(shop) if query.casefold() in row.code.casefold()]
+        page, has_more = page_of(rows[offset:offset + limit + 1], limit)
+        return DiscountPage(discounts=page, has_more=has_more)
+
+    def read_discount(self, shop, external_id):
+        FakeApi(shop).ping()
+        for discount in self._discounts(shop):
+            if discount.external_id == external_id:
+                return discount
+        raise NotInShop("Nie ma takiego kodu w sklepie.")
+
+    def create_discount(self, shop, discount):
+        self._fail_at("create_discount", shop)
+        discounts = self._discounts(shop)
+        id = str(max((int(other.external_id) for other in discounts), default=0) + 1)
+        self.discount_lists[shop.pk] = [replace(discount, external_id=id), *discounts]
+        return id
+
+    def update_discount(self, shop, discount, changed, fields):
+        self._fail_at("update_discount", shop)
+        self.discount_lists[shop.pk] = [
+            changed if other.external_id == changed.external_id else other for other in self._discounts(shop)
+        ]
+
+    def delete_discount(self, shop, discount):
+        self._fail_at("delete_discount", shop)
+        self.discount_lists[shop.pk] = [
+            other for other in self._discounts(shop) if other.external_id != discount.external_id
+        ]
+
+    def _discounts(self, shop):
+        return self.discount_lists.get(shop.pk, FAKE_DISCOUNTS)
 
     def _accounts(self, shop):
         accounts = []

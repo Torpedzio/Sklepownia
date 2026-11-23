@@ -27,6 +27,7 @@ from ..provisioning.packages import Package
 from ..remote import NotInShop
 from ..remote.woocommerce import WooCommerceApi
 from .woocommerce_customers import WooCommerceCustomers
+from .woocommerce_discounts import WooCommerceDiscounts
 from .woocommerce_products import WooCommerceProducts
 
 
@@ -456,7 +457,7 @@ WORDPRESS_ENV_KEYS = (
 )
 
 
-class WooCommerceProvisioner(WooCommerceProducts, WooCommerceCustomers, ContainerProvisioner):
+class WooCommerceProvisioner(WooCommerceProducts, WooCommerceCustomers, WooCommerceDiscounts, ContainerProvisioner):
     """WordPress with WooCommerce; mirrors infra/shops/woocommerce/provision-shop.sh step by step."""
 
     ENV_KEYS = WORDPRESS_ENV_KEYS

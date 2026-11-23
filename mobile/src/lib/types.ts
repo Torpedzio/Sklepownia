@@ -697,3 +697,33 @@ export type CustomerDetail = Customer & {
 
 /** Addresses of the copy of a customer's data, good for 10 minutes. */
 export type CustomerExport = { pdf: string; json: string };
+
+export type DiscountState = 'on' | 'off' | 'scheduled' | 'expired' | 'used_up';
+
+export type Discount = {
+  external_id: string;
+  code: string;
+  /** Off the cart; "other" is made only in the shop's panel, e.g. free delivery. */
+  kind: 'percent' | 'amount' | 'other';
+  /** Percent or gross money; null for "other". */
+  amount: string | null;
+  /** The smallest cart, gross and without delivery; null for any. */
+  minimum: string | null;
+  /** The first day, when the panel set one. */
+  starts: string | null;
+  /** The last day. */
+  ends: string | null;
+  limit: number | null;
+  per_customer: number | null;
+  used: number;
+  /** The switch; `state` says whether it works. */
+  active: boolean;
+  state: DiscountState;
+  /** Has something only the panel sets: the app switches and deletes it. */
+  advanced: boolean;
+  currency: string;
+};
+
+export type ShopDiscounts = { discounts: Discount[]; has_more: boolean };
+
+export type DiscountFields = Pick<Discount, 'code' | 'kind' | 'amount' | 'minimum' | 'ends' | 'limit' | 'per_customer'>;

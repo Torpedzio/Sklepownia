@@ -72,6 +72,12 @@ export function SalesSummary({ shopId }: { shopId: number }) {
           variant="secondary"
           onPress={() => router.push({ pathname: '/shops/[id]/customers', params: { id: String(shopId) } })}
         />
+        <Button
+          title="Kody rabatowe"
+          icon="percent"
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/shops/[id]/discounts', params: { id: String(shopId) } })}
+        />
       </View>
     </View>
   );

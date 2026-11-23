@@ -15,7 +15,7 @@ from billing.models import Plan
 from config.pictures import InvalidPicture
 
 from . import (
-    backups, checklist, customer_export, customers, documents, history, orders, product_categories, products, sales,
+    backups, checklist, customer_export, customers, discounts, documents, history, orders, product_categories, products, sales,
     services, shop_settings, team,
 )
 from .choices import MAX_CATEGORY_COUNT, MIN_CATEGORY_COUNT, VAT_RATES, Country, Currency, Industry, Language, Timezone
@@ -53,9 +53,12 @@ from .serializers import (
     CategoryWriteSerializer,
     CustomerExportSerializer,
     CustomerWriteSerializer,
+    DiscountSerializer,
+    DiscountWriteSerializer,
     ShopCategoriesSerializer,
     ShopCustomerDetailSerializer,
     ShopCustomersSerializer,
+    ShopDiscountsSerializer,
     ShopProductDetailSerializer,
     ShopProductsSerializer,
     ShopOrderDetailSerializer,
@@ -80,7 +83,8 @@ VERIFIED_ACTIONS = (
     "shop_product_stock", "shop_product_categories", "shop_product_create", "shop_product_update",
     "shop_product_delete", "shop_product_image_add", "shop_product_image_main", "shop_product_image",
     "shop_category_create", "shop_category", "shop_category_delete", "shop_customers", "shop_customer",
-    "shop_customer_update", "shop_customer_delete", "shop_customer_export",
+    "shop_customer_update", "shop_customer_delete", "shop_customer_export", "shop_discounts", "shop_discount_create",
+    "shop_discount", "shop_discount_update", "shop_discount_delete",
 )
 # What the staff may do in a shop they serve; the rest (settings, backups, panel access, deletion…) is the owner's.
 STAFF_ACTIONS = (
@@ -88,7 +92,8 @@ STAFF_ACTIONS = (
     "shop_order_notes", "shop_order_note", "shop_products", "shop_product", "shop_product_stock",
     "shop_product_categories", "shop_product_create", "shop_product_update", "shop_product_image_add",
     "shop_product_image_main", "shop_product_image", "shop_category_create", "shop_category", "shop_customers",
-    "shop_customer", "shop_customer_update", "leave",
+    "shop_customer", "shop_customer_update", "shop_discounts", "shop_discount_create", "shop_discount",
+    "shop_discount_update", "leave",
 )
 OPERATION_HISTORY_LENGTH = 20
 HISTORY_PAGE = 30
@@ -104,6 +109,12 @@ NO_ACCOUNT = "Ten klient kupuje bez konta: jego dane są tylko w zamówieniach."
 CUSTOMER_EMAIL_TAKEN = "Inny klient tego sklepu ma już ten adres."
 NEWSLETTER_UNKNOWN = "Ten sklep nie prowadzi zgody na newsletter."
 EXPORT_LINK_EXPIRED = "Link do kopii danych wygasł. Przygotuj ją ponownie w aplikacji, na karcie klienta."
+DISCOUNTS_NOT_ACTIVE = "Kody rabatowe zobaczysz, gdy sklep działa."
+DISCOUNT_NOT_FOUND = "Sklep nie ma już tego kodu."
+DISCOUNT_CODE_TAKEN = "W sklepie jest już taki kod."
+DISCOUNT_PERCENT = "Zniżka może mieć najwyżej 100%."
+DISCOUNT_ENDS_IN_PAST = "Podaj dzisiejszą albo późniejszą datę."
+DISCOUNT_ADVANCED = "Ten kod ma warunki z panelu sklepu: tam go zmienisz. Tutaj możesz go włączyć, wyłączyć albo usunąć."
 PRODUCTS_NOT_ACTIVE = "Produkty zobaczysz, gdy sklep działa."
 CATEGORY_NOT_FOUND = "Sklep nie ma takiej kategorii."
 CATEGORY_NAME_TAKEN = "W tym miejscu jest już kategoria o takiej nazwie."
@@ -1018,6 +1029,86 @@ class ShopViewSet(
             for format, path in customer_export.prepare(shop, customer_id, request.user).items()
         }))
 
+    DISCOUNT_ERRORS = {
+        404: OpenApiResponse(description="Sklep nie ma takiego kodu."),
+        409: OpenApiResponse(description="Sklep nie działa albo kod ma warunki, które zmienia tylko panel."),
+        503: PRODUCT_ERRORS[503],
+    }
+    DISCOUNT_ID = OpenApiParameter("discount_id", str, OpenApiParameter.PATH, description="external_id kodu.")
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("q", str, description="Fragment kodu."),
+            OpenApiParameter("page", int, description="Strona listy, od 1."),
+        ],
+        responses={200: ShopDiscountsSerializer, **DISCOUNT_ERRORS},
+        operation_id="shops_discounts_list",
+    )
+    @action(detail=True, methods=["get"], url_path="discounts")
+    def shop_discounts(self, request, pk=None):
+        shop = self.get_object()
+        page = request.query_params.get("page", "1")
+        if not page.isdigit() or not 1 <= int(page) <= 1000:
+            return Response({"page": ["Podaj numer strony od 1."]}, status=status.HTTP_400_BAD_REQUEST)
+        query = request.query_params.get("q", "")[:100]
+        return self._with_discounts(shop, lambda: Response(ShopDiscountsSerializer(
+            discounts.listing(shop, query=query, page=int(page)), context={"currency": shop.config.currency},
+        ).data))
+
+    @extend_schema(
+        request=DiscountWriteSerializer, responses={201: DiscountSerializer, **DISCOUNT_ERRORS},
+        operation_id="shops_discount_create",
+    )
+    @shop_discounts.mapping.post
+    def shop_discount_create(self, request, pk=None):
+        shop = self.get_object()
+        serializer = DiscountWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return self._with_discounts(shop, lambda: Response(
+            self._discount_payload(shop, discounts.add(shop, serializer.validated_data, request.user)),
+            status=status.HTTP_201_CREATED,
+        ))
+
+    @extend_schema(
+        parameters=[DISCOUNT_ID], responses={200: DiscountSerializer, **DISCOUNT_ERRORS},
+        operation_id="shops_discount_retrieve",
+    )
+    @action(detail=True, methods=["get"], url_path=r"discounts/(?P<discount_id>[0-9]{1,20})")
+    def shop_discount(self, request, pk=None, discount_id=None):
+        shop = self.get_object()
+        return self._with_discounts(shop, lambda: Response(
+            self._discount_payload(shop, discounts.read(shop, discount_id)),
+        ))
+
+    @extend_schema(
+        parameters=[DISCOUNT_ID], request=DiscountWriteSerializer,
+        responses={200: DiscountSerializer, **DISCOUNT_ERRORS}, operation_id="shops_discount_update",
+    )
+    @shop_discount.mapping.patch
+    def shop_discount_update(self, request, pk=None, discount_id=None):
+        """Only what differs from the shop's; of an advanced code, only `active`."""
+        shop = self.get_object()
+        serializer = DiscountWriteSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        return self._with_discounts(shop, lambda: Response(self._discount_payload(
+            shop, discounts.change(shop, discount_id, serializer.validated_data, request.user),
+        )))
+
+    @extend_schema(
+        parameters=[DISCOUNT_ID], request=None, responses={204: None, **DISCOUNT_ERRORS},
+        operation_id="shops_discount_destroy",
+    )
+    @shop_discount.mapping.delete
+    def shop_discount_delete(self, request, pk=None, discount_id=None):
+        """The owner's only. Orders made with the code keep their discount."""
+        shop = self.get_object()
+
+        def delete():
+            discounts.remove(shop, discount_id, request.user)
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+        return self._with_discounts(shop, delete)
+
     @staticmethod
     def _in_shop(shop, work, not_active=PRODUCTS_NOT_ACTIVE, not_found=PRODUCT_NOT_FOUND):
         """`work()`'s response, or why the shop couldn't do it."""
@@ -1033,6 +1124,14 @@ class ShopViewSet(
             return Response({"email": [CUSTOMER_EMAIL_TAKEN]}, status=status.HTTP_400_BAD_REQUEST)
         except customers.OrdersOpen as exc:
             return Response({"detail": _orders_open(exc.numbers)}, status=status.HTTP_409_CONFLICT)
+        except discounts.CodeTaken:
+            return Response({"code": [DISCOUNT_CODE_TAKEN]}, status=status.HTTP_400_BAD_REQUEST)
+        except discounts.PercentTooHigh:
+            return Response({"amount": [DISCOUNT_PERCENT]}, status=status.HTTP_400_BAD_REQUEST)
+        except discounts.EndsInPast:
+            return Response({"ends": [DISCOUNT_ENDS_IN_PAST]}, status=status.HTTP_400_BAD_REQUEST)
+        except discounts.Advanced:
+            return Response({"detail": DISCOUNT_ADVANCED}, status=status.HTTP_409_CONFLICT)
         except products.StockNotEditable:
             return Response({"detail": STOCK_OF_VARIANTS}, status=status.HTTP_409_CONFLICT)
         except products.PriceOfVariants:
@@ -1060,6 +1159,13 @@ class ShopViewSet(
 
     def _with_customers(self, shop, work):
         return self._in_shop(shop, work, CUSTOMERS_NOT_ACTIVE, CUSTOMER_NOT_FOUND)
+
+    def _with_discounts(self, shop, work):
+        return self._in_shop(shop, work, DISCOUNTS_NOT_ACTIVE, DISCOUNT_NOT_FOUND)
+
+    @staticmethod
+    def _discount_payload(shop, discount):
+        return DiscountSerializer(discount, context={"currency": shop.config.currency}).data
 
     def _customer_payload(self, shop, customer):
         return ShopCustomerDetailSerializer(customer, context={"currency": shop.config.currency}).data

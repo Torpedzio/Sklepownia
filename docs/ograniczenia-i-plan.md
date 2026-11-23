@@ -76,6 +76,12 @@ Stan na listopad 2026. Gdy coś z tej listy zostanie zrobione, usuń to stąd w 
   danych we wtyczkach aplikacja nie widzi. W PrestaShop konto z zamówieniami staje się gościem z imieniem i e-mailem,
   bo trzyma je tylko tam. Kopia danych obejmuje 100 najnowszych zamówień i przy wielu zamówieniach składa się
   kilkanaście sekund. Terminu wniosku aplikacja nie pilnuje.
+- **Kody rabatowe w aplikacji**: procent albo kwota od całego koszyka, z najmniejszym koszykiem, terminem i limitami.
+  Wybrane produkty i kategorie, darmowa dostawa, gratis, grupy klientów, data startu, generowane listy kodów
+  i promocje bez kodu zostają w panelu. Limit na klienta działa w PrestaShop i Magento tylko dla kupujących z kontem,
+  a w WooCommerce także po e-mailu. W PrestaShop kod z aplikacji może połączyć się z kodem z panelu, który nie ma
+  ograniczenia łączenia; liczba użyć obejmuje też anulowane zamówienia. Kod bez terminu ma w panelu PrestaShop rok 2099,
+  a bez limitu milion użyć. W WooCommerce panel pokazuje jako termin dzień po ostatnim dniu kodu.
 - **Powiadomienia push** o nowym zamówieniu przychodzą przy odczycie sklepu, więc do 15 minut po złożeniu. Tematy
   wybiera się dla wszystkich sklepów naraz, nie osobno dla każdego. E-maile o awarii dostaje tylko właściciel.
   Od razu dawałby je webhook sklepu (WooCommerce `order.created`) wołający platformę. Aplikacja nie ma jeszcze
@@ -116,8 +122,8 @@ liczba osób w zespole według planu (start do 5, standard do 20, business bez l
 platformach; dostęp obsługi do panelu sklepu później. Podstawą jest API sklepów
 ([architektura.md](architektura.md#api-sklepów)). Kolejne kroki:
 
-Role i zaproszenia już są ([backend.md](backend.md#zespół)): obsługa prowadzi zamówienia, produkty i klientów, resztę
-robi właściciel; nowe czynności (np. rabaty) trafią do `STAFF_ACTIONS`. Zaprasza się
+Role i zaproszenia już są ([backend.md](backend.md#zespół)): obsługa prowadzi zamówienia, produkty, klientów
+i kody rabatowe, resztę robi właściciel; nowe czynności trafiają do `STAFF_ACTIONS`. Zaprasza się
 e-mailem z linkiem do aplikacji, a zaproszenie czeka na liście sklepów osoby zaproszonej. Przy rejestracji wybiera
 się „Zakładam sklep” albo „Dołączam do zespołu” (bez cennika, z ekranem czekania na zaproszenie). Właściciel
 prowadzi zespół na ekranie sklepu, a obsługa widzi tylko to, co może zrobić. Historia działań pokazuje właścicielowi,
@@ -126,10 +132,9 @@ czytane ze sklepu, zmiana statusu z numerem przesyłki i notatki zespołu ([back
 Produkty też mają już listę z wyszukiwaniem i filtrem braków, szczegóły, zmianę stanu, edycję, dodawanie, ukrywanie,
 usuwanie i zdjęcia z aparatu i z galerii ([backend.md](backend.md#produkty)). Warianty na razie w panelu.
 Kategorie dodaje się, zmienia, przenosi i usuwa na osobnym ekranie. Klienci mają listę, kartę i wnioski RODO
-([backend.md](backend.md#klienci)).
+([backend.md](backend.md#klienci)), a kody rabatowe listę i formularz ([backend.md](backend.md#kody-rabatowe)).
 
-1. **Kody rabatowe.**
-2. **Co zostaje w panelu:** lista z linkami „Otwórz w panelu” i poradami.
+1. **Co zostaje w panelu:** lista z linkami „Otwórz w panelu” i poradami.
 
 Klucz API sklepu może usunąć właściciel w panelu; aplikacja zgłasza wtedy odrzucony klucz, a naprawia to dopiero
 `connect_shop_api`. Do rozważenia: samoczynne odnowienie klucza przez worker.

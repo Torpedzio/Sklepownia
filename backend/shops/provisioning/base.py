@@ -257,6 +257,28 @@ class BaseProvisioner:
         """shops.customers.Review the customer wrote, where the API reaches them. Read-only."""
         raise NotImplementedError
 
+    # --- discount codes (see shops/discounts.py), through the shop's REST API ---
+
+    def read_discounts(self, shop, *, query, offset, limit):
+        """shops.discounts.DiscountPage: up to `limit` codes from `offset`, newest first. Read-only."""
+        raise NotImplementedError
+
+    def read_discount(self, shop, external_id):
+        """shops.discounts.Discount; raises shops.remote.NotInShop. Read-only."""
+        raise NotImplementedError
+
+    def create_discount(self, shop, discount):
+        """Makes a code that can't be joined with another made so, and returns its id."""
+        raise NotImplementedError
+
+    def update_discount(self, shop, discount, changed, fields):
+        """Saves the `fields` (names in shops.discounts.FIELDS) in which `changed` differs from `discount`."""
+        raise NotImplementedError
+
+    def delete_discount(self, shop, discount):
+        """Deletes the code; orders made with it keep their discount."""
+        raise NotImplementedError
+
     # --- backups (see shops/backups.py) ---
 
     def can_back_up(self):

@@ -144,6 +144,27 @@ sklepie, który nie działa, `409`; gdy sklep nie odpowiada albo odmówi, `503` 
 | `POST shops/{id}/customers/{customer_id}/export/` | Tylko właściciel, także dla kupującego bez konta. `{pdf, json}`: adresy kopii danych klienta, ważne 10 minut, bez logowania. Trafia do historii. Limit 60 na godzinę. |
 | `GET customer-exports/{token}/` | Kopia danych spod podpisanego adresu, złożona w chwili otwarcia: konto, adresy, zamówienia z notatkami zespołu i (WooCommerce) opinie. PDF do czytania albo JSON do przeniesienia. `404`, gdy link wygasł, klienta nie ma, sklep nie działa albo zmienił właściciela. |
 
+### Kody rabatowe
+
+Wymaga potwierdzonego e-maila. Właściciel i obsługa; usuwa tylko właściciel. Kody czytamy ze sklepu w tej chwili,
+platforma niczego nie zapisuje. Przy sklepie, który nie działa, `409`; gdy sklep nie odpowiada albo odmówi, `503`
+z `detail`; nieznany kod: `404`.
+
+Kod: `{external_id, code, kind, amount, minimum, starts, ends, limit, per_customer, used, active, state, advanced,
+currency}`. `kind`: `percent` (procent od koszyka), `amount` (kwota brutto od koszyka) albo `other` (zniżka, którą
+robi tylko panel; wtedy `amount: null`). `minimum` to najmniejszy koszyk brutto bez dostawy, `ends` ostatni dzień,
+`starts` pierwszy (ustawia go tylko panel), `limit` i `per_customer` liczba użyć; `null` znaczy bez ograniczenia.
+`active` to przełącznik, a `state` mówi, czy kod działa: `on`, `off`, `scheduled` (przed terminem), `expired`,
+`used_up`. `advanced: true` ma kod z czymś, co ustawia tylko panel (wybrane produkty, darmowa dostawa, grupa klientów…).
+
+| Metoda i ścieżka | Opis |
+|---|---|
+| `GET shops/{id}/discounts/` | `{discounts, has_more}`: po 30, od najnowszego, także wyłączone. `?q=` szuka w kodach, `?page=` od 1. Zniżki bez kodu (działające same) i listy kodów generowane w Magento nie są pokazywane. |
+| `POST shops/{id}/discounts/` | `{code, kind, amount, minimum?, ends?, limit?, per_customer?, active?}` → `201` z kodem. Kod: 3–40 znaków, litery bez polskich, cyfry, `-` i `_`. `400`: złe pola, procent ponad 100, dzień, który minął, albo zajęty kod (bez względu na wielkość liter). Kodów dodanych tak nie da się łączyć w koszyku. Trafia do historii. |
+| `GET shops/{id}/discounts/{discount_id}/` | Kod jak wyżej. |
+| `PATCH shops/{id}/discounts/{discount_id}/` | Dowolne z pól `POST` → `200` z kodem odczytanym po zmianie. Zapisuje tylko to, co się różni; `null` zdejmuje ograniczenie. W kodzie `advanced` tylko `active`, inne pole to `409`. Trafia do historii. |
+| `DELETE shops/{id}/discounts/{discount_id}/` | Tylko właściciel. `204`; złożone zamówienia zachowują zniżkę. Trafia do historii. |
+
 ### Lista startowa
 
 Wymaga potwierdzonego e-maila. Kroki, które nowy sklep ma zrobić przed sprzedażą. Każdy odhacza się sam, z tego, co

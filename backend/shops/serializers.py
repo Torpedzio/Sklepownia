@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -6,7 +8,7 @@ from .models import (
     ProvisioningJob, ProvisioningStep, Shop, ShopBackup, ShopChecklist, ShopConfig, ShopEvent, ShopInvitation,
     ShopMember, ShopOperation, ShopOrder, ShopOrderNote, ShopTemplate,
 )
-from . import customers, history, product_categories
+from . import customers, discounts, history, product_categories
 from .platforms import Platform, platform_info
 from .shop_settings import OPERATORS, SECTIONS, describe
 from .slugs import normalize_slug, slug_error
@@ -501,6 +503,100 @@ class CustomerWriteSerializer(serializers.Serializer):
 class CustomerExportSerializer(serializers.Serializer):
     pdf = serializers.CharField(help_text="Adres kopii do czytania; działa 10 minut, bez logowania.")
     json = serializers.CharField(help_text="Adres kopii do przeniesienia gdzie indziej.")
+
+
+class DiscountSerializer(serializers.Serializer):
+    """Read from the shop each time."""
+
+    external_id = serializers.CharField()
+    code = serializers.CharField(help_text="WooCommerce trzyma kody małymi literami; wielkość liter nie ma znaczenia.")
+    kind = serializers.ChoiceField(
+        choices=[discounts.Kind.PERCENT, discounts.Kind.AMOUNT, discounts.Kind.OTHER],
+        help_text="Procent albo kwota od koszyka; other to zniżka z panelu, np. darmowa dostawa.",
+    )
+    amount = serializers.DecimalField(
+        max_digits=10, decimal_places=2, allow_null=True, help_text="Procent albo kwota brutto; null dla other.",
+    )
+    minimum = serializers.DecimalField(
+        max_digits=10, decimal_places=2, allow_null=True,
+        help_text="Najmniejsza wartość koszyka brutto, bez dostawy; null dla każdego.",
+    )
+    starts = serializers.DateField(allow_null=True, help_text="Pierwszy dzień, ustawiany tylko w panelu.")
+    ends = serializers.DateField(allow_null=True, help_text="Ostatni dzień; null bez terminu.")
+    limit = serializers.IntegerField(allow_null=True, help_text="Ile użyć w sumie; null bez limitu.")
+    per_customer = serializers.IntegerField(allow_null=True, help_text="Ile użyć na klienta; null bez limitu.")
+    used = serializers.IntegerField()
+    active = serializers.BooleanField(help_text="Przełącznik; czy kod działa, mówi state.")
+    state = serializers.ChoiceField(
+        choices=[
+            discounts.State.ON, discounts.State.OFF, discounts.State.SCHEDULED, discounts.State.EXPIRED,
+            discounts.State.USED_UP,
+        ],
+        help_text="Czy działa, a jeśli nie, to dlaczego: wyłączony, przed terminem, po terminie albo wykorzystany.",
+    )
+    advanced = serializers.BooleanField(
+        help_text="Ma coś, co ustawia tylko panel: w aplikacji można go włączyć, wyłączyć i usunąć.",
+    )
+    currency = serializers.SerializerMethodField()
+
+    def get_currency(self, discount) -> str:
+        return self.context["currency"]
+
+
+class ShopDiscountsSerializer(serializers.Serializer):
+    discounts = DiscountSerializer(many=True, help_text="Od najnowszego.")
+    has_more = serializers.BooleanField(help_text="Kolejne są pod ?page= o jeden większym.")
+
+
+USES_ERRORS = {
+    "min_value": "Podaj liczbę od 1.", "max_value": f"Najwięcej {discounts.MAX_USES}.", "invalid": "Podaj liczbę.",
+}
+
+
+class DiscountWriteSerializer(serializers.Serializer):
+    """A code from the app's form; for a change, only the fields sent are saved."""
+
+    code = serializers.RegexField(
+        # No Polish letters: WooCommerce doesn't find some of such codes in the cart. Not starting with "-": its search
+        # takes that for "without".
+        r"^[A-Za-z0-9][A-Za-z0-9_-]*$", min_length=3, max_length=discounts.MAX_CODE, error_messages={
+            "blank": "Podaj kod.", "required": "Podaj kod.", "min_length": "Kod musi mieć co najmniej 3 znaki.",
+            "max_length": f"Kod może mieć do {discounts.MAX_CODE} znaków.",
+            "invalid": "Kod może mieć litery bez polskich znaków, cyfry, - i _; zaczyna się literą albo cyfrą.",
+        },
+    )
+    kind = serializers.ChoiceField(
+        choices=[discounts.Kind.PERCENT, discounts.Kind.AMOUNT],
+        error_messages={"required": "Wybierz rodzaj zniżki.", "invalid_choice": "Nieznany rodzaj zniżki."},
+    )
+    amount = serializers.DecimalField(
+        max_digits=8, decimal_places=2, min_value=Decimal("0.01"), help_text="Procent (do 100) albo kwota brutto.",
+        error_messages={
+            "required": "Podaj wysokość zniżki.", "invalid": "Podaj liczbę.", "null": "Podaj wysokość zniżki.",
+            "min_value": "Zniżka musi być większa od zera.",
+        },
+    )
+    minimum = serializers.DecimalField(
+        max_digits=8, decimal_places=2, min_value=0, allow_null=True, required=False,
+        help_text="Brutto; null albo 0 dla każdego koszyka.",
+        error_messages={"invalid": "Podaj liczbę.", "min_value": "Podaj liczbę od zera."},
+    )
+    ends = serializers.DateField(
+        allow_null=True, required=False, help_text="Ostatni dzień, dzisiejszy albo późniejszy; null bez terminu.",
+        error_messages={"invalid": "Podaj datę, np. 2026-12-31."},
+    )
+    limit = serializers.IntegerField(
+        min_value=1, max_value=discounts.MAX_USES, allow_null=True, required=False, error_messages=USES_ERRORS,
+        help_text="Ile użyć w sumie; null bez limitu.",
+    )
+    per_customer = serializers.IntegerField(
+        min_value=1, max_value=discounts.MAX_USES, allow_null=True, required=False, error_messages=USES_ERRORS,
+        help_text="Ile użyć na klienta; null bez limitu.",
+    )
+    active = serializers.BooleanField(required=False)
+
+    def validate_minimum(self, value):
+        return value or None
 
 
 class ChecklistStepSerializer(serializers.Serializer):

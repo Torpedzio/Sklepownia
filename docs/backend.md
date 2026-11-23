@@ -24,6 +24,7 @@ backend/
 │   ├── orders.py      zamówienia wspólne dla platform: do kopii (Order) i szczegóły (OrderDetail), lista z kopii
 │   ├── products.py    produkty wspólne dla platform (Product, ProductDetail), czytane z API sklepu, zmiana stanu, edycja, dodawanie, usuwanie, zdjęcia
 │   ├── product_categories.py  kategorie produktów w sklepie: drzewo, dodawanie, zmiana nazwy i miejsca, usuwanie
+│   ├── discounts.py   kody rabatowe w sklepie: lista, dodawanie, zmiana, włączanie, usuwanie
 │   ├── customers.py   klienci sklepu czytani z API: lista, karta, sprostowanie danych, usunięcie konta
 │   ├── customer_export.py  kopia danych klienta (RODO): PDF i JSON spod podpisanego linku
 │   ├── pictures.py    zdjęcie produktu z aplikacji przygotowane dla sklepu (JPEG, rozmiar, bez metadanych)
@@ -414,6 +415,30 @@ Pola odpowiedzi: [api.md](api.md#klienci). Kod platform: `platforms/woocommerce_
 - Symulacja: pięć kont z `FAKE_PEOPLE` i jedna osoba bez konta; zmiany w `customer_edits`, opinie z testów
   w `customer_reviews`.
 
+### Kody rabatowe
+
+Pola odpowiedzi: [api.md](api.md#kody-rabatowe). Kod platform: `platforms/woocommerce_discounts.py`,
+`prestashop_discounts.py`, `magento_discounts.py`.
+
+- Nic nie jest zapisywane poza historią (`discount_created`, `discount_updated`, `discount_deleted`). `change` wysyła
+  tylko różnice. Aplikacja robi zwykłe kody (procent albo kwota od koszyka); gdy kod ma cokolwiek więcej, jest
+  `advanced` i z aplikacji można go tylko włączyć, wyłączyć i usunąć.
+- Zajęty kod, procent ponad 100 i miniony termin sprawdza `discounts.py`: WooCommerce pilnuje powtórki tylko przy
+  nowym kodzie, PrestaShop nigdy, a Magento przyjmuje 150%. Polskich liter nie ma, bo części takich kodów WooCommerce
+  nie znajduje w koszyku.
+- Kody z aplikacji nie łączą się w koszyku: WooCommerce `individual_use`, PrestaShop `cart_rule_restriction` (działa
+  między regułami, które też je mają), a Magento przyjmuje zawsze jeden.
+- WooCommerce: kupony `coupons`, wyłączony to szkic (`status: draft`, lista wymaga `status=any`). Kupon wygasa
+  z podaną chwilą, więc zapisujemy północ po ostatnim dniu; datę czyści tylko `""`, nie `null`. Kody są małymi literami.
+- PrestaShop: reguły koszyka `cart_rules` z kodem. Sklep trzyma pozostałe użycia, więc limit to one plus użycia
+  z `order_cart_rules`. Pusta liczba znaczy w webservice zero, dlatego bez limitu to milion, a bez terminu 2099 rok
+  (tak też czytane). `date_from` to wczoraj, gdyby zegar sklepu się spóźniał; `partial_use: 0`, bo inaczej sklep
+  robi nowy kod z reszty. Odczyt listą, bo pojedynczy wiersz pomija zera.
+- Magento: reguła `salesRules` z jednym własnym kodem (`SPECIFIC_COUPON`, `coupons` z `is_primary`); id kodu to id
+  reguły. Minimum to warunek `base_subtotal_total_incl_tax`. Reguła zapisywana cała, termin czyści tylko `""`, a gdy
+  sklep odrzuci kod nowej reguły, reguła jest usuwana. Limity kodu idą za regułą.
+- Symulacja: trzy kody z `FAKE_DISCOUNTS` (w tym `advanced`), zmiany w `discount_lists`.
+
 ### Lista startowa
 
 Pola odpowiedzi i kroki: [api.md](api.md#lista-startowa).
@@ -673,6 +698,7 @@ Ustawienia testowe są w [conftest.py](../backend/conftest.py) i nie zależą od
 | `shops/tests/test_shops.py` | Zakładanie, limit sklepów, adresy, ponawianie, usuwanie, dostęp do panelu, opcje formularza, polecenia |
 | `shops/tests/test_settings.py` | Ustawienia sklepu: odczyt, walidacja, zapis przez operacje, kolejka jednej operacji, błędy, nowe hasło, produkty przykładowe |
 | `shops/tests/test_customers.py` | Klienci: lista, karta, sprostowanie, usunięcie konta, kopia danych i jej linki, obsługa, historia i zapytania do API każdej platformy |
+| `shops/tests/test_discounts.py` | Kody rabatowe: lista, stany, dodawanie, zmiana, kody z panelu, obsługa, historia i zapytania do API każdej platformy |
 | `shops/tests/test_product_images.py` | Zdjęcia produktu: przygotowanie pliku, dodanie, główne, usunięcie, limit, obsługa, historia i zapytania do API każdej platformy |
 | `shops/tests/test_documents.py` | Regulamin i polityka prywatności: dane z faktur, publikacja przy włączeniu i po zmianach, wymagane pola i formaty, tylko Polska, podgląd, treść wzorów, polecenie `publish_shop_documents`, krok listy startowej |
 | `shops/tests/test_online_payments.py` | Płatności online w ustawieniach: klucze tylko w drodze do sklepu (szyfrowane, czyszczone, ukryte w historii), wymagane pola, nowy tryb, format, Magento |
