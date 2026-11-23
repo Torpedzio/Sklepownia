@@ -58,6 +58,12 @@ def run_operation(operation_id):
             operation.result = {"before": backups.restore(shop, operation.backup).pk}
         elif operation.kind == Kind.RECONNECT:
             _reconnect(provisioner, shop)
+        elif operation.kind in (Kind.SET_LOGO, Kind.REMOVE_LOGO):
+            provisioner.set_logo(shop, operation.picture)
+            _sync_quietly(provisioner, shop)
+        elif operation.kind in (Kind.SET_ICON, Kind.REMOVE_ICON):
+            provisioner.set_icon(shop, operation.picture)
+            _sync_quietly(provisioner, shop)
     except Exception as exc:
         logger.exception("Shop operation %s (%s) on shop %s failed", operation.pk, operation.kind, shop.pk)
         # Raw exception text may contain internals, so the owner only sees it for known errors.
@@ -176,7 +182,9 @@ def _own_fields(shop):
 def _sync(provisioner, shop):
     stored = _stored(shop)
     values = provisioner.read_settings(shop)
-    stored.values = shop_settings.complete(values, stored.values)
+    # Also the sections added to the platform since the settings were last stored.
+    known = shop_settings.complete(stored.values, shop_settings.default_settings(shop))
+    stored.values = shop_settings.complete(values, known)
     stored.synced_at = timezone.now()
     stored.save(update_fields=["values", "synced_at", "updated_at"])
 
@@ -198,4 +206,5 @@ def _finish(operation, status):
     operation.finished_at = timezone.now()
     # Applied or not, the keys are gone: a failed change is typed again.
     operation.secrets = ""
-    operation.save(update_fields=["status", "error", "result", "backup", "secrets", "finished_at"])
+    operation.picture = None
+    operation.save(update_fields=["status", "error", "result", "backup", "secrets", "picture", "finished_at"])

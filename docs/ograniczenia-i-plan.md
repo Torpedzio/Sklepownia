@@ -10,8 +10,10 @@ Stan na listopad 2026. Gdy coś z tej listy zostanie zrobione, usuń to stąd w 
   Pomysł: wtyczka „must-use” w WordPressie i jednorazowe linki logowania wydawane przez backend.
 - **Atrybuty produktów według branży** (rozmiar, kolor, materiał), żeby filtry w sklepie miały z czego filtrować.
 - **Ustawienia sklepu w aplikacji** obejmują podstawy, zakupy, płatności (przelew, przy odbiorze, Przelewy24 i PayU),
-  wysyłkę w kraju sklepu, jedną stawkę VAT, region, motyw oraz regulamin i politykę prywatności. Brakuje logo
-  i kolorów motywu oraz wysyłki za granicę.
+  wysyłkę w kraju sklepu, jedną stawkę VAT, region, dane firmy, logo i ikonę, motyw oraz regulamin i politykę
+  prywatności. Brakuje kolorów motywu i wysyłki za granicę.
+- **Logo i dane firmy:** PrestaShop pokazuje NIP na fakturach, a nie w stopce, i bez logo pokazuje własne.
+  Nowa stawka VAT produktu działa tylko dla produktów bez wariantów.
 - **Regulamin i polityka prywatności sklepu** ([backend.md](backend.md#regulamin-i-polityka-prywatności)):
   - wzory napisaliśmy sami według ustawy o prawach konsumenta, ustawy o świadczeniu usług drogą elektroniczną i RODO;
     **przed udostępnieniem właścicielom musi je przejrzeć prawnik** (po poprawkach: nowe `VERSION`
@@ -92,9 +94,12 @@ Stan na listopad 2026. Gdy coś z tej listy zostanie zrobione, usuń to stąd w 
   projektu EAS ani kluczy FCM i APNs, więc powiadomienia działają dopiero po ich dodaniu i w buildzie, nie w Expo Go.
   Brakuje powiadomień o niskim stanie magazynu.
 - **Lista startowa** odhacza tylko to, co platforma widzi: ustawień robionych w panelu sklepu (np. wysyłki
-  w PrestaShop, logo, danych firmy) nie sprawdza i ich nie pokazuje. Ustawienia zmienione w panelu odhaczają się po
+  w PrestaShop) nie sprawdza i ich nie pokazuje. Ustawienia zmienione w panelu odhaczają się po
   otwarciu ustawień w aplikacji, które czyta je ze sklepu. Krok powiadomień wymaga buildu aplikacji (patrz niżej).
   Ukrytej listy nie da się jeszcze przywrócić z aplikacji (API to umie: `PATCH … {hidden: false}`).
+- **Usunięcie konta zaraz po usunięciu sklepu:** gdy trwa jeszcze kopia sprzed usunięcia sklepu, drugie zadanie
+  `teardown_shop` kończy się błędem (wolumen w użyciu) i nikt go nie ponawia, więc wiersz sklepu i jego kopie zostają.
+  Pomaga ponowne zlecenie zadania. Do zrobienia: ponawianie zadania albo czekanie na koniec kopii.
 - **Testy na urządzeniu:** testy aplikacji działają w Jest; zachowania zależne od urządzenia (przewijanie,
   klawiatura, animacje) sprawdza się ręcznie w Expo Go.
 - **Pamięć podręczna danych** w aplikacji jest tylko w pamięci: po ponownym uruchomieniu aplikacji albo odświeżeniu
@@ -142,7 +147,23 @@ usuwanie i zdjęcia z aparatu i z galerii ([backend.md](backend.md#produkty)). W
 Kategorie dodaje się, zmienia, przenosi i usuwa na osobnym ekranie. Klienci mają listę, kartę i wnioski RODO
 ([backend.md](backend.md#klienci)), a kody rabatowe listę i formularz ([backend.md](backend.md#kody-rabatowe)).
 Sprawy, które zostają w panelu, są na osobnym ekranie z poradami i przyciskami „Otwórz w panelu”
-([aplikacja-mobilna.md](aplikacja-mobilna.md)). Plan jest zrobiony; dalsze czynności w aplikacji to lista braków wyżej.
+([aplikacja-mobilna.md](aplikacja-mobilna.md)).
+
+Cel na teraz: **panel sklepu tylko awaryjnie, nie do prowadzenia sprzedaży.** To, do czego ten ekran dziś odsyła,
+przechodzi do aplikacji, na trzech platformach. Dane firmy, logo, ikona i stawka VAT produktu w PrestaShop już są.
+Kolejne kroki, z numerami z planu (zrobione znikają z tej listy, a ich sprawy z ekranu „co w panelu”):
+
+2. Wysyłka, podatki, zakupy i region w PrestaShop.
+3. Warianty produktów.
+4. Adres w zamówieniu i zwroty.
+5. Terminy promocji, kolejność zdjęć, opis i zdjęcie kategorii.
+6. Opinie klientów.
+7. Kody rabatowe na wybrane produkty i z darmową dostawą.
+8. Wysyłka za granicę, kilka stawek VAT i zamówienia starsze niż 90 dni.
+9. Zmiana pozycji zamówienia.
+
+W panelu zostają celowo: wtyczki i moduły, kolory, menu i układ stron, szablony e-maili, konta panelu, import z pliku,
+własne strony i rozbudowane reguły promocji.
 
 ## Inne platformy sklepów
 

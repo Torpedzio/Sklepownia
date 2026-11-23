@@ -6,8 +6,8 @@ from decimal import Decimal
 
 from ..product_categories import TreeCategory
 from ..products import (
-    Category, Filter, Image, Product, ProductDetail, ProductPage, description_markup, description_text, gross, page_of,
-    stock_count, url_slug,
+    Category, Filter, Image, Product, ProductDetail, ProductPage, TaxOption, TaxOptions, description_markup,
+    description_text, gross, page_of, stock_count, url_slug,
 )
 from ..remote import NotInShop, ShopApiError
 from ..remote.prestashop import Translated
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 # The webservice works the price out as the shop does: gross, and `final` after the sale.
 PRICES = {"price[final][use_tax]": "1", "price[regular][use_tax]": "1", "price[regular][use_reduction]": "0"}
 # The shop's settings the products need.
-SETTINGS = ("PS_ROOT_CATEGORY", "PS_HOME_CATEGORY", "PS_LANG_DEFAULT", "PS_COUNTRY_DEFAULT")
+SETTINGS = ("PS_ROOT_CATEGORY", "PS_HOME_CATEGORY", "PS_LANG_DEFAULT", "PS_COUNTRY_DEFAULT", "PS_TAX")
 # A specific price for everyone: any cart, customer, group, country and currency, from one piece.
 GENERAL_PRICE = {
     "id_product_attribute": 0, "id_shop": 0, "id_shop_group": 0, "id_cart": 0, "id_currency": 0, "id_country": 0,
@@ -36,6 +36,8 @@ COUNTED_TYPES = {"standard", "virtual"}
 OUT_OF_STOCK_RANGE = "[-999999999,0]"
 # The top menu's items ("CAT3,CAT4,…"); categories inside these come with them.
 MENU_SETTING = "MOD_BLOCKTOPMENU_ITEMS"
+# The tax rules group of products without tax.
+NO_TAX = "0"
 # Products saved in one request.
 BATCH = 100
 
@@ -83,7 +85,41 @@ class PrestaShopProducts:
             description=description,
             formatted_description=formatted,
             images=_images(shop, row),
+            tax=str(int(row.get("id_tax_rules_group") or 0)),
         )
+
+    def read_tax_options(self, shop):
+        api = self.api(shop)
+        settings = _settings(api)
+        if settings.get("PS_TAX") == "0":
+            return TaxOptions()
+        country = int(settings["PS_COUNTRY_DEFAULT"])
+        groups = _rows(api.get("tax_rule_groups", {
+            "filter[active]": "[1]", "filter[deleted]": "[0]", "display": "[id,name]",
+        }), "tax_rule_groups")
+        rules = _rows(api.get("tax_rules", {
+            "filter[id_country]": f"[{country}]", "display": "[id_tax_rules_group,id_tax]",
+        }), "tax_rules")
+        taxes = {
+            int(row["id"]): Decimal(str(row.get("rate") or 0))
+            for row in _rows(api.get("taxes", {"display": "[id,rate]"}), "taxes")
+        }
+        rates = {int(rule["id_tax_rules_group"]): taxes.get(int(rule.get("id_tax") or 0)) for rule in rules}
+        options = [(int(row["id"]), _text(row.get("name")), rates.get(int(row["id"]))) for row in groups]
+        # A rate another group has too gets that group's name, e.g. the one for e-books sold in the EU.
+        options = sorted((option for option in options if option[2] is not None), key=lambda row: (-row[2], row[0]))
+        seen, named = set(), []
+        for id, name, rate in options:
+            label = f"{rate.normalize():f}%"
+            named.append(TaxOption(str(id), f"{label} ({name})" if rate in seen else label))
+            seen.add(rate)
+        named.append(TaxOption(NO_TAX, "Bez VAT"))
+        # As the newest product: whoever pays VAT has set it already.
+        newest = _first(api.get("products", {
+            "display": "[id,id_tax_rules_group]", "sort": "[id_DESC]", "limit": "1",
+        }), "products")
+        last = str(int(newest.get("id_tax_rules_group") or 0))
+        return TaxOptions(tuple(named), last if last in [option.id for option in named] else NO_TAX)
 
     def read_categories(self, shop):
         """The ones below the home category; the root and home ones lead to no top one, so the tree leaves them out."""
@@ -171,6 +207,11 @@ class PrestaShopProducts:
         }), "products")
         if not row:
             raise NotInShop("Nie ma tego produktu w sklepie.")
+        if "tax" in changes:
+            row = {**row, "id_tax_rules_group": changes["tax"]}
+            # The customer pays the same: the price net of the new tax is worked out again.
+            price = product.regular_price if product.regular_price is not None else product.price
+            changes = {"price": price, **changes}
         fields = _fields(changes, settings, rate=self._tax_rate(api, row, settings))
         if changes.get("visible") and row.get("visibility") == "none":
             fields["visibility"] = "both"
@@ -184,11 +225,14 @@ class PrestaShopProducts:
         api = self.api(shop)
         settings = _settings(api)
         language = settings["PS_LANG_DEFAULT"]
+        tax = fields.get("tax") or NO_TAX
         body = {
-            # Without a tax group, so the price entered is what the customer pays.
-            "id_tax_rules_group": 0, "active": 1, "visibility": "both", "state": 1, "product_type": "standard",
+            "id_tax_rules_group": tax, "active": 1, "visibility": "both", "state": 1, "product_type": "standard",
             "link_rewrite": Translated({language: url_slug(fields["name"])[:120] or "produkt"}),
-            **_fields({**fields, "categories": fields.get("categories") or []}, settings, rate=Decimal(0)),
+            **_fields(
+                {**fields, "categories": fields.get("categories") or []}, settings,
+                rate=self._tax_rate(api, {"id_tax_rules_group": tax}, settings),
+            ),
         }
         id = int(api.send_xml("POST", "products", "product", body)["product"]["id"])
         if fields.get("stock") is not None:
@@ -219,7 +263,8 @@ class PrestaShopProducts:
     def _tax_rate(api, row, settings):
         """The product's tax in the shop's country, in percent; 0 without a tax group."""
         group = int(row.get("id_tax_rules_group") or 0)
-        if not group:
+        # With taxes off, the shop adds none, whatever the product has.
+        if not group or settings.get("PS_TAX") == "0":
             return Decimal(0)
         rule = _first(api.get("tax_rules", {
             "filter[id_tax_rules_group]": f"[{group}]", "filter[id_country]": f"[{int(settings['PS_COUNTRY_DEFAULT'])}]",
@@ -325,6 +370,8 @@ def _fields(changes, settings, *, rate):
         fields["name"] = Translated({language: changes["name"]})
     if "price" in changes:
         fields["price"] = f"{changes['price'] / (1 + rate / 100):.6f}"
+    if "tax" in changes:
+        fields["id_tax_rules_group"] = changes["tax"]
     if "sku" in changes:
         fields["reference"] = changes["sku"]
     if "description" in changes:

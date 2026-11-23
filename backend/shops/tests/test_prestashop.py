@@ -249,6 +249,9 @@ def test_read_settings(provisioner, shell, shop):
         "name": "Palarnia", "description": "Kawa", "email": "kontakt@example.com", "enabled": True,
         "wire": True, "wire_owner": "Palarnia sp. z o.o.", "wire_details": "PL61 1090", "wire_address": "Bank",
         "cod": False, "theme": "classic",
+        "company": {"street": "ul. Prosta 20", "postal_code": "00-850", "city": "Warszawa", "phone": None,
+                    "details": "BDO 000123\nNIP: 5260001246"},
+        "logo": "sklepownia-logo-1a2b3c4d.png", "icon": "favicon.ico",
         "online": {
             "przelewy24": {"active": True, "sandbox": True, "merchant_id": "123456", "keys": True},
             "payu": {"active": False, "sandbox": False, "pos_id": "", "client_id": "", "keys": False},
@@ -259,6 +262,8 @@ def test_read_settings(provisioner, shell, shop):
 
     assert values == {
         "general": {"name": "Palarnia", "description": "Kawa", "contact_email": "kontakt@example.com"},
+        "company": {"street": "ul. Prosta 20", "postal_code": "00-850", "city": "Warszawa", "phone": "",
+                    "tax_id": "5260001246"},
         "availability": {"is_open": True},
         "payments": {
             "bank_transfer_enabled": True, "bank_account_name": "Palarnia sp. z o.o.",
@@ -269,6 +274,8 @@ def test_read_settings(provisioner, shell, shop):
             "payu_keys_saved": False,
         },
         "appearance": {"theme": "classic"},
+        # PrestaShop's own icon doesn't count.
+        "branding": {"logo_url": f"{shop.url}/img/sklepownia-logo-1a2b3c4d.png", "icon_url": ""},
     }
 
 
@@ -295,7 +302,9 @@ def test_new_theme_is_enabled(provisioner, shell, shop):
     provisioner.apply_settings(shop, {"appearance": {"theme": "classic"}}, {})
 
     [(_, data)] = shell.php("ThemeManagerBuilder")
-    assert data == {"theme": "classic"}
+    assert data["theme"] == "classic"
+    # The theme turns these on again, with their demo content.
+    assert "ps_imageslider" in data["demo_modules"]
 
 
 def test_reset_admin_password_stores_the_new_one(provisioner, shell, shop):

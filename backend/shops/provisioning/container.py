@@ -23,6 +23,8 @@ from .base import (
 )
 
 FILES_PATH = "/var/www/html"
+# www-data in every shop image.
+WWW_DATA = 33
 
 # Mount points in the backup container (infra/shops/backup).
 BACKUP_REPOSITORY = "/repository"
@@ -513,16 +515,31 @@ class ContainerProvisioner(BaseProvisioner):
             environment={"FILE": path, "CONTENT": content},
         )
 
-    def _upload(self, shop, path, data):
-        """Put `data` (bytes) at `path` in the shop's container."""
+    def _upload(self, shop, path, data, owner=0):
+        """Put `data` (bytes) at `path` in the shop's container, in a folder that is there."""
         buffer = io.BytesIO()
         with tarfile.open(fileobj=buffer, mode="w") as archive:
             info = tarfile.TarInfo(posixpath.basename(path))
             info.size, info.mode, info.mtime = len(data), 0o644, int(time.time())
+            info.uid = info.gid = owner
             archive.addfile(info, io.BytesIO(data))
         container = self.client.containers.get(container_name(shop))
         if not container.put_archive(posixpath.dirname(path), buffer.getvalue()):
             raise CommandError(f"uploading {path} failed")
+
+    def _put_public_file(self, shop, folder, filename, data):
+        """A file of the web server's, e.g. a picture; the folder is made when missing."""
+        self._exec(container_name(shop), ["mkdir", "-p", folder], user="www-data")
+        self._upload(shop, f"{folder}/{filename}", data, owner=WWW_DATA)
+
+    def _drop_public_files(self, shop, folder, prefix, keep=""):
+        """Removes our earlier files, once the shop uses the new one (`keep`: how the names of those to keep begin)."""
+        self._exec(
+            container_name(shop),
+            ["sh", "-c",
+             'find "$FOLDER" -maxdepth 1 -type f -name "$PREFIX*" ! -name "$KEEP*" -delete 2>/dev/null || true'],
+            environment={"FOLDER": folder, "PREFIX": prefix, "KEEP": keep or "-"},
+        )
 
     def _exec(self, container_name, command, user="", environment=None):
         container = self.client.containers.get(container_name)

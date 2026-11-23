@@ -117,10 +117,13 @@ test('help walks through the panel of the first shop’s system, and the others 
   });
   await renderScreen(<HelpScreen />);
 
-  expect(await screen.findByText('Sklepy → Konfiguracja → Ogólne → Informacje o sklepie')).toBeTruthy();
+  expect(await screen.findByText('W aplikacji: Ustawienia sklepu → Dane firmy')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Sprzedaż' }));
+  expect(await screen.findByText('Zawartość → Wygląd → Konfiguracja')).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: 'PrestaShop' }));
 
-  expect(screen.getByText('Preferencje → Kontakt → Sklepy')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Porada 6: Ustaw wysyłkę' }));
+  expect(await screen.findByText('Wysyłka → Przewoźnicy')).toBeTruthy();
   // Without a shop there is no panel to open.
   expect(screen.queryByRole('button', { name: /otwórz w panelu sklepu/ })).toBeNull();
 });

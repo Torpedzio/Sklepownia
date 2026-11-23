@@ -323,18 +323,20 @@ def start_restore(shop, user, backup):
     return start_operation(shop, user, ShopOperation.Kind.RESTORE_BACKUP, backup=backup)
 
 
-def start_operation(shop, user, kind, changes=None, secrets=None, backup=None):
+def start_operation(shop, user, kind, changes=None, secrets=None, backup=None, picture=None):
     with transaction.atomic():
         shop = Shop.objects.select_for_update().get(pk=shop.pk)
         if shop.status != Shop.Status.ACTIVE:
             raise ShopNotActive()
         if current_operation(shop) is not None:
             raise OperationInProgress()
-        # Drop keys left by operations that never finished (the worker died).
-        shop.operations.filter(created_at__lt=timezone.now() - OPERATION_TIMEOUT).exclude(secrets="").update(secrets="")
+        # Drop keys and pictures left by operations that never finished (the worker died).
+        left = shop.operations.filter(created_at__lt=timezone.now() - OPERATION_TIMEOUT)
+        left.exclude(secrets="").update(secrets="")
+        left.exclude(picture=None).update(picture=None)
         operation = ShopOperation.objects.create(
             shop=shop, kind=kind, changes=changes or {}, secrets=json.dumps(secrets) if secrets else "",
-            backup=backup, requested_by=user,
+            backup=backup, picture=picture, requested_by=user,
         )
         history.record_operation(operation)
         transaction.on_commit(lambda: run_shop_operation.delay(operation.pk))

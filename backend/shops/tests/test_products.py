@@ -8,7 +8,7 @@ from shops.models import Shop, ShopConfig, ShopEvent, ShopMember, ShopTemplate
 from shops.platforms.magento import MagentoProvisioner
 from shops.platforms.prestashop import PrestaShopProvisioner
 from shops.platforms.woocommerce import WooCommerceProvisioner
-from shops.products import Category, Filter, description_markup, description_text
+from shops.products import Category, Filter, TaxOption, TaxOptions, description_markup, description_text
 from shops.remote import NotInShop, ShopUnavailable
 from shops.remote.fake import FakeApi
 from shops.tests.test_orders import Api
@@ -265,6 +265,48 @@ def test_a_new_product_needs_a_name_and_a_price(auth_client, shop):
 
     assert response.status_code == 400
     assert set(response.data) == {"name", "price"}
+
+
+def as_prestashop(shop):
+    Shop.objects.filter(pk=shop.pk).update(platform="prestashop")
+
+
+def test_the_staff_chooses_the_tax_rate_where_the_shop_has_them(auth_client, shop):
+    assert auth_client.get(products_path(shop, "taxes/")).data == {"options": [], "default": None}
+    assert auth_client.get(products_path(shop, "12/")).data["tax"] is None
+    as_prestashop(shop)
+    staff = staff_client_for(shop)
+
+    taxes = staff.get(products_path(shop, "taxes/")).data
+    assert taxes["options"][1] == {"id": "2", "label": "8%"}
+    assert taxes["default"] == "1"
+
+    changed = staff.patch(products_path(shop, "12/"), {"tax": "2"}, format="json")
+    assert (changed.status_code, changed.data["tax"]) == (200, "2")
+    assert shop.events.get(kind=ShopEvent.Kind.PRODUCT_UPDATED).data["fields"] == ["Stawka VAT"]
+
+    added = staff.post(products_path(shop), {"name": "Kubek", "price": "10", "tax": "0"}, format="json")
+    assert (added.status_code, added.data["tax"]) == (201, "0")
+
+
+def test_an_unknown_tax_rate_is_refused_and_one_rate_platforms_ignore_it(auth_client, shop):
+    ignored = auth_client.patch(products_path(shop, "12/"), {"tax": "2"}, format="json")
+    assert ignored.status_code == 200
+    assert not shop.events.filter(kind=ShopEvent.Kind.PRODUCT_UPDATED).exists()
+    as_prestashop(shop)
+
+    gone = auth_client.patch(products_path(shop, "12/"), {"tax": "77"}, format="json")
+    assert (gone.status_code, gone.data) == (400, {"tax": ["Sklep nie ma już tej stawki VAT. Wybierz inną."]})
+    odd = auth_client.post(products_path(shop), {"name": "Kubek", "price": "10", "tax": "x"}, format="json")
+    assert odd.data == {"tax": ["Nieznana stawka VAT."]}
+
+
+def test_variants_keep_their_tax_rate(auth_client, shop):
+    as_prestashop(shop)
+
+    response = auth_client.patch(products_path(shop, "14/"), {"tax": "2"}, format="json")
+
+    assert response.status_code == 409
 
 
 def test_only_the_owner_deletes_a_product(auth_client, shop):
@@ -613,12 +655,75 @@ def test_prestashop_a_new_product_without_tax_with_stock_and_a_sale(platform_sho
     product, stock, *sale = api.writes
     assert created == "9"
     assert product == ("POST", "products", {"product": {
-        "id_tax_rules_group": 0, "active": 1, "visibility": "both", "state": 1, "product_type": "standard",
+        "id_tax_rules_group": "0", "active": 1, "visibility": "both", "state": 1, "product_type": "standard",
         "link_rewrite": {"1": "lyzka-drewniana"}, "name": {"1": "Łyżka drewniana"}, "price": "20.000000",
         "id_category_default": "2", "associations": {"categories": [("category", {"id": "2"})]},
     }})
     assert stock[:2] == ("PUT", "stock_availables/9")
     assert sale[-1][2]["specific_price"]["reduction"] == "5.00"
+
+
+PRESTA_TAX_BODIES = {
+    **PRESTA_WRITE_BODIES,
+    "tax_rule_groups": {"tax_rule_groups": [
+        {"id": 1, "name": "PL Standard Rate (23%)"}, {"id": 2, "name": "PL Reduced Rate (8%)"},
+        {"id": 3, "name": "EU VAT For Virtual Products"}, {"id": 4, "name": "Zwolnione"},
+    ]},
+    # Group 4 has no rule for Poland, so it isn't a choice.
+    "tax_rules": {"tax_rules": [
+        {"id_tax_rules_group": 1, "id_tax": 11}, {"id_tax_rules_group": 2, "id_tax": 12},
+        {"id_tax_rules_group": 3, "id_tax": 13},
+    ]},
+    "taxes": {"taxes": [
+        {"id": 11, "rate": "23.000"}, {"id": 12, "rate": "8.000"}, {"id": 13, "rate": "23.000"},
+    ]},
+}
+
+
+def test_prestashop_tax_rates_are_named_by_the_rate_and_start_from_the_newest_product(platform_shop):
+    provisioner, api = with_api(PrestaShopProvisioner, PRESTA_TAX_BODIES)
+
+    options = provisioner.read_tax_options(platform_shop)
+
+    assert options == TaxOptions((
+        TaxOption("1", "23%"), TaxOption("3", "23% (EU VAT For Virtual Products)"), TaxOption("2", "8%"),
+        TaxOption("0", "Bez VAT"),
+    ), "1")
+    asked = dict(api.calls)
+    assert asked["tax_rules"]["filter[id_country]"] == "[14]"
+    assert asked["tax_rule_groups"]["filter[deleted]"] == "[0]"
+
+
+def test_prestashop_without_products_or_with_taxes_off(platform_shop):
+    provisioner, _ = with_api(PrestaShopProvisioner, {**PRESTA_TAX_BODIES, "products": []})
+    assert provisioner.read_tax_options(platform_shop).default == "0"
+
+    off = {"configurations": [*PRESTA_BODIES["configurations"]["configurations"], {"name": "PS_TAX", "value": "0"}]}
+    provisioner, _ = with_api(PrestaShopProvisioner, {**PRESTA_TAX_BODIES, "configurations": off})
+    assert provisioner.read_tax_options(platform_shop) == TaxOptions()
+
+
+def test_prestashop_another_tax_keeps_what_the_customer_pays(platform_shop):
+    provisioner, api = with_api(PrestaShopProvisioner, PRESTA_WRITE_BODIES)
+    product = provisioner.read_product(platform_shop, "4")
+    assert product.tax == "1"
+
+    provisioner.update_product(platform_shop, product, {"tax": "2"})
+
+    # 42.00 gross before the sale, at the 23% the stand-in answers for every group.
+    assert api.writes == [
+        ("PATCH", "products/4", {"product": {"id": 4, "price": "34.146341", "id_tax_rules_group": "2"}}),
+    ]
+
+
+def test_prestashop_a_new_product_with_tax(platform_shop):
+    provisioner, api = with_api(PrestaShopProvisioner, PRESTA_WRITE_BODIES)
+    api.answers["products"] = {"product": {"id": "9"}}
+
+    provisioner.create_product(platform_shop, {"name": "Kubek", "price": Decimal("12.30"), "tax": "1"})
+
+    product = api.writes[0][2]["product"]
+    assert (product["id_tax_rules_group"], product["price"]) == ("1", "10.000000")
 
 
 def test_prestashop_delete(platform_shop):

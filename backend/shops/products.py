@@ -65,6 +65,22 @@ class Image:
 
 
 @dataclass(frozen=True)
+class TaxOption:
+    id: str
+    # E.g. "23%".
+    label: str
+
+
+@dataclass(frozen=True)
+class TaxOptions:
+    """Tax choices of a product; none where the shop has one rate for everything, set in the app's settings."""
+
+    options: tuple[TaxOption, ...] = ()
+    # For a new product.
+    default: str | None = None
+
+
+@dataclass(frozen=True)
 class ProductDetail(Product):
     categories: tuple[Category, ...]
     # The product's page in the shop, or "" when it has none yet (e.g. hidden).
@@ -75,6 +91,8 @@ class ProductDetail(Product):
     formatted_description: bool = False
     # The main one first, then in the shop's order.
     images: tuple[Image, ...] = ()
+    # The id of one of the shop's TaxOptions; None where the app doesn't set it.
+    tax: str | None = None
 
 
 @dataclass(frozen=True)
@@ -89,6 +107,10 @@ class StockNotEditable(Exception):
 
 class PriceOfVariants(Exception):
     """Variants have their own prices."""
+
+
+class UnknownTax(Exception):
+    """Not one of the shop's TaxOptions."""
 
 
 class SaleNotBelowPrice(Exception):
@@ -108,12 +130,14 @@ FIELDS = {
     "name": "Nazwa",
     "price": "Cena",
     "sale_price": "Cena promocyjna",
+    "tax": "Stawka VAT",
     "sku": "SKU",
     "description": "Opis",
     "categories": "Kategorie",
     "visible": "Widoczność",
 }
-PRICE_FIELDS = ("price", "sale_price")
+# Gross prices stay when the tax changes, so it changes the variants' net ones.
+PRICE_FIELDS = ("price", "sale_price", "tax")
 
 
 def unexpected():
@@ -147,6 +171,17 @@ def read(shop, external_id):
     return _call("a product", shop, get_provisioner(shop.platform).read_product, shop, external_id)
 
 
+def tax_options(shop):
+    from .provisioning import get_provisioner
+
+    return _call("the tax rates", shop, get_provisioner(shop.platform).read_tax_options, shop)
+
+
+def _check_tax(shop, tax):
+    if tax not in [option.id for option in tax_options(shop).options]:
+        raise UnknownTax()
+
+
 def set_stock(shop, external_id, quantity, actor):
     """Sets the pieces in stock (and so whether it sells) and returns the product read again."""
     from .provisioning import get_provisioner
@@ -176,10 +211,15 @@ def update(shop, external_id, changes, actor):
 
     product = read(shop, external_id)
     changes = {name: value for name, value in changes.items() if value != _current(product, name)}
+    if product.tax is None:
+        # The platform has no choice here.
+        changes.pop("tax", None)
     if not changes:
         return product
     if product.has_variants and any(name in changes for name in PRICE_FIELDS):
         raise PriceOfVariants()
+    if "tax" in changes:
+        _check_tax(shop, changes["tax"])
     price = changes.get("price", _current(product, "price"))
     sale = changes.get("sale_price", _current(product, "sale_price"))
     if sale is not None and (price is None or sale >= price):
@@ -210,6 +250,8 @@ def create(shop, fields, actor):
 
     if fields.get("sale_price") is not None and fields["sale_price"] >= fields["price"]:
         raise SaleNotBelowPrice()
+    if fields.get("tax") is not None:
+        _check_tax(shop, fields["tax"])
     external_id = _call("a new product", shop, get_provisioner(shop.platform).create_product, shop, fields)
     history.record(shop, ShopEvent.Kind.PRODUCT_CREATED, actor, name=fields["name"])
     return read(shop, external_id)

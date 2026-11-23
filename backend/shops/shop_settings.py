@@ -49,6 +49,33 @@ class GeneralSection(serializers.Serializer):
     contact_email = serializers.EmailField(label="E-mail kontaktowy")
 
 
+class CompanySection(serializers.Serializer):
+    """Shown to customers in the shop. The codes' formats depend on the country: see _company_errors."""
+
+    street = serializers.CharField(label="Ulica firmy", max_length=100, allow_blank=True)
+    postal_code = serializers.CharField(label="Kod pocztowy firmy", max_length=12, allow_blank=True)
+    city = serializers.CharField(label="Miejscowość firmy", max_length=100, allow_blank=True)
+    phone = serializers.CharField(label="Telefon firmy", max_length=30, allow_blank=True)
+    tax_id = serializers.CharField(label="NIP firmy", max_length=20, allow_blank=True)
+
+    def validate_street(self, value):
+        return _one_line(value)
+
+    def validate_city(self, value):
+        return _one_line(value)
+
+    def validate_phone(self, value):
+        return _phone(value)
+
+    def validate_tax_id(self, value):
+        value = re.sub(r"\s", "", value).upper()
+        if value and not re.fullmatch(r"[A-Z0-9-]+", value):
+            raise serializers.ValidationError("Numer może mieć tylko cyfry, litery i kreski.")
+        # As typed in Poland, with or without dashes.
+        digits = value.replace("-", "").removeprefix("PL")
+        return digits if re.fullmatch(r"\d{10}", digits) else value
+
+
 class AvailabilitySection(serializers.Serializer):
     is_open = serializers.BooleanField(label="Sklep otwarty")
 
@@ -151,6 +178,13 @@ class AppearanceSection(serializers.Serializer):
     )
 
 
+class BrandingSection(serializers.Serializer):
+    """Pictures, changed by operations of their own (POST /shops/{id}/logo/); "" when the shop has only its theme's."""
+
+    logo_url = serializers.CharField(read_only=True)
+    icon_url = serializers.CharField(read_only=True)
+
+
 class SellerRegister(serializers.ChoiceField):
     CHOICES = (
         ("ceidg", "Działalność gospodarcza (CEIDG)"),
@@ -211,10 +245,21 @@ class DocumentsSection(serializers.Serializer):
         return value
 
     def validate_phone(self, value):
-        value = " ".join(value.split())
-        if value and not re.fullmatch(r"\+?[\d ()-]{7,}", value):
-            raise serializers.ValidationError("Wpisz numer telefonu, np. 600 100 200.")
-        return value
+        return _phone(value)
+
+
+def _one_line(value):
+    # These go into the shop's pages and e-mails as they are.
+    if re.search(r"[<>{}]", value):
+        raise serializers.ValidationError("Usuń znaki < > { }.")
+    return " ".join(value.split())
+
+
+def _phone(value):
+    value = _one_line(value)
+    if value and not re.fullmatch(r"\+?[\d ()-]{7,}", value):
+        raise serializers.ValidationError("Wpisz numer telefonu, np. 600 100 200.")
+    return value
 
 
 def _django_check(validator, value):
@@ -227,6 +272,7 @@ def _django_check(validator, value):
 # Order matters: the app shows and applies the sections in this order.
 SECTIONS = {
     "general": GeneralSection,
+    "company": CompanySection,
     "availability": AvailabilitySection,
     "shopping": ShoppingSection,
     "payments": PaymentsSection,
@@ -234,6 +280,7 @@ SECTIONS = {
     "taxes": TaxesSection,
     "region": RegionSection,
     "appearance": AppearanceSection,
+    "branding": BrandingSection,
     "documents": DocumentsSection,
 }
 
@@ -276,6 +323,7 @@ def default_settings(shop):
     config = shop.config
     return {
         "general": {"name": shop.name, "description": config.description, "contact_email": config.contact_email},
+        "company": {"street": "", "postal_code": "", "city": "", "phone": "", "tax_id": ""},
         "availability": {"is_open": True},
         "shopping": {
             "guest_checkout": True,
@@ -311,6 +359,7 @@ def default_settings(shop):
             "timezone": COUNTRY_TIMEZONES.get(config.country, Timezone.UTC.value),
         },
         "appearance": {"theme": config.template.slug},
+        "branding": {"logo_url": "", "icon_url": ""},
         "documents": {
             "managed": False,
             "register": "ceidg",
@@ -397,6 +446,9 @@ class SettingsUpdateSerializer(serializers.Serializer):
         missing = _operator_errors(self.context["current"]["payments"], payments, attrs.get("payments", {}))
         if missing:
             errors["payments"] = {**errors.get("payments", {}), **missing}
+        company = _company_errors(merged, attrs.get("company", {}))
+        if company:
+            errors["company"] = company
         for section, fields in _documents_errors(merged, attrs).items():
             errors[section] = {**errors.get(section, {}), **fields}
         shopping = merged["shopping"]
@@ -407,6 +459,19 @@ class SettingsUpdateSerializer(serializers.Serializer):
         if errors:
             raise serializers.ValidationError(errors)
         return attrs
+
+
+def _company_errors(values, given):
+    if values["region"]["country"] != Country.PL:
+        return {}
+    errors = {}
+    for field, validator in (("postal_code", validate_polish_postal_code), ("tax_id", validate_nip)):
+        if given.get(field):
+            try:
+                validator(given[field])
+            except DjangoValidationError as exc:
+                errors[field] = exc.messages
+    return errors
 
 
 def _documents_errors(values, given):

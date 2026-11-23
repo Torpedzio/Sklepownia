@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { backArrowOptions } from '@/components/back-link';
 import { backupName, BackupsSettings, backupsDescription } from '@/components/backups-settings';
+import { CompanySettings } from '@/components/company-settings';
 import { DocumentsSettings } from '@/components/documents-settings';
 import { Icon } from '@/components/icon';
 import { OnlinePayment } from '@/components/online-payment';
@@ -13,6 +14,7 @@ import { SettingsMenu, SettingsPane, type SettingsMenuItem } from '@/components/
 import { SettingsSection } from '@/components/settings-section';
 import { supports } from '@/components/shop-overview';
 import { ShopLoginSteps } from '@/components/shop-login-guide';
+import { ShopPictures } from '@/components/shop-pictures';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { ChipSelect } from '@/components/ui/chip-select';
@@ -27,6 +29,7 @@ import { useWindowDimensions } from '@/hooks/use-window-dimensions';
 import { api, ApiError } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { panelLocative } from '@/lib/format';
+import { photoForm, pickPhotos } from '@/lib/photos';
 import {
   changedFields,
   type Drafts,
@@ -42,6 +45,7 @@ import type {
   ShopBackups,
   ShopDocument,
   ShopOperation,
+  ShopPicture,
   ShopSettings,
   ShopSettingsValues,
 } from '@/lib/types';
@@ -55,11 +59,19 @@ const SLOW_SECTIONS: Partial<Record<Section, string>> = {
   appearance: 'Zmiana motywu potrwa do minuty i zmieni układ stron sklepu.',
 };
 
+const PICTURE_DONE = {
+  set_logo: 'Nowe logo jest już w sklepie.',
+  remove_logo: 'Logo usunięte ze sklepu.',
+  set_icon: 'Nowa ikona jest już w sklepie.',
+  remove_icon: 'Ikona usunięta ze sklepu.',
+};
+
 type MenuKey = Section | 'security' | 'backups' | 'manual' | 'history';
 
 // Menu order; `slug` goes in the address (?section=platnosci).
 const MENU: (SettingsMenuItem<MenuKey> & { slug: string })[] = [
   { key: 'general', slug: 'podstawowe', title: 'Podstawowe', icon: 'store' },
+  { key: 'company', slug: 'dane-firmy', title: 'Dane firmy', icon: 'pin' },
   { key: 'availability', slug: 'dostepnosc', title: 'Sklep otwarty', icon: 'power' },
   { key: 'shopping', slug: 'zakupy', title: 'Zakupy', icon: 'cart' },
   { key: 'payments', slug: 'platnosci', title: 'Płatności', icon: 'card' },
@@ -76,6 +88,7 @@ const MENU: (SettingsMenuItem<MenuKey> & { slug: string })[] = [
 
 const SECTION_KEYS: MenuKey[] = [
   'general',
+  'company',
   'availability',
   'shopping',
   'payments',
@@ -88,7 +101,13 @@ const SECTION_KEYS: MenuKey[] = [
 
 function menuFor(settings: ShopSettings | undefined) {
   if (!settings) return MENU;
-  return MENU.filter((item) => !SECTION_KEYS.includes(item.key) || supports(settings, item.key as Section));
+  return MENU.filter(
+    (item) =>
+      !SECTION_KEYS.includes(item.key) ||
+      supports(settings, item.key as Section) ||
+      // The logo is there too, also where the theme is chosen in the panel.
+      (item.key === 'appearance' && supports(settings, 'branding')),
+  );
 }
 
 export default function ShopSettingsScreen() {
@@ -176,6 +195,8 @@ export default function ShopSettingsScreen() {
       notify.success(`Przywróciliśmy ${restored}. Stan sprzed przywrócenia jest na liście kopii.`);
     } else if (operation.kind === 'reconnect') {
       notify.success('Sklep jest połączony z aplikacją.');
+    } else if (operation.kind in PICTURE_DONE) {
+      notify.success(PICTURE_DONE[operation.kind as keyof typeof PICTURE_DONE]);
     } else if (operation.kind === 'remove_sample_products') {
       const removed = operation.result.removed ?? 0;
       notify.success(
@@ -271,6 +292,40 @@ export default function ShopSettingsScreen() {
         notify.error((e as Error).message);
       }
       return null;
+    }
+  }
+
+  async function changePicture(picture: ShopPicture) {
+    try {
+      // Unchanged by the picker: compressing it would blur a logo's edges.
+      const [file] = await pickPhotos(1, { quality: 1 });
+      if (!file) return;
+      const started = await api<ShopOperation>(`/shops/${id}/${picture}/`, {
+        method: 'POST',
+        body: photoForm('image', file),
+      });
+      setWatched(started.id);
+      await refresh();
+    } catch (e) {
+      notify.error((e instanceof ApiError && e.fieldErrors.image) || (e as Error).message);
+    }
+  }
+
+  async function removePicture(picture: ShopPicture) {
+    const confirmed = await confirm(
+      picture === 'logo' ? 'Usunąć logo?' : 'Usunąć ikonę?',
+      picture === 'logo'
+        ? 'Klienci zobaczą nazwę sklepu albo logo platformy, zależnie od sklepu i motywu.'
+        : 'Na karcie przeglądarki wróci ikona domyślna.',
+      'Usuń',
+    );
+    if (!confirmed) return;
+    try {
+      const started = await api<ShopOperation>(`/shops/${id}/${picture}/`, { method: 'DELETE' });
+      setWatched(started.id);
+      await refresh();
+    } catch (e) {
+      notify.error((e as Error).message);
     }
   }
 
@@ -382,6 +437,25 @@ export default function ShopSettingsScreen() {
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoComplete="email"
+                />
+              </SettingsSection>
+            ) : null}
+            {active === 'company' ? (
+              <SettingsSection
+                title="Dane firmy"
+                description="Klienci zobaczą je w stopce sklepu i w wiadomościach e-mail."
+                {...section('company')}>
+                <CompanySettings
+                  value={(field) => get('company', field)}
+                  onChange={(field, value) => set('company', field, value)}
+                  error={(field) => fieldError('company', field)}
+                  documents={values.documents}
+                  country={country}
+                  taxIdHint={
+                    settings.panel_name === 'panel PrestaShop'
+                      ? 'PrestaShop pokazuje go na swoich fakturach, a nie w stopce.'
+                      : undefined
+                  }
                 />
               </SettingsSection>
             ) : null}
@@ -655,10 +729,20 @@ export default function ShopSettingsScreen() {
                 />
               </SettingsSection>
             ) : null}
-            {active === 'appearance' ? (
+            {active === 'appearance' && supports(settings, 'branding') ? (
+              <SettingsSection title="Logo i ikona" description="Po nich klienci poznają Twój sklep.">
+                <ShopPictures
+                  branding={values.branding}
+                  busy={busy}
+                  onChange={changePicture}
+                  onRemove={removePicture}
+                />
+              </SettingsSection>
+            ) : null}
+            {active === 'appearance' && supports(settings, 'appearance') ? (
               <SettingsSection
-                title="Wygląd"
-                description="Motyw decyduje o układzie i kolorach sklepu. Produkty i zamówienia zostają bez zmian."
+                title="Motyw"
+                description="Decyduje o układzie i kolorach sklepu. Produkty i zamówienia zostają bez zmian."
                 {...section('appearance')}>
                 <ChipSelect
                   label="Motyw"
@@ -667,8 +751,10 @@ export default function ShopSettingsScreen() {
                   onChange={(value) => set('appearance', 'theme', value)}
                   error={fieldError('appearance', 'theme')}
                 />
-                <PanelLink shopId={id} group="look" title="Logo i reszta wyglądu w panelu" />
               </SettingsSection>
+            ) : null}
+            {active === 'appearance' ? (
+              <PanelLink shopId={id} group="look" title="Reszta wyglądu w panelu" />
             ) : null}
             {active === 'manual' ? (
               <SettingsSection

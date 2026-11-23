@@ -14,9 +14,10 @@ const OPTIONS: ImagePicker.ImagePickerOptions = {
 };
 
 /** Photos from the gallery in the order chosen; none when the person backed out. Throws a message to show. */
-export async function pickPhotos(limit: number): Promise<PhotoFile[]> {
+export async function pickPhotos(limit: number, options?: { quality: number }): Promise<PhotoFile[]> {
   const result = await ImagePicker.launchImageLibraryAsync({
     ...OPTIONS,
+    ...options,
     allowsMultipleSelection: limit > 1,
     orderedSelection: true,
     selectionLimit: limit,

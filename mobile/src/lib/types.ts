@@ -127,6 +127,8 @@ export type NewShop = {
 
 export type ShopSettingsValues = {
   general: { name: string; description: string; contact_email: string };
+  /** Shown to customers in the shop. */
+  company: { street: string; postal_code: string; city: string; phone: string; tax_id: string };
   availability: { is_open: boolean };
   shopping: {
     guest_checkout: boolean;
@@ -164,6 +166,8 @@ export type ShopSettingsValues = {
   taxes: { enabled: boolean; prices_include_tax: boolean; standard_rate: string };
   region: { language: string; currency: string; country: string; timezone: string };
   appearance: { theme: string };
+  /** Read only: pictures are changed on their own (see `ShopPicture`). Empty when the shop has just its theme's. */
+  branding: { logo_url: string; icon_url: string };
   documents: {
     /** The app republishes the documents after every change they describe. */
     managed: boolean;
@@ -200,7 +204,14 @@ export type ShopOperationKind =
   | 'publish_documents'
   | 'create_backup'
   | 'restore_backup'
-  | 'reconnect';
+  | 'reconnect'
+  | 'set_logo'
+  | 'remove_logo'
+  | 'set_icon'
+  | 'remove_icon';
+
+/** As in the address: POST and DELETE /shops/{id}/logo/. */
+export type ShopPicture = 'logo' | 'icon';
 
 /** One level of items can sit inside. */
 export type DocumentListItem = { text: string; items?: DocumentListItem[] };
@@ -520,7 +531,9 @@ export type ShopSales = {
 export type ChecklistStepKey =
   | 'payments'
   | 'shipping'
+  | 'company'
   | 'documents'
+  | 'logo'
   | 'products'
   | 'sample_products'
   | 'notifications'
@@ -650,6 +663,15 @@ export type ProductDetail = Product & {
   formatted_description: boolean;
   /** The main one first. */
   images: ProductPhoto[];
+  /** One of the shop's tax rates; null on platforms with one rate for everything, set in the settings. */
+  tax: string | null;
+};
+
+export type ProductTaxes = {
+  /** Empty where the shop has one rate for everything. */
+  options: { id: string; label: string }[];
+  /** For a new product. */
+  default: string | null;
 };
 
 /** What the app saves in a product; a change sends only some. Prices gross, with a dot. */
@@ -662,6 +684,8 @@ export type ProductFields = {
   description: string;
   categories: string[];
   visible: boolean;
+  /** Only where the shop has tax rates to choose from. The gross price stays. */
+  tax?: string;
   /** Only when adding one; null leaves the stock uncounted. */
   stock?: number | null;
 };

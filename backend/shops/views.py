@@ -15,7 +15,7 @@ from billing.models import Plan
 from config.pictures import InvalidPicture
 
 from . import (
-    backups, checklist, connection, customer_export, customers, discounts, documents, history, orders,
+    backups, checklist, connection, customer_export, customers, discounts, documents, history, orders, pictures,
     product_categories, products, sales, services, shop_settings, team,
 )
 from .choices import MAX_CATEGORY_COUNT, MIN_CATEGORY_COUNT, VAT_RATES, Country, Currency, Industry, Language, Timezone
@@ -61,8 +61,10 @@ from .serializers import (
     ShopDiscountsSerializer,
     ShopProductDetailSerializer,
     ShopProductsSerializer,
+    ShopTaxOptionsSerializer,
     ShopOrderDetailSerializer,
     ShopOrdersSerializer,
+    ShopPictureUploadSerializer,
     ShopSalesSerializer,
     ShopSettingsSerializer,
     ShopSerializer,
@@ -78,9 +80,11 @@ from .slugs import normalize_slug, slug_error
 VERIFIED_ACTIONS = (
     "create", "retry", "resume", "admin_access", "send_admin_access", "shop_settings", "refresh_settings", "reset_admin_password",
     "remove_sample_products", "operations", "operation", "shop_sales", "refresh_sales", "shop_backups",
-    "restore_backup", "team", "invite", "revoke_invitation", "remove_member", "shop_history", "shop_orders",
+    "restore_backup", "shop_logo", "shop_logo_remove", "shop_icon", "shop_icon_remove", "team", "invite",
+    "revoke_invitation", "remove_member", "shop_history", "shop_orders",
     "shop_order", "shop_order_action", "shop_order_notes", "shop_order_note", "shop_products", "shop_product",
-    "shop_product_stock", "shop_product_categories", "shop_product_create", "shop_product_update",
+    "shop_product_stock", "shop_product_categories", "shop_product_taxes", "shop_product_create",
+    "shop_product_update",
     "shop_product_delete", "shop_product_image_add", "shop_product_image_main", "shop_product_image",
     "shop_category_create", "shop_category", "shop_category_delete", "shop_customers", "shop_customer",
     "shop_customer_update", "shop_customer_delete", "shop_customer_export", "shop_discounts", "shop_discount_create",
@@ -90,7 +94,7 @@ VERIFIED_ACTIONS = (
 STAFF_ACTIONS = (
     "list", "retrieve", "shop_sales", "refresh_sales", "shop_orders", "shop_order", "shop_order_action",
     "shop_order_notes", "shop_order_note", "shop_products", "shop_product", "shop_product_stock",
-    "shop_product_categories", "shop_product_create", "shop_product_update", "shop_product_image_add",
+    "shop_product_categories", "shop_product_taxes", "shop_product_create", "shop_product_update", "shop_product_image_add",
     "shop_product_image_main", "shop_product_image", "shop_category_create", "shop_category", "shop_customers",
     "shop_customer", "shop_customer_update", "shop_discounts", "shop_discount_create", "shop_discount",
     "shop_discount_update", "leave",
@@ -100,6 +104,7 @@ HISTORY_PAGE = 30
 BACKUPS_DISABLED = "Kopie zapasowe są chwilowo wyłączone."
 BACKUP_LIMIT = "Na dziś to już wszystkie kopie, które możesz zrobić sam. Kolejną zrobisz jutro, a w nocy powstanie kopia nocna."
 
+UNKNOWN_TAX = "Sklep nie ma już tej stawki VAT. Wybierz inną."
 NOT_ACTIVE = "Ustawienia można zmieniać, gdy sklep działa."
 ORDER_NOT_ACTIVE = "Szczegóły zamówienia zobaczysz, gdy sklep działa."
 ORDER_CHANGE_NOT_ACTIVE = "Zamówienie zmienisz, gdy sklep działa."
@@ -557,6 +562,46 @@ class ShopViewSet(
         """The operation result says how many were removed."""
         return self._start(ShopOperation.Kind.REMOVE_SAMPLE_PRODUCTS)
 
+    PICTURE_RESPONSES = {
+        202: ShopOperationSerializer,
+        400: OpenApiResponse(description="{image: [komunikat]}"),
+        409: OpenApiResponse(description="Sklep nie działa albo jest zajęty."),
+    }
+
+    @extend_schema(
+        request={"multipart/form-data": ShopPictureUploadSerializer}, responses=PICTURE_RESPONSES,
+        operation_id="shops_logo_create",
+    )
+    @action(
+        detail=True, methods=["post"], url_path="logo", parser_classes=[MultiPartParser],
+        throttle_classes=[ScopedRateThrottle], throttle_scope="product_images",
+    )
+    def shop_logo(self, request, pk=None):
+        """Put in the shop by the worker; `branding.logo_url` of the settings has its address afterwards."""
+        return self._set_picture(ShopOperation.Kind.SET_LOGO, pictures.logo)
+
+    @extend_schema(request=None, responses=PICTURE_RESPONSES, operation_id="shops_logo_destroy")
+    @shop_logo.mapping.delete
+    def shop_logo_remove(self, request, pk=None):
+        return self._start(ShopOperation.Kind.REMOVE_LOGO)
+
+    @extend_schema(
+        request={"multipart/form-data": ShopPictureUploadSerializer}, responses=PICTURE_RESPONSES,
+        operation_id="shops_icon_create",
+    )
+    @action(
+        detail=True, methods=["post"], url_path="icon", parser_classes=[MultiPartParser],
+        throttle_classes=[ScopedRateThrottle], throttle_scope="product_images",
+    )
+    def shop_icon(self, request, pk=None):
+        """The browser tab's icon; `branding.icon_url` of the settings has its address afterwards."""
+        return self._set_picture(ShopOperation.Kind.SET_ICON, pictures.icon)
+
+    @extend_schema(request=None, responses=PICTURE_RESPONSES, operation_id="shops_icon_destroy")
+    @shop_icon.mapping.delete
+    def shop_icon_remove(self, request, pk=None):
+        return self._start(ShopOperation.Kind.REMOVE_ICON)
+
     @extend_schema(responses={200: ShopOperationSerializer(many=True)})
     @action(detail=True, methods=["get"])
     def operations(self, request, pk=None):
@@ -785,6 +830,13 @@ class ShopViewSet(
             self._product_payload(shop, products.create(shop, serializer.validated_data, request.user)),
             status=status.HTTP_201_CREATED,
         ))
+
+    @extend_schema(responses={200: ShopTaxOptionsSerializer, **PRODUCT_ERRORS}, operation_id="shops_product_taxes")
+    @action(detail=True, methods=["get"], url_path="products/taxes")
+    def shop_product_taxes(self, request, pk=None):
+        """Read from the shop now, also what the form offers for a new product."""
+        shop = self.get_object()
+        return self._in_shop(shop, lambda: Response(ShopTaxOptionsSerializer(products.tax_options(shop)).data))
 
     @extend_schema(responses={200: ShopCategoriesSerializer, **PRODUCT_ERRORS}, operation_id="shops_product_categories")
     @action(detail=True, methods=["get"], url_path="products/categories")
@@ -1153,6 +1205,8 @@ class ShopViewSet(
             return Response({"detail": TOO_MANY_IMAGES}, status=status.HTTP_409_CONFLICT)
         except products.ImageGone:
             return Response({"detail": IMAGE_GONE}, status=status.HTTP_404_NOT_FOUND)
+        except products.UnknownTax:
+            return Response({"tax": [UNKNOWN_TAX]}, status=status.HTTP_400_BAD_REQUEST)
         except products.SaleNotBelowPrice:
             return Response({"sale_price": [SALE_NOT_BELOW_PRICE]}, status=status.HTTP_400_BAD_REQUEST)
         except product_categories.CategoryGone:
@@ -1334,10 +1388,21 @@ class ShopViewSet(
             return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    def _start(self, kind):
+    def _set_picture(self, kind, make):
+        # Whose shop it is first: nobody else gets to have pictures decoded.
         shop = self.get_object()
+        serializer = ShopPictureUploadSerializer(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
         try:
-            operation = services.start_operation(shop, self.request.user, kind)
+            picture = make(serializer.validated_data["image"])
+        except InvalidPicture as exc:
+            return Response({"image": [str(exc)]}, status=status.HTTP_400_BAD_REQUEST)
+        return self._start(kind, shop, picture=picture)
+
+    def _start(self, kind, shop=None, **details):
+        shop = shop or self.get_object()
+        try:
+            operation = services.start_operation(shop, self.request.user, kind, **details)
         except (services.ShopNotActive, services.OperationInProgress) as exc:
             return _operation_conflict(exc)
         return Response(ShopOperationSerializer(operation).data, status=status.HTTP_202_ACCEPTED)

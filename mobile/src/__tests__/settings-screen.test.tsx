@@ -6,6 +6,7 @@ import ShopSettingsScreen from '@/app/shops/[id]/settings';
 import { NotificationsProvider } from '@/context/notifications';
 import { ApiError } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
+import { pickPhotos } from '@/lib/photos';
 import type { ShopBackup, ShopBackups, ShopOperation, ShopSettings } from '@/lib/types';
 import { mockApi, type Routes } from '@/testing/api';
 import { shopSettings } from '@/testing/fixtures';
@@ -13,6 +14,7 @@ import { shopSettings } from '@/testing/fixtures';
 jest.mock('expo-router', () => require('@/testing/router'));
 jest.mock('@/lib/api', () => ({ ...jest.requireActual('@/lib/api'), api: jest.fn() }));
 jest.mock('@/lib/confirm', () => ({ confirm: jest.fn(async () => true) }));
+jest.mock('@/lib/photos', () => ({ ...jest.requireActual('@/lib/photos'), pickPhotos: jest.fn() }));
 
 const SETTINGS = 'GET /shops/7/settings/';
 const SAVE = 'PATCH /shops/7/settings/';
@@ -385,6 +387,115 @@ test('the menu has only the sections the shop platform lets the app change', asy
   expect(screen.queryByRole('tab', { name: 'Region' })).toBeNull();
   // An address pointing at a missing section opens the first one.
   expect(screen.getByDisplayValue('Palarnia')).toBeTruthy();
+});
+
+// --- company, logo and icon ---
+
+test('the company details can be taken from the terms and are saved in the shop', async () => {
+  const { api } = await open('dane-firmy', {
+    [SETTINGS]: shopSettings({}, fresh),
+    [SAVE]: shopSettings({}, { ...fresh, busy: true, operation: operation() }),
+  });
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Użyj danych z regulaminu' }));
+  expect(screen.getByLabelText('Ulica i numer').props.value).toBe('ul. Kawowa 1');
+  // There is nothing to fill in any more.
+  expect(screen.queryByRole('button', { name: 'Użyj danych z regulaminu' })).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('Telefon (opcjonalnie)'), '600 100 200');
+  await fireEvent.press(screen.getByRole('button', { name: 'Zapisz' }));
+
+  expect(api.sent(SAVE)).toEqual([
+    {
+      company: {
+        street: 'ul. Kawowa 1',
+        postal_code: '00-001',
+        city: 'Warszawa',
+        phone: '600 100 200',
+        tax_id: '5260001246',
+      },
+    },
+  ]);
+});
+
+test('the tax number is named as in the shop’s country', async () => {
+  await open('dane-firmy', { [SETTINGS]: shopSettings({ region: { country: 'DE' } }, fresh) });
+
+  expect(await screen.findByLabelText('Numer VAT (opcjonalnie)')).toBeTruthy();
+  expect(screen.queryByLabelText('NIP (opcjonalnie)')).toBeNull();
+});
+
+test('PrestaShop says where its tax number shows', async () => {
+  await open('dane-firmy', { [SETTINGS]: shopSettings({}, { ...fresh, panel_name: 'panel PrestaShop' }) });
+
+  expect(await screen.findByText(/na swoich fakturach/)).toBeTruthy();
+});
+
+const LOGO = 'POST /shops/7/logo/';
+
+function logoFile() {
+  return Object.assign(new Blob(['x'], { type: 'image/png' }), { name: 'logo.png' });
+}
+
+test('a logo from the gallery goes to the shop as it is', async () => {
+  (pickPhotos as jest.Mock).mockResolvedValue([logoFile()]);
+  const url = 'http://palarnia.example.com/logo.png';
+  const { api } = await open('wyglad', {
+    [SETTINGS]: [
+      shopSettings({}, fresh),
+      shopSettings({}, { ...fresh, busy: true, operation: operation({ kind: 'set_logo' }) }),
+      shopSettings(
+        { branding: { logo_url: url } },
+        { ...fresh, operation: operation({ kind: 'set_logo', status: 'succeeded' }) },
+      ),
+    ],
+    [LOGO]: operation({ kind: 'set_logo' }),
+  });
+
+  expect(await screen.findByText('Sklep nie ma jeszcze Twojego logo.')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Dodaj logo' }));
+
+  expect(await screen.findByText('Nowe logo jest już w sklepie.', {}, { timeout: 8000 })).toBeTruthy();
+  expect(pickPhotos).toHaveBeenCalledWith(1, { quality: 1 });
+  expect(api.sent(LOGO)[0]).toBeInstanceOf(FormData);
+  expect(screen.getByLabelText('Logo sklepu')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Zmień logo' })).toBeTruthy();
+}, 15000);
+
+test('backing out of the gallery sends nothing, and a refused picture says why', async () => {
+  (pickPhotos as jest.Mock).mockResolvedValueOnce([]).mockResolvedValue([logoFile()]);
+  const { api } = await open('wyglad', {
+    [SETTINGS]: shopSettings({}, fresh),
+    'POST /shops/7/icon/': new ApiError(400, { image: ['Wybierz obrazek co najmniej 48 × 48 pikseli.'] }),
+  });
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Dodaj ikonę' }));
+  expect(api.sent('POST /shops/7/icon/')).toHaveLength(0);
+  await fireEvent.press(screen.getByRole('button', { name: 'Dodaj ikonę' }));
+
+  expect(await screen.findByText('Wybierz obrazek co najmniej 48 × 48 pikseli.')).toBeTruthy();
+});
+
+test('the logo is removed after confirming', async () => {
+  const { api } = await open('wyglad', {
+    [SETTINGS]: shopSettings({ branding: { logo_url: 'http://palarnia.example.com/logo.png' } }, fresh),
+    'DELETE /shops/7/logo/': operation({ kind: 'remove_logo' }),
+  });
+
+  (confirm as jest.Mock).mockResolvedValueOnce(false);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Usuń logo' }));
+  expect(api.sent('DELETE /shops/7/logo/')).toHaveLength(0);
+  await fireEvent.press(screen.getByRole('button', { name: 'Usuń logo' }));
+
+  await waitFor(() => expect(api.sent('DELETE /shops/7/logo/')).toHaveLength(1));
+});
+
+test('Magento has its logo in the app, but not the theme', async () => {
+  await open('wyglad', {
+    [SETTINGS]: shopSettings({}, { ...fresh, sections: ['general', 'branding'], panel_name: 'panel Magento' }),
+  });
+
+  expect(await screen.findByRole('button', { name: 'Dodaj logo' })).toBeTruthy();
+  expect(screen.queryByText('Motyw')).toBeNull();
 });
 
 // --- terms and privacy policy ---

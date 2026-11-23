@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { PanelLink } from '@/components/panel-link';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { ChipMultiSelect } from '@/components/ui/chip-select';
+import { ChipMultiSelect, ChipSelect } from '@/components/ui/chip-select';
 import { Note } from '@/components/ui/note';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { TextField } from '@/components/ui/text-field';
@@ -16,7 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { api, ApiError } from '@/lib/api';
 import { categoryPath } from '@/lib/categories';
 import { currencySymbol } from '@/lib/format';
-import type { Platform, ProductCategories, ProductDetail, ProductFields } from '@/lib/types';
+import type { Platform, ProductCategories, ProductDetail, ProductFields, ProductTaxes } from '@/lib/types';
 
 const MAX_STOCK = 999_999;
 // Up to 99 999 999,99, with a comma or a dot.
@@ -30,12 +30,24 @@ type Form = {
   description: string;
   categories: string[];
   visible: boolean;
+  /** Empty: the shop's default, or nothing to choose from. */
+  tax: string;
   stock: string;
 };
 
 function initialForm(product?: ProductDetail): Form {
   if (!product) {
-    return { name: '', price: '', sale_price: '', sku: '', description: '', categories: [], visible: true, stock: '' };
+    return {
+      name: '',
+      price: '',
+      sale_price: '',
+      sku: '',
+      description: '',
+      categories: [],
+      visible: true,
+      tax: '',
+      stock: '',
+    };
   }
   const onSale = product.regular_price !== null;
   // As typed in Poland: "49,99".
@@ -48,6 +60,7 @@ function initialForm(product?: ProductDetail): Form {
     description: product.description,
     categories: product.categories.map((category) => category.id),
     visible: product.visible,
+    tax: product.tax ?? '',
     stock: '',
   };
 }
@@ -77,6 +90,9 @@ export function ProductForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const categories = useApiQuery<ProductCategories>(`/shops/${shopId}/products/categories/`);
+  const taxes = useApiQuery<ProductTaxes>(`/shops/${shopId}/products/taxes/`, { enabled: platform === 'prestashop' });
+  const taxOptions = taxes.data?.options ?? [];
+  const tax = form.tax || (product ? '' : (taxes.data?.default ?? ''));
   const pricesLocked = !!product?.has_variants;
   const symbol = currencySymbol(currency);
 
@@ -113,6 +129,7 @@ export function ProductForm({
       categories: form.categories,
       visible: form.visible,
     };
+    if (taxOptions.length && tax) all.tax = tax;
     if (!product) return { ...all, stock: form.stock.trim() ? Number(form.stock) : null };
     // Only what was edited: a description with formatting stays as it is in the shop unless it was changed.
     const before: ProductFields = {
@@ -123,10 +140,11 @@ export function ProductForm({
       description: initial.description,
       categories: initial.categories,
       visible: initial.visible,
+      tax: initial.tax,
     };
     const changed: Partial<ProductFields> = {};
     for (const key of Object.keys(all) as (keyof ProductFields)[]) {
-      if (pricesLocked && (key === 'price' || key === 'sale_price')) continue;
+      if (pricesLocked && (key === 'price' || key === 'sale_price' || key === 'tax')) continue;
       const same =
         key === 'price' || key === 'sale_price'
           ? (all[key] === null ? null : Number(all[key])) === (before[key] === null ? null : Number(before[key]))
@@ -208,6 +226,16 @@ export function ProductForm({
             </View>
           </View>
         )}
+        {taxOptions.length && !pricesLocked ? (
+          <ChipSelect
+            label="Stawka VAT"
+            options={taxOptions.map((option) => ({ value: option.id, label: option.label }))}
+            value={tax}
+            onChange={(value) => update('tax', value)}
+            hint="Cena brutto się nie zmieni, sklep wyliczy z niej podatek."
+            error={errors.tax}
+          />
+        ) : null}
         {product ? null : (
           <TextField
             label="Sztuk w magazynie"

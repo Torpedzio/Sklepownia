@@ -115,6 +115,7 @@ def settings_values(**overrides):
         },
         "taxes": {"enabled": True, "prices_include_tax": True, "standard_rate": "23.00"},
         "region": {"language": "pl_PL", "currency": "PLN", "country": "PL", "timezone": "Europe/Warsaw"},
+        "company": {"street": "", "postal_code": "", "city": "", "phone": "", "tax_id": ""},
     }
     for section, fields in overrides.items():
         values[section] = {**values[section], **fields}
@@ -292,7 +293,18 @@ def test_health_check_reports_what_failed(provisioner, shell, shop):
         provisioner.step_health_check(shop)
 
 
-def test_read_settings(provisioner, shell, shop):
+def test_read_settings(provisioner, shell, shop, monkeypatch):
+    rows = [
+        {"path": "general/store_information/city", "value": "Gdynia"},
+        # The store view's own comes last and wins.
+        {"path": "general/store_information/city", "value": "Warszawa"},
+        {"path": "general/store_information/merchant_vat_number", "value": "5260001246"},
+        {"path": "design/header/logo_src", "value": "default/sklepownia-logo-1a2b3c4d.png"},
+        {"path": "design/head/shortcut_icon", "value": ""},
+    ]
+    monkeypatch.setattr(
+        MagentoProvisioner, "_sql", lambda self, query, **options: "\n".join(json.dumps(row) for row in rows),
+    )
     shell.on_run("read", {
         "name": "Palarnia", "description": "Kawa", "email": "kontakt@example.com",
         "bank_transfer": "1", "cash_on_delivery": "0", "bank_owner": "Palarnia sp. z o.o.",
@@ -314,6 +326,12 @@ def test_read_settings(provisioner, shell, shop):
     }
     assert result["taxes"] == {"enabled": True, "prices_include_tax": True, "standard_rate": "23.00"}
     assert result["region"]["language"] == "pl_PL"
+    assert result["company"] == {
+        "street": "", "postal_code": "", "city": "Warszawa", "phone": "", "tax_id": "5260001246",
+    }
+    assert result["branding"] == {
+        "logo_url": f"{shop.url}/media/logo/default/sklepownia-logo-1a2b3c4d.png", "icon_url": "",
+    }
     assert "appearance" not in result and "availability" not in result
 
 

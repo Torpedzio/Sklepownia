@@ -44,7 +44,7 @@ def _test_settings(settings, tmp_path, monkeypatch):
     monkeypatch.setattr(FakeProvisioner, "snapshots", {})
     monkeypatch.setattr(FakeProvisioner, "restored", [])
     fresh = {"containers": {}, "pages": {}, "services": {}, "disk": None, "repairs": [], "parcels": {}, "stocks": {}, "product_edits": {},
-             "category_lists": {}, "customer_edits": {}, "customer_reviews": {}, "discount_lists": {}}
+             "category_lists": {}, "pictures": {}, "customer_edits": {}, "customer_reviews": {}, "discount_lists": {}}
     for name, value in fresh.items():
         monkeypatch.setattr(FakeProvisioner, name, value)
     monkeypatch.setattr(FakeProvisioner, "repairs_help", True)

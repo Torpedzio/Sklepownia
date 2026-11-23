@@ -116,6 +116,17 @@ class BaseProvisioner:
         """
         raise NotImplementedError
 
+    def set_logo(self, shop, picture):
+        """
+        `picture`: PNG from shops.pictures.logo, shown in the shop's header and e-mails; None goes back to the shop's
+        name (or the theme's own logo). Read back as branding.logo_url.
+        """
+        raise NotImplementedError
+
+    def set_icon(self, shop, picture):
+        """`picture`: a square PNG from shops.pictures.icon for the browser's tab; None removes it (branding.icon_url)."""
+        raise NotImplementedError
+
     def publish_documents(self, shop, documents):
         """Publish "terms" and "privacy" as shop pages, shown where customers accept them. Returns {key: page URL}."""
         raise NotImplementedError
@@ -174,6 +185,12 @@ class BaseProvisioner:
         didn't; at 0 it no longer sells, above it does. Raises shops.remote.ShopApiError.
         """
         raise NotImplementedError
+
+    def read_tax_options(self, shop):
+        """shops.products.TaxOptions; none where the shop has one rate, set in the app's settings. Read-only."""
+        from ..products import TaxOptions
+
+        return TaxOptions()
 
     def read_categories(self, shop):
         """

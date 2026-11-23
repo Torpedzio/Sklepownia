@@ -164,7 +164,7 @@ export const Faq = [
   {
     question: 'Czy mogę zmienić wygląd sklepu później?',
     answer:
-      'Tak. Motyw sklepu WooCommerce i PrestaShop zmienisz w aplikacji, w ustawieniach sklepu. Kolory, logo i menu ustawisz w panelu sklepu, tak samo jak wygląd sklepu Magento.',
+      'Tak. Logo i ikonę dodasz w aplikacji, w ustawieniach sklepu, a w WooCommerce i PrestaShop także zmienisz tam motyw. Kolory i menu ustawisz w panelu sklepu.',
   },
   {
     question: 'Czy mogę podpiąć własną domenę?',

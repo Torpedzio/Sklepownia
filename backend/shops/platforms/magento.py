@@ -4,6 +4,7 @@ shop's data. Own indexes in the shared OpenSearch. Most work goes through our mo
 """
 
 import base64
+import html
 import json
 import re
 import secrets
@@ -13,6 +14,7 @@ from decimal import Decimal
 
 from django.conf import settings
 
+from .. import pictures
 from ..categories import category_names
 from ..choices import COUNTRY_TIMEZONES
 from ..orders import (
@@ -100,6 +102,29 @@ ORDER_STATES = {
     "closed": OrderStatus.CANCELLED,
     "canceled": OrderStatus.CANCELLED,
 }
+
+
+# The company's fields in Magento's "Store information", also in its e-mails.
+COMPANY_PATHS = {
+    "street": "general/store_information/street_line1",
+    "postal_code": "general/store_information/postcode",
+    "city": "general/store_information/city",
+    "phone": "general/store_information/phone",
+    "tax_id": "general/store_information/merchant_vat_number",
+}
+# Markup after the footer ("Miscellaneous HTML" in the panel); the company's line is a part of it.
+FOOTER_PATH = "design/footer/absolute_footer"
+COMPANY_LINE = re.compile(r'<div class="sklepownia-company".*?</div>', re.DOTALL)
+TAX_ID_LABELS = {"pl_PL": "NIP", "de_DE": "USt-IdNr."}
+LOGO_PATH = "design/header/logo_src"
+ICON_PATH = "design/head/shortcut_icon"
+MEDIA_PATH = f"{DATA_PATH}/media"
+# Straight from the DB, as Magento's console takes seconds to start; the nearest to the store view last, so it wins.
+READ_CONFIG_SQL = (
+    "SELECT JSON_OBJECT('path', path, 'value', value) FROM core_config_data WHERE path IN ({paths})"
+    " AND (scope = 'default' OR (scope = 'websites' AND scope_id = 1) OR (scope = 'stores' AND scope_id = 1))"
+    " ORDER BY FIELD(scope, 'default', 'websites', 'stores')"
+)
 
 
 class MagentoProvisioner(MagentoProducts, MagentoCustomers, MagentoDiscounts, ContainerProvisioner):
@@ -239,12 +264,18 @@ class MagentoProvisioner(MagentoProducts, MagentoCustomers, MagentoDiscounts, Co
 
     def read_settings(self, shop):
         data = self._run(shop, "read")
+        config = self._config(shop, [*COMPANY_PATHS.values(), LOGO_PATH, ICON_PATH])
         rate = data["tax_rate"]
         return {
             "general": {
                 "name": data["name"] or "",
                 "description": data["description"] or "",
                 "contact_email": data["email"] or "",
+            },
+            "company": {field: config.get(path) or "" for field, path in COMPANY_PATHS.items()},
+            "branding": {
+                "logo_url": _media_url(shop, "logo", config.get(LOGO_PATH)),
+                "icon_url": _media_url(shop, "favicon", config.get(ICON_PATH)),
             },
             "payments": {
                 "bank_transfer_enabled": _yes(data["bank_transfer"]),
@@ -283,6 +314,13 @@ class MagentoProvisioner(MagentoProducts, MagentoCustomers, MagentoDiscounts, Co
                 **_name_values(general["name"]),
                 **_email_values(general["name"], general["contact_email"]),
             })
+        # The line in the footer has the shop's name and the tax number's name in its language.
+        if "company" in changes:
+            updates.update({path: values["company"][field] for field, path in COMPANY_PATHS.items()})
+        line = _company_line(values)
+        if "company" in changes or (line and ("name" in changes.get("general", {}) or "language" in region)):
+            footer = self._config(shop, [FOOTER_PATH]).get(FOOTER_PATH) or ""
+            updates[FOOTER_PATH] = COMPANY_LINE.sub("", footer).rstrip() + line
         if "language" in region:
             updates["general/locale/code"] = region["language"]
             updates.update(_title_values(region["language"]))
@@ -354,6 +392,45 @@ class MagentoProvisioner(MagentoProducts, MagentoCustomers, MagentoDiscounts, Co
         # The search indexes still have the products from before the restore.
         self._magento(shop, ["indexer:reindex"])
         self._magento(shop, ["cache:flush"])
+
+    def set_logo(self, shop, picture):
+        if not picture:
+            self._run(shop, "config", {
+                LOGO_PATH: "", "design/header/logo_width": "", "design/header/logo_height": "",
+                "design/email/logo": "", "design/email/logo_width": "", "design/email/logo_height": "",
+            })
+            for folder in ("logo", "email/logo"):
+                self._drop_public_files(shop, f"{MEDIA_PATH}/{folder}/default", "sklepownia-logo-")
+            return
+        picture = bytes(picture)
+        name = f"sklepownia-logo-{secrets.token_hex(4)}.png"
+        width, height = pictures.shown_size(picture)
+        for folder in ("logo", "email/logo"):
+            self._put_public_file(shop, f"{MEDIA_PATH}/{folder}/default", name, picture)
+        self._run(shop, "config", {
+            LOGO_PATH: f"default/{name}", "design/header/logo_alt": shop.name,
+            "design/header/logo_width": str(width), "design/header/logo_height": str(height),
+            "design/email/logo": f"default/{name}", "design/email/logo_width": str(width),
+            "design/email/logo_height": str(height), "design/email/logo_alt": shop.name,
+        })
+        for folder in ("logo", "email/logo"):
+            self._drop_public_files(shop, f"{MEDIA_PATH}/{folder}/default", "sklepownia-logo-", keep=name)
+
+    def set_icon(self, shop, picture):
+        folder = f"{MEDIA_PATH}/favicon/default"
+        name = f"sklepownia-icon-{secrets.token_hex(4)}.png" if picture else ""
+        if picture:
+            self._put_public_file(shop, folder, name, bytes(picture))
+        self._run(shop, "config", {ICON_PATH: f"default/{name}" if picture else ""})
+        self._drop_public_files(shop, folder, "sklepownia-icon-", keep=name)
+
+    def _config(self, shop, paths):
+        """{path: value} saved in the shop; paths left at Magento's own defaults are missing."""
+        output = self._sql(
+            READ_CONFIG_SQL.format(paths=", ".join(f"'{path}'" for path in paths)), database=db_name(shop), raw=True,
+        )
+        rows = [json.loads(line) for line in filter(None, output.splitlines())]
+        return {row["path"]: row["value"] for row in rows}
 
     def publish_documents(self, shop, documents):
         # Containers from older images lack this action, so they are replaced first.
@@ -529,6 +606,26 @@ class MagentoProvisioner(MagentoProducts, MagentoCustomers, MagentoDiscounts, Co
         if OUTPUT_MARKER not in output:
             raise CommandError(f"sklepownia:run {action}: no result: {output[-2000:]}")
         return json.loads(output.rsplit(OUTPUT_MARKER, 1)[1])
+
+
+def _company_line(values):
+    """What customers see below the footer; "" without the company's details."""
+    company = values["company"]
+    address = ", ".join(filter(None, [company["street"], f"{company['postal_code']} {company['city']}".strip()]))
+    label = TAX_ID_LABELS.get(values["region"]["language"], "VAT")
+    parts = [
+        address, f"tel. {company['phone']}" if company["phone"] else "",
+        f"{label} {company['tax_id']}" if company["tax_id"] else "",
+    ]
+    if not any(parts):
+        return ""
+    line = " | ".join(html.escape(part) for part in [values["general"]["name"], *parts] if part)
+    style = "padding:16px;text-align:center;font-size:14px;line-height:1.6"
+    return f'<div class="sklepownia-company" style="{style}">{line}</div>'
+
+
+def _media_url(shop, folder, name):
+    return f"{shop.url}/media/{folder}/{name}" if name else ""
 
 
 def index_prefix(shop):

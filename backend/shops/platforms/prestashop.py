@@ -2,6 +2,7 @@
 
 import base64
 import json
+import re
 import secrets
 import string
 from datetime import datetime
@@ -10,6 +11,7 @@ from pathlib import Path
 
 from django.conf import settings
 
+from .. import pictures
 from ..categories import category_names
 from ..choices import COUNTRY_TIMEZONES
 from ..models import ShopTemplate
@@ -234,10 +236,15 @@ Tools::clearAllCache();
 """
 
 THEME_PHP = """
+// A theme turns its modules on, also the demo ones off in this shop.
+$off = array_filter($d['demo_modules'], function ($name) {
+    return !Module::isInstalled($name) || !Module::isEnabled($name);
+});
 $manager = (new PrestaShop\\PrestaShop\\Core\\Addon\\Theme\\ThemeManagerBuilder($context, Db::getInstance()))->build();
 if ($context->shop->theme_name !== $d['theme'] && !$manager->enable($d['theme'])) {
     throw new Exception('Theme ' . $d['theme'] . ' could not be enabled');
 }
+foreach ($off as $name) { sklepownia_module($name, false); }
 Tools::clearSf2Cache();
 Tools::clearAllCache();
 """
@@ -296,6 +303,15 @@ echo "\\n%(marker)s" . json_encode(array(
     'wire_address' => Configuration::get('BANK_WIRE_ADDRESS'),
     'cod' => $installed('%(cod)s'),
     'theme' => $context->shop->theme_name,
+    'company' => array(
+        'street' => Configuration::get('PS_SHOP_ADDR1'),
+        'postal_code' => Configuration::get('PS_SHOP_CODE'),
+        'city' => Configuration::get('PS_SHOP_CITY'),
+        'phone' => Configuration::get('PS_SHOP_PHONE'),
+        'details' => Configuration::get('PS_SHOP_DETAILS'),
+    ),
+    'logo' => Configuration::get('PS_LOGO'),
+    'icon' => Configuration::get('PS_FAVICON'),
     'online' => sklepownia_online_payments($installed),
 ));
 """ % {"wire": WIRE_MODULE, "cod": COD_MODULE, "marker": OUTPUT_MARKER}
@@ -312,6 +328,32 @@ if ($found) {
 }
 """
 
+
+# The shop's address in the footer, e-mails and invoices. The tax number is a line of the details ("registration
+# number" in the panel), whose other lines stay.
+COMPANY_PHP = """
+$country = new Country((int) Configuration::get('PS_COUNTRY_DEFAULT'), (int) $context->language->id);
+foreach (array(
+    'PS_SHOP_ADDR1' => $d['street'], 'PS_SHOP_CODE' => $d['postal_code'], 'PS_SHOP_CITY' => $d['city'],
+    'PS_SHOP_PHONE' => $d['phone'], 'PS_SHOP_DETAILS' => $d['details'],
+    'PS_SHOP_COUNTRY_ID' => (int) $country->id, 'PS_SHOP_COUNTRY' => $country->name,
+) as $key => $value) { Configuration::updateValue($key, $value); }
+Tools::clearSmartyCache();
+"""
+
+# PrestaShop's own pictures; a shop without a logo has no header to click, so ours is replaced with these.
+DEFAULT_LOGO = "logo.png"
+DEFAULT_ICON = "favicon.ico"
+IMG_PATH = f"{FILES_PATH}/img"
+
+PICTURES_PHP = """
+foreach ($d as $key => $value) {
+    if ($value === null) { Configuration::deleteByName($key); } else { Configuration::updateValue($key, $value); }
+}
+// Part of the pictures' addresses, so browsers get the new ones.
+Configuration::updateValue('PS_IMG_UPDATE_TIME', time());
+Tools::clearSmartyCache();
+"""
 
 # Unpacks a module's checked archive (see _install_module) and installs it; PrestaShop turns it on.
 INSTALL_MODULE_PHP = """
@@ -658,6 +700,13 @@ class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, PrestaShopD
                 "description": data["description"] or "",
                 "contact_email": data["email"] or "",
             },
+            "company": {
+                "street": data["company"]["street"] or "",
+                "postal_code": data["company"]["postal_code"] or "",
+                "city": data["company"]["city"] or "",
+                "phone": data["company"]["phone"] or "",
+                "tax_id": _tax_id(data["company"]["details"]),
+            },
             "availability": {"is_open": data["enabled"]},
             "payments": {
                 "bank_transfer_enabled": data["wire"],
@@ -676,6 +725,10 @@ class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, PrestaShopD
                 "payu_keys_saved": payu["keys"],
             },
             **({"appearance": {"theme": theme.slug}} if theme else {}),
+            "branding": {
+                "logo_url": _picture_url(shop, data["logo"], DEFAULT_LOGO),
+                "icon_url": _picture_url(shop, data["icon"], DEFAULT_ICON),
+            },
         }
 
     def apply_settings(self, shop, changes, values):
@@ -683,6 +736,12 @@ class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, PrestaShopD
             general = values["general"]
             self._php(shop, GENERAL_PHP, {
                 "name": general["name"], "email": general["contact_email"], "description": general["description"],
+            })
+        if "company" in changes:
+            company = values["company"]
+            details = json.loads(self._php(shop, READ_SETTINGS_PHP))["company"]["details"]
+            self._php(shop, COMPANY_PHP, {
+                **company, "details": _with_tax_id(details, company["tax_id"], values["region"]["language"]),
             })
         if "availability" in changes:
             self._php(shop, "Configuration::updateValue('PS_SHOP_ENABLE', $d['open'] ? 1 : 0);",
@@ -698,7 +757,41 @@ class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, PrestaShopD
             })
             self._apply_online_payments(shop, changes["payments"], payments)
         if "theme" in changes.get("appearance", {}):
-            self._php(shop, THEME_PHP, {"theme": shop.config.template.theme})
+            self._php(shop, THEME_PHP, {"theme": shop.config.template.theme, "demo_modules": DEMO_MODULES})
+
+    def set_logo(self, shop, picture):
+        if not picture:
+            self._use_pictures(shop, "sklepownia-logo", {
+                "PS_LOGO": DEFAULT_LOGO, "PS_LOGO_MAIL": None, "PS_LOGO_INVOICE": None,
+            }, {})
+            return
+        picture, version = bytes(picture), secrets.token_hex(4)
+        # Themes fit the header's one; e-mails and invoices show it as big as it is.
+        self._use_pictures(shop, "sklepownia-logo", {
+            "PS_LOGO": f"sklepownia-logo-{version}.png",
+            "PS_LOGO_MAIL": f"sklepownia-logo-{version}-mail.png",
+            "PS_LOGO_INVOICE": f"sklepownia-logo-{version}-invoice.jpg",
+        }, {
+            "PS_LOGO": picture, "PS_LOGO_MAIL": pictures.shown(picture), "PS_LOGO_INVOICE": pictures.on_white(picture),
+        })
+
+    def set_icon(self, shop, picture):
+        if not picture:
+            self._use_pictures(shop, "sklepownia-icon", {"PS_FAVICON": DEFAULT_ICON}, {})
+            return
+        self._use_pictures(
+            shop, "sklepownia-icon", {"PS_FAVICON": f"sklepownia-icon-{secrets.token_hex(4)}.ico"},
+            {"PS_FAVICON": pictures.ico(bytes(picture))},
+        )
+
+    def _use_pictures(self, shop, prefix, names, contents):
+        """`names`: {setting: file in img/}, `contents`: {setting: its bytes}; our earlier files are removed."""
+        for key, content in contents.items():
+            self._put_public_file(shop, IMG_PATH, names[key], content)
+        self._php(shop, PICTURES_PHP, names)
+        # Versions of one set share their beginning: prefix-<8 hex>.
+        keep = next((name[:len(prefix) + 9] for key, name in names.items() if key in contents), "")
+        self._drop_public_files(shop, IMG_PATH, f"{prefix}-", keep=keep)
 
     def publish_documents(self, shop, documents):
         return json.loads(self._php(shop, DOCUMENTS_PHP, {"documents": [
@@ -926,6 +1019,26 @@ class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, PrestaShopD
         # As the web server's user, so files it writes (cache) stay readable for the shop.
         output = self._exec(container_name(shop), ["php", "-d", "memory_limit=512M", "-r", script], user="www-data")
         return output.rsplit(OUTPUT_MARKER, 1)[1] if OUTPUT_MARKER in output else output
+
+
+TAX_ID_LABELS = {"pl_PL": "NIP", "de_DE": "USt-IdNr."}
+TAX_ID_LINE = re.compile(r"^\s*(?:NIP|VAT|USt-IdNr\.)\s*:?\s*(\S+)\s*$", re.IGNORECASE)
+
+
+def _tax_id(details):
+    found = [match[1] for match in map(TAX_ID_LINE.match, (details or "").splitlines()) if match]
+    return found[0] if found else ""
+
+
+def _with_tax_id(details, tax_id, language):
+    lines = [line for line in (details or "").splitlines() if line.strip() and not TAX_ID_LINE.match(line)]
+    if tax_id:
+        lines.insert(0, f"{TAX_ID_LABELS.get(language, 'VAT')}: {tax_id}")
+    return "\n".join(lines)
+
+
+def _picture_url(shop, name, default):
+    return f"{shop.url}/img/{name}" if name and name != default else ""
 
 
 def _host(shop):

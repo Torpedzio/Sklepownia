@@ -119,11 +119,21 @@ export function ShopChecklist({ shop, onOpenSettings }: Props) {
       description: 'Kurier, darmowa dostawa od wybranej kwoty albo odbiór osobisty. Klient wybierze jedną z nich.',
       action: { title: 'Ustaw wysyłkę', icon: 'truck', onPress: () => onOpenSettings('wysylka') },
     },
+    company: {
+      title: 'Uzupełnij dane firmy',
+      description: 'Adres, telefon i NIP. Klienci zobaczą w stopce i w e-mailach, od kogo kupują.',
+      action: { title: 'Uzupełnij dane', icon: 'pin', onPress: () => onOpenSettings('dane-firmy') },
+    },
     documents: {
       title: 'Dodaj regulamin i politykę prywatności',
       description:
         'Każdy sklep w Polsce musi je mieć. Napiszemy je z danych sklepu i opublikujemy, a po zmianach zaktualizujemy.',
       action: { title: 'Przygotuj regulamin', icon: 'document', onPress: () => onOpenSettings('regulamin') },
+    },
+    logo: {
+      title: 'Dodaj logo',
+      description: 'Pokaże się na górze sklepu i w e-mailach do klientów. Ikonę na kartę przeglądarki dodasz obok.',
+      action: { title: 'Dodaj logo', icon: 'palette', onPress: () => onOpenSettings('wyglad') },
     },
     products: {
       title: 'Dodaj pierwszy produkt',

@@ -47,6 +47,18 @@ const settings = (section: string) => screen('/shops/[id]/settings', { section }
 
 /** What the app does is the same on every platform. */
 const InApp = {
+  company: {
+    title: 'Uzupełnij dane firmy',
+    text: 'Adres, telefon i NIP trafią do stopki sklepu i do wiadomości dla klientów. Weźmiemy je z regulaminu, jeśli już go masz.',
+    menu: 'W aplikacji: Ustawienia sklepu → Dane firmy',
+    app: { title: 'Dane firmy', href: settings('dane-firmy') },
+  },
+  logo: {
+    title: 'Dodaj logo',
+    text: 'Pokaże się na górze sklepu i w e-mailach do klientów. Obok dodasz ikonę na kartę przeglądarki.',
+    menu: 'W aplikacji: Ustawienia sklepu → Wygląd',
+    app: { title: 'Dodaj logo', href: settings('wyglad') },
+  },
   addProducts: {
     title: 'Dodaj swoje produkty',
     text: 'Nazwa i cena wystarczą na start, a zdjęcia zrobisz od razu telefonem. Warianty, np. rozmiary, dodasz w panelu.',
@@ -130,18 +142,8 @@ const WooCommerceGuides: ShopGuide[] = [
     intro: 'Zrób te rzeczy po kolei, zanim pokażesz sklep klientom.',
     ordered: true,
     tips: [
-      {
-        title: 'Uzupełnij dane firmy',
-        text: 'Adres sklepu trafia na faktury i do wiadomości dla klientów. Sprawdź też walutę i kraje, do których sprzedajesz.',
-        menu: 'WooCommerce → Ustawienia → Ogólne',
-        adminPath: 'admin.php?page=wc-settings&tab=general',
-      },
-      {
-        title: 'Dodaj logo i kolory',
-        text: 'W Tożsamości witryny wgrasz logo i ikonę. Zmiany widzisz od razu w podglądzie, a zapisujesz przyciskiem Opublikuj.',
-        menu: 'Wygląd → Dostosuj',
-        adminPath: 'customize.php',
-      },
+      InApp.company,
+      InApp.logo,
       InApp.addProducts,
       InApp.removeSamples,
       paymentsTip(
@@ -204,16 +206,8 @@ const PrestaShopGuides: ShopGuide[] = [
     intro: 'Zrób te rzeczy po kolei, zanim pokażesz sklep klientom.',
     ordered: true,
     tips: [
-      {
-        title: 'Uzupełnij dane firmy',
-        text: 'Na dole strony, w Danych kontaktowych, wpisz nazwę, adres, telefon i e-mail sklepu. Trafią do stopki sklepu i do wiadomości dla klientów.',
-        menu: 'Preferencje → Kontakt → Sklepy',
-      },
-      {
-        title: 'Dodaj logo',
-        text: 'W sekcji Logo wgrasz logo nagłówka, logo do e-maili i faktur oraz ikonę strony (favicon).',
-        menu: 'Wygląd → Motyw i Logo',
-      },
+      InApp.company,
+      InApp.logo,
       InApp.addProducts,
       InApp.removeSamples,
       paymentsTip(
@@ -277,16 +271,8 @@ const MagentoGuides: ShopGuide[] = [
     intro: 'Zrób te rzeczy po kolei, zanim pokażesz sklep klientom.',
     ordered: true,
     tips: [
-      {
-        title: 'Uzupełnij dane firmy',
-        text: 'Nazwa sklepu, telefon, adres i numer VAT trafiają do wiadomości dla klientów. Zmiany zapisujesz przyciskiem Zapisz konfigurację.',
-        menu: 'Sklepy → Konfiguracja → Ogólne → Informacje o sklepie',
-      },
-      {
-        title: 'Dodaj logo',
-        text: 'Przy widoku sklepu wybierz Edytuj i w sekcji Nagłówek wgraj obrazek logo. W Nagłówku HTML ustawisz ikonkę witryny i tytuł strony.',
-        menu: 'Zawartość → Wygląd → Konfiguracja',
-      },
+      InApp.company,
+      InApp.logo,
       InApp.addProducts,
       InApp.removeSamples,
       paymentsTip('Przelew i płatność przy odbiorze. PayPal podłączysz w panelu.'),

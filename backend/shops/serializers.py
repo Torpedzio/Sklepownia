@@ -821,6 +821,12 @@ class ProductImageUploadSerializer(serializers.Serializer):
     )
 
 
+class ShopPictureUploadSerializer(serializers.Serializer):
+    image = serializers.FileField(
+        help_text="JPG, PNG, WebP albo GIF do 20 MB; do sklepu trafia PNG (logo do 800 × 300 px, ikona 512 × 512 px).",
+    )
+
+
 class ShopProductDetailSerializer(ProductSerializer):
     currency = serializers.SerializerMethodField()
     categories = CategorySerializer(many=True)
@@ -830,6 +836,9 @@ class ShopProductDetailSerializer(ProductSerializer):
         help_text="Opis w sklepie ma formatowanie (listy, pogrubienia…), które zapis z aplikacji usunie.",
     )
     images = ProductImageSerializer(many=True, help_text="Główne zdjęcie pierwsze.")
+    tax = serializers.CharField(
+        allow_null=True, help_text="id stawki z products/taxes/; null, gdy platforma ma jedną stawkę w ustawieniach.",
+    )
 
     @extend_schema_field(str)
     def get_currency(self, product):
@@ -859,6 +868,10 @@ class ProductWriteSerializer(serializers.Serializer):
         max_length=30, required=False, help_text="id kategorii.",
     )
     visible = serializers.BooleanField(required=False, help_text="false ukrywa produkt przed klientami.")
+    tax = serializers.RegexField(
+        r"^[0-9]{1,20}$", required=False, error_messages={"invalid": "Nieznana stawka VAT."},
+        help_text="id stawki z products/taxes/; cena brutto zostaje bez zmian.",
+    )
 
     def validate_name(self, value):
         value = value.strip()
@@ -871,6 +884,16 @@ class ProductWriteSerializer(serializers.Serializer):
 
     def validate_description(self, value):
         return value.strip()
+
+
+class TaxOptionSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    label = serializers.CharField()
+
+
+class ShopTaxOptionsSerializer(serializers.Serializer):
+    options = TaxOptionSerializer(many=True, help_text="Puste, gdy sklep ma jedną stawkę w ustawieniach.")
+    default = serializers.CharField(allow_null=True, help_text="Stawka nowego produktu.")
 
 
 class ProductCreateSerializer(ProductWriteSerializer):

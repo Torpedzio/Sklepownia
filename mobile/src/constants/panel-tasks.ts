@@ -180,11 +180,6 @@ export const PanelGroups: PanelGroup[] = [
           menu: 'Katalog → Produkty',
         },
         {
-          title: 'Stawka VAT produktu',
-          text: 'Produkt dodany w aplikacji nie ma stawki VAT. Wybierzesz ją w produkcie, w zakładce Wycena, w polu Reguła podatku.',
-          menu: 'Katalog → Produkty',
-        },
-        {
           title: 'Nazwy i opisy w innych językach',
           text: 'Aplikacja zmienia tylko domyślny język sklepu. W produkcie i kategorii przełącz język przy polu.',
           menu: 'Katalog → Produkty',
@@ -370,14 +365,14 @@ export const PanelGroups: PanelGroup[] = [
     title: 'Wygląd',
     icon: 'palette',
     inApp: {
-      ...everywhere('Motyw wybierzesz w aplikacji, w ustawieniach sklepu.'),
-      magento: 'Nazwę i opis sklepu zmienisz w aplikacji, w ustawieniach sklepu.',
+      ...everywhere('Logo, ikonę i motyw zmienisz w aplikacji, w ustawieniach sklepu.'),
+      magento: 'Logo, ikonę, nazwę i opis sklepu zmienisz w aplikacji, w ustawieniach sklepu.',
     },
     tasks: {
       woocommerce: [
         {
-          title: 'Logo i kolory',
-          text: 'W Tożsamości witryny wgrasz logo i ikonę. Zmiany widzisz od razu w podglądzie, a zapisujesz przyciskiem Opublikuj.',
+          title: 'Kolory i układ',
+          text: 'Zmiany widzisz od razu w podglądzie, a zapisujesz przyciskiem Opublikuj.',
           menu: 'Wygląd → Dostosuj',
           adminPath: 'customize.php',
         },
@@ -396,11 +391,6 @@ export const PanelGroups: PanelGroup[] = [
       ],
       prestashop: [
         {
-          title: 'Logo',
-          text: 'W sekcji Logo wgrasz logo nagłówka, logo do e-maili i faktur oraz ikonę strony (favicon).',
-          menu: 'Wygląd → Motyw i Logo',
-        },
-        {
           title: 'Menu i slajdy na stronie głównej',
           text: 'Przy modułach Menu główne i Slider zdjęć wybierz Konfiguruj.',
           menu: 'Moduły → Menedżer modułów',
@@ -413,8 +403,8 @@ export const PanelGroups: PanelGroup[] = [
       ],
       magento: [
         {
-          title: 'Logo i motyw',
-          text: 'Przy widoku sklepu wybierz Edytuj. Logo jest w sekcji Nagłówek, ikonka i tytuł strony w Nagłówku HTML, a motyw wybierzesz na górze.',
+          title: 'Motyw i tytuł strony',
+          text: 'Przy widoku sklepu wybierz Edytuj. Motyw wybierzesz na górze, a tytuł strony zmienisz w Nagłówku HTML.',
           menu: 'Zawartość → Wygląd → Konfiguracja',
         },
         {
@@ -437,9 +427,10 @@ export const PanelGroups: PanelGroup[] = [
     icon: 'filter',
     inApp: {
       ...everywhere(
-        'Płatności, dostawę w kraju, jedną stawkę VAT, walutę i regulamin ustawisz w aplikacji, w ustawieniach sklepu.',
+        'Płatności, dostawę w kraju, jedną stawkę VAT, walutę, dane firmy i regulamin ustawisz w aplikacji, w ustawieniach sklepu.',
       ),
-      prestashop: 'Przelew, płatność przy odbiorze, Przelewy24, PayU i regulamin ustawisz w aplikacji, w ustawieniach sklepu.',
+      prestashop:
+        'Przelew, płatność przy odbiorze, Przelewy24, PayU, dane firmy i regulamin ustawisz w aplikacji, w ustawieniach sklepu.',
     },
     tasks: {
       woocommerce: [
@@ -462,8 +453,8 @@ export const PanelGroups: PanelGroup[] = [
           adminPath: 'admin.php?page=wc-settings&tab=tax',
         },
         {
-          title: 'Adres firmy i kraje sprzedaży',
-          text: 'Adres sklepu trafia do wiadomości dla klientów. Tu wybierzesz też kraje, do których sprzedajesz i wysyłasz.',
+          title: 'Kraje sprzedaży',
+          text: 'Tu wybierzesz kraje, do których sprzedajesz i wysyłasz.',
           menu: 'WooCommerce → Ustawienia → Ogólne',
           adminPath: 'admin.php?page=wc-settings&tab=general',
         },
@@ -494,11 +485,6 @@ export const PanelGroups: PanelGroup[] = [
           text: 'Tu zmienisz domyślny język, walutę i kraj sklepu oraz dodasz następne.',
           menu: 'Międzynarodowe → Lokalizacja',
         },
-        {
-          title: 'Dane firmy',
-          text: 'W zakładce Sklepy, na dole strony, wpisz nazwę, adres, telefon i e-mail. Trafią do stopki i do wiadomości.',
-          menu: 'Preferencje → Kontakt',
-        },
       ],
       magento: [
         {
@@ -520,11 +506,6 @@ export const PanelGroups: PanelGroup[] = [
           title: 'Zakupy bez konta i stany magazynowe',
           text: 'Zakupy niezalogowanych są w Opcjach zamówienia, a magazyn w Katalog → Magazyn.',
           menu: 'Sklepy → Konfiguracja → Sprzedaż → Zamówienie',
-        },
-        {
-          title: 'Dane firmy',
-          text: 'Nazwa sklepu, telefon, adres i numer VAT trafiają do wiadomości dla klientów.',
-          menu: 'Sklepy → Konfiguracja → Ogólne → Informacje o sklepie',
         },
       ],
     },

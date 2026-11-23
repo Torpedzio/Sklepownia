@@ -260,6 +260,10 @@ class ShopOperation(models.Model):
         CREATE_BACKUP = "create_backup", "Kopia zapasowa"
         RESTORE_BACKUP = "restore_backup", "Przywrócenie kopii zapasowej"
         RECONNECT = "reconnect", "Odnowienie połączenia z aplikacją"
+        SET_LOGO = "set_logo", "Nowe logo"
+        REMOVE_LOGO = "remove_logo", "Usunięcie logo"
+        SET_ICON = "set_icon", "Nowa ikona sklepu"
+        REMOVE_ICON = "remove_icon", "Usunięcie ikony sklepu"
 
     class Status(models.TextChoices):
         QUEUED = "queued", "W kolejce"
@@ -274,6 +278,8 @@ class ShopOperation(models.Model):
     changes = models.JSONField(default=dict, blank=True)
     # Keys of a settings change (JSON like `changes`), cleared when the operation ends; only the shop keeps them.
     secrets = EncryptedTextField(blank=True)
+    # The picture of set_logo and set_icon (PNG), cleared when the operation ends; only the shop keeps it.
+    picture = models.BinaryField(null=True, blank=True)
     # E.g. {"removed": 6} for removed sample products.
     result = models.JSONField(default=dict, blank=True)
     # Made (create_backup) or restored (restore_backup).
@@ -465,7 +471,9 @@ class ShopChecklist(models.Model):
 
         PAYMENTS = "payments", "Płatności"
         SHIPPING = "shipping", "Wysyłka"
+        COMPANY = "company", "Dane firmy"
         DOCUMENTS = "documents", "Regulamin i polityka prywatności"
+        LOGO = "logo", "Logo"
         PRODUCTS = "products", "Własne produkty"
         SAMPLE_PRODUCTS = "sample_products", "Bez przykładowych produktów"
         NOTIFICATIONS = "notifications", "Powiadomienia na telefonie"

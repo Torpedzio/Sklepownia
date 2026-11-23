@@ -158,6 +158,7 @@ function detail(fields: Partial<ProductDetail> = {}): ProductDetail {
     description: 'Palona jasno.\n\nZ Etiopii.',
     formatted_description: false,
     images: [],
+    tax: null,
     ...fields,
   };
 }
@@ -440,6 +441,60 @@ describe('the product form', () => {
       params: { id: '7', productId: '42' },
     });
     expect((readQuery('/shops/7/products/42/').data as ProductDetail).name).toBe('Kubek');
+  });
+
+  const TAXES = {
+    options: [
+      { id: '1', label: '23%' },
+      { id: '2', label: '8%' },
+      { id: '0', label: 'Bez VAT' },
+    ],
+    default: '1',
+  };
+  const presta = shopDetail({ platform: 'prestashop', platform_display: 'PrestaShop' });
+
+  test('PrestaShop starts a new product with its usual VAT rate', async () => {
+    const { api } = await openForm('new', {
+      'GET /shops/7/': presta,
+      'GET /shops/7/products/taxes/': TAXES,
+      'POST /shops/7/products/': detail({ external_id: '42', name: 'Kubek' }),
+    });
+
+    expect(await screen.findByRole('radio', { name: '23%' })).toHaveProp('accessibilityState', { selected: true });
+    await fireEvent.changeText(screen.getByLabelText('Nazwa'), 'Kubek');
+    await fireEvent.changeText(screen.getByLabelText('Cena brutto (zł)'), '10');
+    await fireEvent.press(screen.getByRole('radio', { name: '8%' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Dodaj produkt' }));
+
+    expect(await screen.findByText('Dodane: „Kubek”.')).toBeTruthy();
+    expect(api.sent('POST /shops/7/products/')[0]).toMatchObject({ name: 'Kubek', tax: '2' });
+  });
+
+  test('an edit sends the VAT rate only when it changed', async () => {
+    const { api } = await openForm('edit', {
+      'GET /shops/7/': presta,
+      'GET /shops/7/products/taxes/': TAXES,
+      'GET /shops/7/products/41/': detail({ tax: '0' }),
+      'PATCH /shops/7/products/41/': detail({ tax: '1' }),
+    });
+
+    expect(await screen.findByRole('radio', { name: 'Bez VAT' })).toHaveProp('accessibilityState', { selected: true });
+    await fireEvent.press(screen.getByRole('radio', { name: '23%' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Zapisz zmiany' }));
+
+    expect(await screen.findByText('Zapisane w sklepie.')).toBeTruthy();
+    expect(api.sent('PATCH /shops/7/products/41/')).toEqual([{ tax: '1' }]);
+  });
+
+  test('variants and shops without VAT have no rate to choose', async () => {
+    await openForm('edit', {
+      'GET /shops/7/': presta,
+      'GET /shops/7/products/taxes/': TAXES,
+      'GET /shops/7/products/41/': detail({ tax: '1', has_variants: true }),
+    });
+
+    expect(await screen.findByText(/warianty z własnymi cenami/)).toBeTruthy();
+    expect(screen.queryByText('Stawka VAT')).toBeNull();
   });
 
   test('names subcategories with their parents and leads to the categories', async () => {

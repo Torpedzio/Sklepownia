@@ -30,7 +30,8 @@ class PlatformInfo:
 
 
 ALL_SECTIONS = (
-    "general", "availability", "shopping", "payments", "shipping", "taxes", "region", "appearance", "documents",
+    "general", "company", "availability", "shopping", "payments", "shipping", "taxes", "region", "appearance",
+    "branding", "documents",
 )
 
 PLATFORMS = {
@@ -69,7 +70,7 @@ PLATFORMS = {
             ("health_check", "Końcowe sprawdzenie"),
         ],
         # Shipping, taxes, region and the shopping rules are set in the PrestaShop panel for now.
-        settings_sections=("general", "availability", "payments", "appearance", "documents"),
+        settings_sections=("general", "company", "availability", "payments", "appearance", "branding", "documents"),
         payment_operators=("przelewy24", "payu"),
     ),
     Platform.MAGENTO: PlatformInfo(
@@ -88,7 +89,7 @@ PLATFORMS = {
             ("health_check", "Końcowe sprawdzenie"),
         ],
         # Opening/closing, shopping rules, theme and (for now) online payments are set in the Magento panel.
-        settings_sections=("general", "payments", "shipping", "taxes", "region", "documents"),
+        settings_sections=("general", "company", "payments", "shipping", "taxes", "region", "branding", "documents"),
         setup_time="około minuty",
     ),
 }

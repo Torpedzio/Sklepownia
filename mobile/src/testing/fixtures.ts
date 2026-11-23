@@ -14,6 +14,7 @@ type Overrides = { [S in keyof ShopSettingsValues]?: Partial<ShopSettingsValues[
 export function shopSettings(overrides: Overrides = {}, extra: Partial<ShopSettings> = {}): ShopSettings {
   const values: ShopSettingsValues = {
     general: { name: 'Palarnia', description: 'Kawa', contact_email: 'kontakt@example.com' },
+    company: { street: '', postal_code: '', city: '', phone: '', tax_id: '' },
     availability: { is_open: true },
     shopping: {
       guest_checkout: true,
@@ -48,6 +49,7 @@ export function shopSettings(overrides: Overrides = {}, extra: Partial<ShopSetti
     taxes: { enabled: false, prices_include_tax: true, standard_rate: '23.00' },
     region: { language: 'pl_PL', currency: 'PLN', country: 'PL', timezone: 'Europe/Warsaw' },
     appearance: { theme: 'storefront' },
+    branding: { logo_url: '', icon_url: '' },
     documents: {
       managed: false,
       seller_name: 'Palarnia Jan Kowalski',
@@ -74,6 +76,7 @@ export function shopSettings(overrides: Overrides = {}, extra: Partial<ShopSetti
     values,
     sections: [
       'general',
+      'company',
       'availability',
       'shopping',
       'payments',
@@ -81,6 +84,7 @@ export function shopSettings(overrides: Overrides = {}, extra: Partial<ShopSetti
       'taxes',
       'region',
       'appearance',
+      'branding',
       'documents',
     ],
     payment_operators: ['przelewy24', 'payu'],

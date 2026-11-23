@@ -16,6 +16,7 @@ from ..orders import (
     Action, Address, Order, OrderDetail, OrderLine, Status as OrderStatus, actions_for, amount, country_name,
     customer_label, from_timestamp, full_name, quantity, shipped_note,
 )
+from ..pictures import LOGO_SHOWN
 from ..shop_settings import OPERATORS
 from . import Platform
 from ..provisioning import packages
@@ -46,6 +47,13 @@ MAIL_PLUGIN = Path(__file__).parent / "files" / "woocommerce" / "sklepownia-mail
 MAIL_PLUGIN_PATH = f"{WP_PATH}/wp-content/mu-plugins/sklepownia-mail.php"
 MAIL_OPTION = "sklepownia_mail"
 
+# Shows the company to customers; its phone and tax number, which WooCommerce doesn't keep, are in COMPANY_OPTION.
+COMPANY_PLUGIN = Path(__file__).parent / "files" / "woocommerce" / "sklepownia-company.php"
+COMPANY_PLUGIN_PATH = f"{WP_PATH}/wp-content/mu-plugins/sklepownia-company.php"
+COMPANY_OPTION = "sklepownia_company"
+# Attachment ids of the pictures added from the app: {"logo", "icon"}.
+PICTURES_OPTION = "sklepownia_pictures"
+
 # Links the published terms and privacy policy under every theme's footer; the pages are in DOCUMENTS_OPTION.
 DOCUMENTS_PLUGIN = Path(__file__).parent / "files" / "woocommerce" / "sklepownia-documents.php"
 DOCUMENTS_PLUGIN_PATH = f"{WP_PATH}/wp-content/mu-plugins/sklepownia-documents.php"
@@ -63,6 +71,7 @@ SETTINGS_OPTIONS = [
     "woocommerce_enable_guest_checkout", "woocommerce_enable_signup_and_login_from_checkout",
     "woocommerce_enable_reviews", "woocommerce_manage_stock", "woocommerce_notify_low_stock_amount",
     "woocommerce_currency", "woocommerce_default_country",
+    "woocommerce_store_address", "woocommerce_store_postcode", "woocommerce_store_city", "sklepownia_company",
     "woocommerce_calc_taxes", "woocommerce_prices_include_tax",
 ]
 
@@ -173,8 +182,12 @@ $online['payu'] += array(
     'client_id' => (string) ($payu[$payu_prefix . 'client_id'] ?? ''),
     'keys' => $filled($payu[$payu_prefix . 'md5'] ?? '') && $filled($payu[$payu_prefix . 'client_secret'] ?? ''),
 );
+// A logo set in the panel may be only in the theme's settings.
+$logo = (int) get_option('site_logo') ?: (int) get_theme_mod('custom_logo');
 echo "\n%(marker)s" . wp_json_encode(array(
     'options' => $options,
+    'logo_url' => $logo ? (string) wp_get_attachment_image_url($logo, 'full') : '',
+    'icon_url' => (string) get_site_icon_url(192),
     'bacs_enabled' => is_array($bacs) && ($bacs['enabled'] ?? 'no') === 'yes',
     'bacs_account' => is_array($accounts) && $accounts ? $accounts[0] : null,
     'cod_enabled' => is_array($cod) && ($cod['enabled'] ?? 'no') === 'yes',
@@ -232,6 +245,81 @@ foreach (WC()->payment_gateways()->payment_gateways() as $id => $gateway) {
     $on = $id === $d['main'] ? $d['enabled'] : ($d['enabled'] && !$d['fresh'] && $gateway->enabled === 'yes');
     $gateway->update_option('enabled', $on ? 'yes' : 'no');
     foreach ($d['options'][$id] ?? array() as $name => $value) { $gateway->update_option($name, $value); }
+}
+"""
+
+# `path` is the picture to show, "" to remove it. Our earlier one leaves the media library; the owner's own stays.
+LOGO_PHP = """
+require_once ABSPATH . 'wp-admin/includes/file.php';
+require_once ABSPATH . 'wp-admin/includes/media.php';
+require_once ABSPATH . 'wp-admin/includes/image.php';
+$id = 0;
+if ($d['path'] !== '') {
+    $copy = wp_tempnam($d['name']);
+    if (!copy($d['path'], $copy)) { throw new Exception('Could not copy the picture'); }
+    $id = media_handle_sideload(array('name' => $d['name'], 'tmp_name' => $copy), 0, get_option('blogname'));
+    if (is_wp_error($id)) { throw new Exception($id->get_error_message()); }
+    update_post_meta($id, '_wp_attachment_image_alt', get_option('blogname'));
+}
+$pictures = get_option('%(pictures)s', array());
+if (!is_array($pictures)) { $pictures = array(); }
+$previous = (int) ($pictures[$d['kind']] ?? 0);
+if ($d['kind'] === 'logo') {
+    // Older themes read theirs, the others the site's.
+    $mail = (string) get_option('woocommerce_email_header_image');
+    if ($id) {
+        set_theme_mod('custom_logo', $id);
+        update_option('site_logo', $id);
+    } else {
+        remove_theme_mod('custom_logo');
+        delete_option('site_logo');
+    }
+    if ($mail === '' || ($previous && $mail === wp_get_attachment_url($previous))) {
+        update_option('woocommerce_email_header_image', $id ? wp_get_attachment_url($id) : '');
+    }
+} else {
+    update_option('site_icon', $id);
+}
+$pictures[$d['kind']] = $id;
+update_option('%(pictures)s', $pictures, false);
+if ($previous && $previous !== $id) { wp_delete_attachment($previous, true); }
+""" % {"pictures": PICTURES_OPTION}
+
+# Astra and Kadence show the shop's name next to a logo, and Astra the logo in its full size, unless told otherwise.
+LOGO_LAYOUT_PHP = """
+$logo = (int) (get_option('site_logo') ?: get_theme_mod('custom_logo'));
+$size = $logo ? wp_get_attachment_metadata($logo) : false;
+$width = $d['width'];
+if (!empty($size['width']) && !empty($size['height'])) {
+    $width = (int) max(1, round($size['width'] * min(1, $d['width'] / $size['width'], $d['height'] / $size['height'])));
+}
+$theme = get_template();
+if ($theme === 'astra') {
+    $s = get_option('astra-settings', array());
+    if (!is_array($s)) { $s = array(); }
+    $shown = $logo ? 0 : 1;
+    if ($logo) {
+        $s['ast-header-responsive-logo-width'] = array('desktop' => $width, 'tablet' => $width, 'mobile' => $width);
+    } else {
+        unset($s['ast-header-responsive-logo-width']);
+    }
+    $s['display-site-title-responsive'] = array('desktop' => $shown, 'tablet' => $shown, 'mobile' => $shown);
+    update_option('astra-settings', $s);
+}
+if ($theme === 'kadence') {
+    if ($logo) {
+        set_theme_mod('logo_layout', array(
+            'include' => array('mobile' => '', 'tablet' => '', 'desktop' => 'logo'),
+            'layout' => array('mobile' => '', 'tablet' => '', 'desktop' => 'standard'),
+        ));
+        set_theme_mod('logo_width', array(
+            'size' => array('mobile' => '', 'tablet' => '', 'desktop' => $width),
+            'unit' => array('mobile' => 'px', 'tablet' => 'px', 'desktop' => 'px'),
+        ));
+    } else {
+        remove_theme_mod('logo_layout');
+        remove_theme_mod('logo_width');
+    }
 }
 """
 
@@ -662,6 +750,8 @@ class WooCommerceProvisioner(WooCommerceProducts, WooCommerceCustomers, WooComme
         def yes(name):
             return options.get(name) == "yes"
 
+        company = options.get(COMPANY_OPTION)
+        company = company if isinstance(company, dict) else {}
         account = data["bacs_account"] or {}
         courier = methods.get("flat_rate", {})
         free = methods.get("free_shipping", {})
@@ -671,6 +761,13 @@ class WooCommerceProvisioner(WooCommerceProducts, WooCommerceCustomers, WooComme
                 "name": text("blogname"),
                 "description": text("blogdescription"),
                 "contact_email": text("woocommerce_email_from_address") or text("admin_email"),
+            },
+            "company": {
+                "street": text("woocommerce_store_address"),
+                "postal_code": text("woocommerce_store_postcode"),
+                "city": text("woocommerce_store_city"),
+                "phone": company.get("phone") or "",
+                "tax_id": company.get("tax_id") or "",
             },
             "availability": {"is_open": not yes("woocommerce_coming_soon")},
             "shopping": {
@@ -717,6 +814,7 @@ class WooCommerceProvisioner(WooCommerceProducts, WooCommerceCustomers, WooComme
                 "timezone": text("timezone_string") or "UTC",
             },
             **({"appearance": {"theme": theme.slug}} if theme else {}),
+            "branding": {"logo_url": data["logo_url"] or "", "icon_url": data["icon_url"] or ""},
         }
 
     def apply_settings(self, shop, changes, values):
@@ -726,6 +824,8 @@ class WooCommerceProvisioner(WooCommerceProducts, WooCommerceCustomers, WooComme
             self._switch_language(shop)
         if theme_changed:
             self.step_install_theme(shop)
+            # The new theme gets the logo; `site_logo` keeps it, but its settings start empty.
+            self._fit_logo(shop)
         if "currency" in region:
             self._set_options(shop, _currency_options(region["currency"]))
         if "country" in region:
@@ -741,6 +841,15 @@ class WooCommerceProvisioner(WooCommerceProducts, WooCommerceCustomers, WooComme
                 "admin_email": general["contact_email"],
                 "woocommerce_email_from_address": general["contact_email"],
                 "woocommerce_email_from_name": general["name"],
+            })
+        if "company" in changes:
+            company = values["company"]
+            self._write_file(shop, COMPANY_PLUGIN_PATH, COMPANY_PLUGIN.read_text())
+            self._set_options(shop, {
+                "woocommerce_store_address": company["street"],
+                "woocommerce_store_postcode": company["postal_code"],
+                "woocommerce_store_city": company["city"],
+                COMPANY_OPTION: {"phone": company["phone"], "tax_id": company["tax_id"]},
             })
         if "availability" in changes:
             self._set_options(shop, {
@@ -929,6 +1038,29 @@ class WooCommerceProvisioner(WooCommerceProducts, WooCommerceCustomers, WooComme
             self._php(shop, ONLINE_GATEWAYS_PHP, {
                 "prefix": plugin.prefix, "main": plugin.main, "enabled": enabled, "fresh": fresh, "options": options,
             })
+
+    def set_logo(self, shop, picture):
+        self._set_picture(shop, "logo", picture)
+        self._fit_logo(shop)
+
+    def set_icon(self, shop, picture):
+        self._set_picture(shop, "icon", picture)
+
+    def _fit_logo(self, shop):
+        self._php(shop, LOGO_LAYOUT_PHP, {"width": LOGO_SHOWN[0], "height": LOGO_SHOWN[1]})
+
+    def _set_picture(self, shop, kind, picture):
+        path = f"/tmp/sklepownia-{kind}.png" if picture else ""
+        if picture:
+            self._upload(shop, path, bytes(picture))
+        try:
+            # The name is the file's in the media library: a new one each time, so browsers don't show the old picture.
+            self._php(shop, LOGO_PHP, {
+                "kind": kind, "path": path, "name": f"{kind}-{secrets.token_hex(4)}.png",
+            })
+        finally:
+            if picture:
+                self._exec(container_name(shop), ["rm", "-f", path])
 
     def publish_documents(self, shop, documents):
         self._write_file(shop, DOCUMENTS_PLUGIN_PATH, DOCUMENTS_PLUGIN.read_text())

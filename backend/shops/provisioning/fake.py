@@ -16,9 +16,9 @@ from ..customers import (
 from ..discounts import Discount, DiscountPage, Kind
 from ..models import Server, Shop, ShopChecklist, ShopCredentials, ShopSettings
 from ..orders import Action, Address, Order, OrderDetail, OrderLine, Status, actions_for, customer_label
-from ..platforms import platform_info
+from ..platforms import Platform, platform_info
 from ..product_categories import TreeCategory
-from ..products import Filter, Image, Product, ProductDetail, ProductPage, page_of
+from ..products import Filter, Image, Product, ProductDetail, ProductPage, TaxOption, TaxOptions, page_of
 from ..remote import NotInShop, ShopApiError
 from ..remote.fake import FakeApi
 from .base import (
@@ -39,6 +39,8 @@ FAKE_SHIPPING = Decimal("14.99")
 # How many made-up products a shop has, newest (highest id) first; more than one page.
 FAKE_PRODUCT_COUNT = 40
 FAKE_CATEGORIES = (TreeCategory("1", "Prezenty"), TreeCategory("2", "Dom"), TreeCategory("3", "Kuchnia", parent="2"))
+
+FAKE_TAXES = TaxOptions((TaxOption("1", "23%"), TaxOption("2", "8%"), TaxOption("0", "Bez VAT")), "1")
 
 FAKE_DISCOUNTS = (
     Discount("3", "DOSTAWA", Kind.OTHER, None, used=4, advanced=True),
@@ -71,6 +73,8 @@ class FakeProvisioner(BaseProvisioner):
     product_edits = {}
     # {shop pk: its TreeCategory list} once changed from the app; FAKE_CATEGORIES until then.
     category_lists = {}
+    # {shop pk: {"logo_url", "icon_url"}} set from the app.
+    pictures = {}
     # {(shop pk, customer id): {field: value}} changed from the app; "deleted" marks an account deleted.
     customer_edits = {}
     # Set by tests: {shop pk: its shops.customers.Review list}.
@@ -122,10 +126,20 @@ class FakeProvisioner(BaseProvisioner):
         stored = ShopSettings.objects.filter(shop=shop).first()
         values = stored.values if stored else shop_settings.default_settings(shop)
         # Like a real shop: only what the platform has.
-        return {section: values[section] for section in platform_info(shop.platform).settings_sections}
+        sections = {section: values[section] for section in platform_info(shop.platform).settings_sections}
+        sections["branding"] = {**sections["branding"], **self.pictures.get(shop.pk, {})}
+        return sections
 
     def apply_settings(self, shop, changes, values):
         self._simulate("apply_settings")
+
+    def set_logo(self, shop, picture):
+        self._simulate("set_logo")
+        self.pictures.setdefault(shop.pk, {})["logo_url"] = f"{shop.url}/logo.png" if picture else ""
+
+    def set_icon(self, shop, picture):
+        self._simulate("set_icon")
+        self.pictures.setdefault(shop.pk, {})["icon_url"] = f"{shop.url}/ikona.png" if picture else ""
 
     def publish_documents(self, shop, documents):
         self._simulate("publish_documents")
@@ -295,6 +309,10 @@ class FakeProvisioner(BaseProvisioner):
         if str(external_id) not in self._product_ids(shop):
             raise NotInShop("Nie ma tego produktu w sklepie.")
         return self._detail(shop, str(external_id))
+
+    def read_tax_options(self, shop):
+        FakeApi(shop).ping()
+        return FAKE_TAXES if shop.platform == Platform.PRESTASHOP else TaxOptions()
 
     def read_categories(self, shop):
         FakeApi(shop).ping()
@@ -506,11 +524,13 @@ class FakeProvisioner(BaseProvisioner):
         key = (shop.pk, external_id)
         if edits.get("created"):
             price, sale, counted, variants = edits["price"], edits.get("sale_price"), key in self.stocks, False
+            tax = edits.get("tax") or FAKE_TAXES.default
             fields = {"name": edits["name"], "sku": edits.get("sku", ""), "visible": edits.get("visible", True),
                       "description": edits.get("description", ""), "categories": edits.get("categories", [])}
             stock = self.stocks.get(key, 0)
         else:
             rng = random.Random(f"{shop.pk}:product:{number}")
+            tax = edits.get("tax", FAKE_TAXES.default)
             price = Decimal(rng.randrange(1900, 19900)) / 100
             sale = (price * Decimal("0.8")).quantize(Decimal("0.01")) if number % 4 == 0 else None
             # Setting the stock from the app starts counting it.
@@ -533,7 +553,7 @@ class FakeProvisioner(BaseProvisioner):
             categories=tuple(names[id] for id in fields["categories"] if id in names),
             url=f"{shop.url}/produkt/{external_id}/" if fields["visible"] else "",
             description=fields["description"], formatted_description=number % 13 == 0,
-            images=tuple(images),
+            images=tuple(images), tax=tax if shop.platform == Platform.PRESTASHOP else None,
         )
 
     def change_order(self, shop, order, action, *, tracking_number="", carrier=""):

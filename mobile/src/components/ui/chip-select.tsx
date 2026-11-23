@@ -10,10 +10,11 @@ type ChipSelectProps = {
   options: Choice[];
   value: string;
   onChange: (value: string) => void;
+  hint?: string;
   error?: string;
 };
 
-export function ChipSelect({ label, options, value, onChange, error }: ChipSelectProps) {
+export function ChipSelect({ label, options, value, onChange, hint, error }: ChipSelectProps) {
   return (
     <View style={styles.container}>
       <ThemedText type="smallBold">{label}</ThemedText>
@@ -28,6 +29,7 @@ export function ChipSelect({ label, options, value, onChange, error }: ChipSelec
           />
         ))}
       </View>
+      <Hint text={hint} />
       <FieldError error={error} />
     </View>
   );
@@ -64,11 +66,7 @@ export function ChipMultiSelect({ label, options, values, onChange, hint, error 
           );
         })}
       </View>
-      {hint ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          {hint}
-        </ThemedText>
-      ) : null}
+      <Hint text={hint} />
       <FieldError error={error} />
     </View>
   );
@@ -103,6 +101,14 @@ function Chip({
       </ThemedText>
     </Pressable>
   );
+}
+
+function Hint({ text }: { text?: string }) {
+  return text ? (
+    <ThemedText type="small" themeColor="textSecondary">
+      {text}
+    </ThemedText>
+  ) : null;
 }
 
 function FieldError({ error }: { error?: string }) {

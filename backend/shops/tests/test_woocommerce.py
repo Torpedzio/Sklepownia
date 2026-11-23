@@ -178,8 +178,11 @@ def wordpress_state(**overrides):
             "woocommerce_enable_reviews": "yes", "woocommerce_manage_stock": "no",
             "woocommerce_notify_low_stock_amount": "4", "woocommerce_currency": "EUR",
             "woocommerce_default_country": "DE:BE", "woocommerce_calc_taxes": "yes",
-            "woocommerce_prices_include_tax": "no",
+            "woocommerce_prices_include_tax": "no", "woocommerce_store_address": "Kantstraße 1",
+            "woocommerce_store_postcode": "10623", "woocommerce_store_city": "Berlin",
+            "sklepownia_company": {"phone": "030 123456", "tax_id": "DE123456789"},
         },
+        "logo_url": "https://palarnia.example.com/logo.png", "icon_url": "",
         "bacs_enabled": True,
         "bacs_account": {"account_name": "Jan", "account_number": "", "iban": "DE89370400440532013000", "bank_name": ""},
         "cod_enabled": False,
@@ -206,6 +209,8 @@ def test_read_settings_turns_wordpress_options_into_sections(provisioner, shell,
 
     assert values == {
         "general": {"name": "Palarnia", "description": "Kawa", "contact_email": "admin@example.com"},
+        "company": {"street": "Kantstraße 1", "postal_code": "10623", "city": "Berlin", "phone": "030 123456",
+                    "tax_id": "DE123456789"},
         "availability": {"is_open": False},
         "shopping": {
             "guest_checkout": True, "signup_at_checkout": False, "reviews": True,
@@ -226,12 +231,13 @@ def test_read_settings_turns_wordpress_options_into_sections(provisioner, shell,
         "taxes": {"enabled": True, "prices_include_tax": False, "standard_rate": "19.00"},
         "region": {"language": "pl_PL", "currency": "EUR", "country": "DE", "timezone": "Europe/Warsaw"},
         "appearance": {"theme": "astra"},
+        "branding": {"logo_url": "https://palarnia.example.com/logo.png", "icon_url": ""},
     }
 
 
 def test_read_settings_leaves_out_what_the_shop_does_not_have(provisioner, shell, shop):
     state = json.loads(wordpress_state(methods={}, tax_rate=None, bacs_account=None).split(OUTPUT_MARKER)[1])
-    state["options"].update({"stylesheet": "twentytwentyfive", "WPLANG": "", "woocommerce_notify_low_stock_amount": False})
+    state["options"].update({"sklepownia_company": False, "stylesheet": "twentytwentyfive", "WPLANG": "", "woocommerce_notify_low_stock_amount": False})
     shell.on_php("bacs_account", output=OUTPUT_MARKER + json.dumps(state))
 
     values = provisioner.read_settings(shop)
@@ -243,6 +249,7 @@ def test_read_settings_leaves_out_what_the_shop_does_not_have(provisioner, shell
     assert values["region"]["language"] == "en_US"
     assert values["shopping"]["low_stock_threshold"] == 2
     assert values["payments"]["bank_account_number"] == ""
+    assert (values["company"]["phone"], values["company"]["tax_id"]) == ("", "")
 
 
 def test_apply_settings_touches_only_changed_sections(provisioner, shell, shop):
@@ -336,6 +343,9 @@ def test_new_language_country_and_theme_are_applied_in_order(provisioner, shell,
     # The theme is switched after the language, and the sidebar rebuilt once, for the new theme.
     assert shell.position("site", "switch-language", "de_DE") < shell.position("theme", "activate", "astra")
     assert shell.position("theme", "activate", "astra") < shell.position("widget", "add")
+    # A logo the shop has is fitted into the new theme.
+    [(_, size)] = shell.php("ast-header-responsive-logo-width")
+    assert size == {"width": 240, "height": 80}
     assert {args[3] for args in shell.wp() if args[:2] == ["widget", "add"]} == {"astra-woo-shop-sidebar"}
     assert [args[2] for args in shell.wp() if args[:2] == ["widget", "add"]][-1] == "woocommerce_rating_filter"
     assert shell.options()["woocommerce_default_country"] == "DE"

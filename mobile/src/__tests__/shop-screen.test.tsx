@@ -265,12 +265,12 @@ test('the tips open the right page of the WordPress panel', async () => {
     'GET /shops/7/admin-access/': { admin_url: 'http://palarnia.localhost:8080/wp-admin/', sent_to: 'a@example.com' },
   });
 
-  expect(await screen.findByText('Uzupełnij dane firmy')).toBeTruthy();
-  await fireEvent.press(await screen.findByRole('button', { name: 'Uzupełnij dane firmy: otwórz w panelu sklepu' }));
-
-  expect(openURL).toHaveBeenCalledWith(
-    'http://palarnia.localhost:8080/wp-admin/admin.php?page=wc-settings&tab=general',
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Sprzedaż' }));
+  await fireEvent.press(
+    await screen.findByRole('button', { name: 'Pozwól Google znaleźć sklep: otwórz w panelu sklepu' }),
   );
+
+  expect(openURL).toHaveBeenCalledWith('http://palarnia.localhost:8080/wp-admin/options-reading.php');
 });
 
 test('a tip about what the app does leads to the app, not to the panel', async () => {
@@ -287,6 +287,17 @@ test('a tip about what the app does leads to the app, not to the panel', async (
   expect(screen.queryByRole('button', { name: 'Dodaj swoje produkty: otwórz w panelu sklepu' })).toBeNull();
 });
 
+test('the first tip opens the company details in the app', async () => {
+  await open(shopDetail(), { 'GET /shops/7/settings/': shopSettings() });
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Uzupełnij dane firmy: otwórz w aplikacji' }));
+
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/shops/[id]/settings',
+    params: { id: '7', section: 'dane-firmy' },
+  });
+});
+
 test('a Magento shop gets tips for its own panel, which open its start page', async () => {
   const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
   const magento = shopDetail({ platform: 'magento', platform_display: 'Magento', panel_name: 'panel Magento' });
@@ -295,12 +306,15 @@ test('a Magento shop gets tips for its own panel, which open its start page', as
     'GET /shops/7/admin-access/': { admin_url: 'http://palarnia.localhost:8080/admin_k3x9/', sent_to: 'a@example.com' },
   });
 
-  expect(await screen.findByText('Sklepy → Konfiguracja → Ogólne → Informacje o sklepie')).toBeTruthy();
-  await fireEvent.press(await screen.findByRole('button', { name: 'Uzupełnij dane firmy: otwórz w panelu sklepu' }));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Sprzedaż' }));
+  expect(await screen.findByText('Zawartość → Wygląd → Konfiguracja')).toBeTruthy();
+  await fireEvent.press(
+    await screen.findByRole('button', { name: 'Pozwól Google znaleźć sklep: otwórz w panelu sklepu' }),
+  );
 
   // Magento panel pages need a session key, so the tip opens the start page.
   expect(openURL).toHaveBeenCalledWith('http://palarnia.localhost:8080/admin_k3x9/');
-  expect(screen.queryByText('WooCommerce → Ustawienia → Ogólne')).toBeNull();
+  expect(screen.queryByText('Ustawienia → Czytanie')).toBeNull();
 });
 
 describe('team', () => {

@@ -12,7 +12,9 @@ from shops.provisioning.base import ProductCount, ProvisioningError
 pytestmark = pytest.mark.django_db
 
 COUNT_PRODUCTS = "shops.provisioning.fake.FakeProvisioner.count_products"
-ALL_STEPS = ["payments", "shipping", "documents", "products", "sample_products", "notifications", "test_order"]
+ALL_STEPS = [
+    "payments", "shipping", "company", "documents", "logo", "products", "sample_products", "notifications", "test_order",
+]
 
 
 @pytest.fixture(autouse=True)
@@ -128,6 +130,21 @@ def test_steps_tick_off_from_the_settings(auth_client, shop, counts, django_capt
     assert not steps(data)["products"]
 
 
+def test_the_company_needs_its_whole_address_and_the_logo_only_to_be_there(auth_client, shop, counts,
+                                                                           django_capture_on_commit_callbacks):
+    get_checklist(auth_client, shop, django_capture_on_commit_callbacks)
+    set_settings(shop, "company", city="Warszawa", phone="600 100 200")
+    set_settings(shop, "branding", icon_url="https://example.com/ikona.png")
+    data = get_checklist(auth_client, shop, django_capture_on_commit_callbacks)
+    assert not steps(data)["company"] and not steps(data)["logo"]
+
+    set_settings(shop, "company", street="ul. Prosta 20", postal_code="00-850")
+    set_settings(shop, "branding", logo_url="https://example.com/logo.png")
+
+    data = get_checklist(auth_client, shop, django_capture_on_commit_callbacks)
+    assert steps(data)["company"] and steps(data)["logo"]
+
+
 def test_an_online_payment_operator_ticks_off_the_payments(auth_client, shop, counts,
                                                            django_capture_on_commit_callbacks):
     get_checklist(auth_client, shop, django_capture_on_commit_callbacks)
@@ -241,7 +258,9 @@ def test_only_the_steps_the_platform_and_the_shop_have(new_shop, auth_client, co
     data = get_checklist(auth_client, prestashop, django_capture_on_commit_callbacks)
 
     # PrestaShop's shipping is set in its panel, and this shop got no samples.
-    assert [step["key"] for step in data["steps"]] == ["payments", "documents", "products", "notifications", "test_order"]
+    assert [step["key"] for step in data["steps"]] == [
+        "payments", "company", "documents", "logo", "products", "notifications", "test_order",
+    ]
 
 
 def test_hiding_the_list_stops_the_counting_until_it_is_shown_again(auth_client, shop, counts,

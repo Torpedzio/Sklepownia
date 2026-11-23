@@ -28,7 +28,7 @@ backend/
 │   ├── discounts.py   kody rabatowe w sklepie: lista, dodawanie, zmiana, włączanie, usuwanie
 │   ├── customers.py   klienci sklepu czytani z API: lista, karta, sprostowanie danych, usunięcie konta
 │   ├── customer_export.py  kopia danych klienta (RODO): PDF i JSON spod podpisanego linku
-│   ├── pictures.py    zdjęcie produktu z aplikacji przygotowane dla sklepu (JPEG, rozmiar, bez metadanych)
+│   ├── pictures.py    zdjęcie produktu, logo i ikona z aplikacji przygotowane dla sklepu (rozmiar, bez metadanych)
 │   ├── sales.py       kopia zamówień ze sklepów i podsumowanie sprzedaży dla aplikacji
 │   ├── checklist.py   lista startowa nowego sklepu: kroki odhaczane same i liczenie produktów
 │   ├── backups.py     kopie zapasowe: kopia, przywrócenie, nocny przebieg, przechowywanie, lista dla aplikacji
@@ -188,6 +188,26 @@ Przebieg: [architektura.md](architektura.md#ustawienia-działającego-sklepu). S
   motywu albo opinii (filtr ocen istnieje tylko przy włączonych opiniach).
 - Produkty przykładowe mają metadane `_sklepownia_sample`. Starsze sklepy rozpoznaje się po nazwie „Przykładowy produkt N”.
 
+Dane firmy (sekcja `company`) i obrazki sklepu (sekcja `branding`), na wszystkich platformach:
+
+- Obrazek z `POST logo/` albo `icon/` przygotowuje od razu [pictures.py](../backend/shops/pictures.py), a do workera
+  niesie go `ShopOperation.picture`; `_finish` czyści to pole po każdej operacji, a `start_operation` po operacjach,
+  które nigdy się nie skończyły. Worker woła `set_logo` albo `set_icon` provisionera i odczytuje ustawienia, więc
+  `branding` ma adresy ze sklepu. Każdy plik ma nową losową nazwę, żeby przeglądarki nie pokazywały starego, a nasze
+  wcześniejsze pliki są usuwane; wgranych w panelu nie ruszamy.
+- Dane firmy nie przyjmują `< > { }`, bo trafiają do stron i szablonów e-maili sklepu.
+- WooCommerce: adres w polach sklepu WooCommerce, telefon i NIP w opcji `sklepownia_company`. Klientom pokazuje je
+  wtyczka mu-plugin [sklepownia-company.php](../backend/shops/platforms/files/woocommerce/sklepownia-company.php)
+  pod stopką każdego motywu i w stopce e-maili. Logo idzie do biblioteki mediów, do `site_logo` i `custom_logo` oraz do
+  e-maili (chyba że właściciel wybrał tam inne). Astra i Kadence dostają szerokość logo i ukrytą nazwę obok niego
+  (`LOGO_LAYOUT_PHP`, także po zmianie motywu).
+- PrestaShop: dane w „Kontakt → Sklepy”, NIP jako wiersz pola „numer rejestracyjny” (`PS_SHOP_DETAILS`, inne wiersze
+  zostają), które sklep pokazuje na fakturach, a nie w stopce. Logo w trzech plikach: nagłówek, e-maile, faktury
+  (JPEG na białym tle); ikona jako `.ico`. Bez logo wraca `logo.png` PrestaShop, bo bez żadnego psuje się nagłówek.
+  Zmiana motywu wyłącza z powrotem moduły z treścią przykładową (`DEMO_MODULES`), które motyw włącza.
+- Magento: dane w „Informacje o sklepie”, a pod stopką nasz wiersz w `design/footer/absolute_footer` (HTML właściciela
+  zostaje). Logo w nagłówku i w e-mailach, z rozmiarem z `pictures.shown_size`. Odczyt prosto z `core_config_data`.
+
 Płatności online (Przelewy24, PayU) na WooCommerce i PrestaShop:
 
 - Operatorzy platformy są w `payment_operators` w `platforms.py`, a ich pola w `PaymentsSection` i `OPERATORS`
@@ -333,8 +353,9 @@ Pola odpowiedzi: [api.md](api.md#produkty).
   `associations`), tylko w domyślnym języku. Cena netto z brutto według stawki grupy podatkowej produktu
   w domyślnym kraju (`tax_rules`, `taxes`). Promocja: ogólna cena specjalna (każdy koszyk, klient, grupa, kraj,
   waluta, od 1 sztuki) z kwotą obniżki brutto; zmiana usuwa poprzednią ogólną, inne zostają. Kategorie zawsze
-  z kategorią strony głównej, pierwsza wybrana jest domyślną. Nowy produkt bez grupy podatkowej, z `link_rewrite`
-  z nazwy; odkrycie produktu z `visibility=none` ustawia `both`. Przyjazny adres nie zmienia się przy zmianie nazwy.
+  z kategorią strony głównej, pierwsza wybrana jest domyślną. Stawka VAT (`tax`) to grupa podatkowa
+  (`id_tax_rules_group`, `0` bez podatku): `read_tax_options` zwraca aktywne grupy ze stawką w domyślnym kraju, a zmiana
+  przelicza cenę netto, żeby brutto zostało. Nowy produkt z `link_rewrite` z nazwy; odkrycie produktu z `visibility=none` ustawia `both`. Przyjazny adres nie zmienia się przy zmianie nazwy.
 - Magento: zmiana przez `POST products` z `id` (nie `PUT products/{sku}`: API nadpisuje SKU z adresu, więc nowe SKU
   by się nie zapisało, a ukośnika w SKU adres nie przyjmuje). Koniec promocji: `special-price-delete`, bo pusta
   `special_price` w produkcie się nie zapisuje. Nowy produkt: zestaw atrybutów 4, strona główna (website 1),
@@ -713,6 +734,7 @@ Ustawienia testowe są w [conftest.py](../backend/conftest.py) i nie zależą od
 | `shops/tests/test_connection.py` | Odnawianie klucza API: kiedy się zaczyna, przerwy między próbami, błędy, sklepy bez klucza |
 | `shops/tests/test_discounts.py` | Kody rabatowe: lista, stany, dodawanie, zmiana, kody z panelu, obsługa, historia i zapytania do API każdej platformy |
 | `shops/tests/test_product_images.py` | Zdjęcia produktu: przygotowanie pliku, dodanie, główne, usunięcie, limit, obsługa, historia i zapytania do API każdej platformy |
+| `shops/tests/test_branding.py` | Dane firmy, logo i ikona: walidacja, operacje, przygotowanie plików, dostęp i to, co dostaje sklep każdej platformy |
 | `shops/tests/test_documents.py` | Regulamin i polityka prywatności: dane z faktur, publikacja przy włączeniu i po zmianach, wymagane pola i formaty, tylko Polska, podgląd, treść wzorów, polecenie `publish_shop_documents`, krok listy startowej |
 | `shops/tests/test_online_payments.py` | Płatności online w ustawieniach: klucze tylko w drodze do sklepu (szyfrowane, czyszczone, ukryte w historii), wymagane pola, nowy tryb, format, Magento |
 | `shops/tests/test_backups.py` | Kopie zapasowe: lista i limit kopii właściciela, przywrócenie z kopią stanu sprzed niego i powrotem po błędzie, odczyt sklepu po przywróceniu, noc, przechowywanie, uzgadnianie z repozytorium, usunięcie sklepu i konta, polecenia, kontener narzędzia restic |

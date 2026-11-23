@@ -76,7 +76,7 @@ class ShopOperationAdmin(admin.ModelAdmin):
     list_filter = ["kind", "status"]
     search_fields = ["shop__name", "shop__slug"]
     # Payment keys in transit to the shop: nobody reads them here.
-    exclude = ["secrets"]
+    exclude = ["secrets", "picture"]
     readonly_fields = [
         "shop", "kind", "status", "changes", "result", "error", "requested_by", "created_at", "started_at", "finished_at",
     ]
