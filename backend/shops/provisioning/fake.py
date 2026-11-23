@@ -9,6 +9,10 @@ from django.conf import settings
 from django.utils import timezone
 
 from .. import shop_settings
+from ..customers import (
+    GUEST_PREFIX, Customer, CustomerDetail, CustomerOrder, CustomerPage, guest, guest_order_id,
+    newest, same_email,
+)
 from ..models import Server, Shop, ShopChecklist, ShopCredentials, ShopSettings
 from ..orders import Action, Address, Order, OrderDetail, OrderLine, Status, actions_for, customer_label
 from ..platforms import platform_info
@@ -27,6 +31,8 @@ FAKE_PEOPLE = (
     ("Tomasz", "Bąk"),
 )
 FAKE_CUSTOMERS = tuple(customer_label(first, last) for first, last in FAKE_PEOPLE)
+# The last of the people always buys without an account.
+FAKE_ACCOUNTS = len(FAKE_PEOPLE) - 1
 FAKE_PRODUCTS = ("Kubek ceramiczny", "Świeca sojowa", "Notes w kratkę", "Torba lniana", "Herbata zielona")
 FAKE_SHIPPING = Decimal("14.99")
 # How many made-up products a shop has, newest (highest id) first; more than one page.
@@ -58,6 +64,10 @@ class FakeProvisioner(BaseProvisioner):
     product_edits = {}
     # {shop pk: its TreeCategory list} once changed from the app; FAKE_CATEGORIES until then.
     category_lists = {}
+    # {(shop pk, customer id): {field: value}} changed from the app; "deleted" marks an account deleted.
+    customer_edits = {}
+    # Set by tests: {shop pk: its shops.customers.Review list}.
+    customer_reviews = {}
 
     def run_step(self, key, shop):
         time.sleep(settings.FAKE_PROVISIONER_STEP_DELAY)
@@ -240,15 +250,12 @@ class FakeProvisioner(BaseProvisioner):
         names = rng.sample(FAKE_PRODUCTS, min(count, len(FAKE_PRODUCTS)))
         prices = [(products / len(names)).quantize(Decimal("0.01"))] * len(names)
         prices[-1] = products - sum(prices[:-1])
-        address = Address(
-            name=f"{first} {last}", company="", lines=(f"ul. Polna {rng.randint(1, 80)}",), postcode="00-950",
-            city="Warszawa", country="Polska", phone=f"+48 600 {rng.randint(100, 999)} {rng.randint(100, 999)}",
-        )
+        address = self._fake_address(rng, first, last)
         return OrderDetail(
             external_id=order.external_id, number=order.number, status=order.status, currency=order.currency,
             products_total=products, shipping_total=shipping, discount_total=Decimal("0.00"), total=order.total,
             payment_method="Przelew bankowy", shipping_method="Kurier" if shipping else "Odbiór osobisty",
-            customer_name=address.name, email=f"{first.lower()}@example.com", phone=address.phone,
+            customer_name=address.name, email=_email(first), phone=address.phone,
             billing=address, shipping=address,
             lines=tuple(
                 OrderLine(name=name, sku=f"SKU-{index + 1:03}", quantity=1, price=price, total=price)
@@ -344,6 +351,93 @@ class FakeProvisioner(BaseProvisioner):
         self._fail_at("delete_product", shop)
         self.product_edits[(shop.pk, product.external_id)] = {"deleted": True}
 
+    def read_customers(self, shop, *, query, offset, limit):
+        """FAKE_PEOPLE, the first one newest."""
+        FakeApi(shop).ping()
+        words = query.casefold().split()
+        rows = [
+            customer for customer in self._accounts(shop)
+            if all(word in f"{customer.name} {customer.email}".casefold() for word in words)
+        ]
+        page, has_more = page_of(rows[offset:offset + limit + 1], limit)
+        return CustomerPage(
+            customers=tuple(Customer(**{
+                name: getattr(row, name) for name in Customer.__dataclass_fields__
+            }) for row in page),
+            has_more=has_more,
+        )
+
+    def find_guest(self, shop, email):
+        person = next((person for person in FAKE_PEOPLE if same_email(_email(person[0]), email)), None)
+        orders = self._customer_orders(shop, person)[0] if person else ()
+        if not orders:
+            return None
+        return Customer(f"{GUEST_PREFIX}{orders[0].external_id}", name=" ".join(person), email=_email(person[0]))
+
+    def read_customer(self, shop, external_id):
+        FakeApi(shop).ping()
+        order_id = guest_order_id(external_id)
+        if order_id is None:
+            customer = next((row for row in self._accounts(shop) if row.external_id == external_id), None)
+            if customer is None:
+                raise NotInShop("Nie ma takiego klienta w sklepie.")
+            return customer
+        order = self.read_order(shop, order_id)
+        account = next((row for row in self._accounts(shop) if same_email(row.email, order.email)), None)
+        if account is not None:
+            return account
+        person = next(person for person in FAKE_PEOPLE if _email(person[0]) == order.email)
+        return guest(order, *self._customer_orders(shop, person))
+
+    def update_customer(self, shop, customer, changes):
+        self._fail_at("update_customer", shop)
+        self.customer_edits.setdefault((shop.pk, customer.external_id), {}).update(changes)
+
+    def delete_customer(self, shop, customer):
+        self._fail_at("delete_customer", shop)
+        self.customer_edits[(shop.pk, customer.external_id)] = {"deleted": True}
+
+    def read_customer_reviews(self, shop, customer):
+        FakeApi(shop).ping()
+        return tuple(self.customer_reviews.get(shop.pk, ()))
+
+    def _accounts(self, shop):
+        accounts = []
+        for index, person in enumerate(FAKE_PEOPLE[:FAKE_ACCOUNTS]):
+            id = str(FAKE_ACCOUNTS - index)
+            edits = self.customer_edits.get((shop.pk, id), {})
+            if edits.get("deleted"):
+                continue
+            first, last = edits.get("first_name", person[0]), edits.get("last_name", person[1])
+            orders, more = self._customer_orders(shop, person)
+            address = self._fake_address(random.Random(f"{shop.pk}:customer:{id}"), *person)
+            accounts.append(CustomerDetail(
+                external_id=id, name=f"{first} {last}", email=edits.get("email", _email(person[0])),
+                registered_at=shop.created_at - timedelta(days=index + 1), first_name=first, last_name=last,
+                phone=address.phone, addresses=(address,),
+                # Like on a real platform: WooCommerce doesn't keep it.
+                newsletter=None if shop.platform == "woocommerce" else edits.get("newsletter", index % 2 == 0),
+                other=(("Login", first.lower()),), orders=orders, more_orders=more,
+            ))
+        return accounts
+
+    @staticmethod
+    def _customer_orders(shop, person):
+        return newest(
+            CustomerOrder(
+                external_id=order.external_id, number=order.number, status=order.status, total=order.total,
+                currency=order.currency, placed_at=order.placed_at,
+            )
+            for order in shop.orders.filter(customer=customer_label(*person))
+        )
+
+    @staticmethod
+    def _fake_address(rng, first, last):
+        return Address(
+            name=f"{first} {last}", company="", lines=(f"ul. Polna {rng.randint(1, 80)}",), postcode="00-950",
+            city="Warszawa", country="Polska", phone=f"+48 600 {rng.randint(100, 999)} {rng.randint(100, 999)}",
+        )
+
     def _fail_at(self, step, shop):
         FakeApi(shop).ping()
         if settings.FAKE_PROVISIONER_FAIL_AT_STEP == step:
@@ -415,3 +509,7 @@ class FakeProvisioner(BaseProvisioner):
         time.sleep(settings.FAKE_PROVISIONER_STEP_DELAY)
         if key == settings.FAKE_PROVISIONER_FAIL_AT_STEP:
             raise ProvisioningError(f"Symulowany błąd: {key}")
+
+
+def _email(first_name):
+    return f"{first_name.lower()}@example.com"

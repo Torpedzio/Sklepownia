@@ -26,6 +26,7 @@ from ..provisioning.container import (
 )
 from ..remote import KEY_NAME, ShopApiError
 from ..remote.magento import MagentoApi
+from .magento_customers import MagentoCustomers
 from .magento_products import MagentoProducts
 from .woocommerce import _money
 
@@ -100,7 +101,7 @@ ORDER_STATES = {
 }
 
 
-class MagentoProvisioner(MagentoProducts, ContainerProvisioner):
+class MagentoProvisioner(MagentoProducts, MagentoCustomers, ContainerProvisioner):
     START_FAILED = "Magento nie wystartował."
     API = MagentoApi
     VOLUME_PATH = DATA_PATH

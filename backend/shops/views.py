@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db.models import Count, Q
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -14,7 +14,10 @@ from accounts.permissions import IsEmailVerified
 from billing.models import Plan
 from config.pictures import InvalidPicture
 
-from . import backups, checklist, documents, history, orders, product_categories, products, sales, services, shop_settings, team
+from . import (
+    backups, checklist, customer_export, customers, documents, history, orders, product_categories, products, sales,
+    services, shop_settings, team,
+)
 from .choices import MAX_CATEGORY_COUNT, MIN_CATEGORY_COUNT, VAT_RATES, Country, Currency, Industry, Language, Timezone
 from .models import (
     InvalidTransition, Shop, ShopCredentials, ShopEvent, ShopInvitation, ShopOperation, ShopOrder, ShopOrderNote,
@@ -48,7 +51,11 @@ from .serializers import (
     ProductStockSerializer,
     ProductWriteSerializer,
     CategoryWriteSerializer,
+    CustomerExportSerializer,
+    CustomerWriteSerializer,
     ShopCategoriesSerializer,
+    ShopCustomerDetailSerializer,
+    ShopCustomersSerializer,
     ShopProductDetailSerializer,
     ShopProductsSerializer,
     ShopOrderDetailSerializer,
@@ -72,14 +79,16 @@ VERIFIED_ACTIONS = (
     "shop_order", "shop_order_action", "shop_order_notes", "shop_order_note", "shop_products", "shop_product",
     "shop_product_stock", "shop_product_categories", "shop_product_create", "shop_product_update",
     "shop_product_delete", "shop_product_image_add", "shop_product_image_main", "shop_product_image",
-    "shop_category_create", "shop_category", "shop_category_delete",
+    "shop_category_create", "shop_category", "shop_category_delete", "shop_customers", "shop_customer",
+    "shop_customer_update", "shop_customer_delete", "shop_customer_export",
 )
 # What the staff may do in a shop they serve; the rest (settings, backups, panel access, deletion…) is the owner's.
 STAFF_ACTIONS = (
     "list", "retrieve", "shop_sales", "refresh_sales", "shop_orders", "shop_order", "shop_order_action",
     "shop_order_notes", "shop_order_note", "shop_products", "shop_product", "shop_product_stock",
     "shop_product_categories", "shop_product_create", "shop_product_update", "shop_product_image_add",
-    "shop_product_image_main", "shop_product_image", "shop_category_create", "shop_category", "leave",
+    "shop_product_image_main", "shop_product_image", "shop_category_create", "shop_category", "shop_customers",
+    "shop_customer", "shop_customer_update", "leave",
 )
 OPERATION_HISTORY_LENGTH = 20
 HISTORY_PAGE = 30
@@ -89,6 +98,12 @@ BACKUP_LIMIT = "Na dziś to już wszystkie kopie, które możesz zrobić sam. Ko
 NOT_ACTIVE = "Ustawienia można zmieniać, gdy sklep działa."
 ORDER_NOT_ACTIVE = "Szczegóły zamówienia zobaczysz, gdy sklep działa."
 ORDER_CHANGE_NOT_ACTIVE = "Zamówienie zmienisz, gdy sklep działa."
+CUSTOMERS_NOT_ACTIVE = "Klientów zobaczysz, gdy sklep działa."
+CUSTOMER_NOT_FOUND = "Sklep nie ma już tego klienta."
+NO_ACCOUNT = "Ten klient kupuje bez konta: jego dane są tylko w zamówieniach."
+CUSTOMER_EMAIL_TAKEN = "Inny klient tego sklepu ma już ten adres."
+NEWSLETTER_UNKNOWN = "Ten sklep nie prowadzi zgody na newsletter."
+EXPORT_LINK_EXPIRED = "Link do kopii danych wygasł. Przygotuj ją ponownie w aplikacji, na karcie klienta."
 PRODUCTS_NOT_ACTIVE = "Produkty zobaczysz, gdy sklep działa."
 CATEGORY_NOT_FOUND = "Sklep nie ma takiej kategorii."
 CATEGORY_NAME_TAKEN = "W tym miejscu jest już kategoria o takiej nazwie."
@@ -108,6 +123,37 @@ ORDER_NOT_FOUND = "Sklep nie ma takiego zamówienia."
 PANEL_NOT_READY = "Panel będzie dostępny, gdy sklep zostanie założony."
 PLAN_REQUIRED = "Wybierz plan, żeby zakładać sklepy."
 BUSY = "Sklep jeszcze zapisuje poprzednie zmiany. Spróbuj za chwilę."
+
+
+def _orders_open(numbers):
+    listed = ", ".join(numbers[:5]) + (" i inne" if len(numbers) > 5 else "")
+    return f"Konto usuniesz po zakończeniu zamówień w toku: {listed}. Zrealizuj je albo anuluj."
+
+
+def customer_export_file(request, token):
+    """The file behind a link from shop_customer_export."""
+    try:
+        file = customer_export.from_link(token)
+    except customer_export.LinkExpired:
+        return _export_error(EXPORT_LINK_EXPIRED, 404)
+    except NotInShop:
+        return _export_error(CUSTOMER_NOT_FOUND, 404)
+    except ShopApiError as exc:
+        return _export_error(str(exc), 503)
+    response = HttpResponse(file.content, content_type=file.content_type)
+    disposition = "inline" if file.content_type == "application/pdf" else "attachment"
+    response["Content-Disposition"] = f'{disposition}; filename="{file.name}"'
+    return _unindexed(response)
+
+
+def _export_error(text, status_code):
+    return _unindexed(HttpResponse(text, status=status_code, content_type="text/plain; charset=utf-8"))
+
+
+def _unindexed(response):
+    response["Cache-Control"] = "private, no-store"
+    response["X-Robots-Tag"] = "noindex"
+    return response
 
 
 def plural_shops(count):
@@ -880,13 +926,113 @@ class ShopViewSet(
             self._product_payload(shop, products.set_main_image(shop, product_id, image_id, request.user)),
         ))
 
+    CUSTOMER_ERRORS = {
+        404: OpenApiResponse(description="Sklep nie ma takiego klienta."),
+        409: OpenApiResponse(description="Sklep nie działa albo klient nie ma konta."),
+        503: PRODUCT_ERRORS[503],
+    }
+    CUSTOMER_ID = OpenApiParameter(
+        "customer_id", str, OpenApiParameter.PATH, description="external_id klienta, np. 12 albo order-34.",
+    )
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("q", str, description="Fragment imienia, nazwiska albo e-maila; pełny e-mail znajduje też "
+                                                   "kupującego bez konta."),
+            OpenApiParameter("page", int, description="Strona listy, od 1."),
+        ],
+        responses={200: ShopCustomersSerializer, **CUSTOMER_ERRORS},
+        operation_id="shops_customers_list",
+    )
+    @action(detail=True, methods=["get"], url_path="customers")
+    def shop_customers(self, request, pk=None):
+        """The accounts, read from the shop now; customers' data is never stored by the platform."""
+        shop = self.get_object()
+        page = request.query_params.get("page", "1")
+        if not page.isdigit() or not 1 <= int(page) <= 1000:
+            return Response({"page": ["Podaj numer strony od 1."]}, status=status.HTTP_400_BAD_REQUEST)
+        query = request.query_params.get("q", "")[:100]
+        return self._with_customers(shop, lambda: Response(
+            ShopCustomersSerializer(customers.listing(shop, query=query, page=int(page))).data,
+        ))
+
+    @extend_schema(
+        parameters=[CUSTOMER_ID], responses={200: ShopCustomerDetailSerializer, **CUSTOMER_ERRORS},
+        operation_id="shops_customer_retrieve",
+    )
+    @action(detail=True, methods=["get"], url_path=r"customers/(?P<customer_id>(?:order-)?[0-9]{1,20})")
+    def shop_customer(self, request, pk=None, customer_id=None):
+        """For an order's id, the account with the order's address when there is one (its `external_id` is returned)."""
+        shop = self.get_object()
+        return self._with_customers(shop, lambda: Response(
+            self._customer_payload(shop, customers.read(shop, customer_id)),
+        ))
+
+    @extend_schema(
+        parameters=[CUSTOMER_ID], request=CustomerWriteSerializer,
+        responses={200: ShopCustomerDetailSerializer, **CUSTOMER_ERRORS},
+        operation_id="shops_customer_update",
+    )
+    @shop_customer.mapping.patch
+    def shop_customer_update(self, request, pk=None, customer_id=None):
+        """Only what differs from the account; orders keep the data they were made with."""
+        shop = self.get_object()
+        serializer = CustomerWriteSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        return self._with_customers(shop, lambda: Response(self._customer_payload(
+            shop, customers.change(shop, customer_id, serializer.validated_data, request.user),
+        )))
+
+    @extend_schema(
+        parameters=[CUSTOMER_ID], request=None,
+        responses={
+            204: None, **CUSTOMER_ERRORS,
+            409: OpenApiResponse(description="Sklep nie działa, klient nie ma konta albo ma zamówienia w toku."),
+        },
+        operation_id="shops_customer_destroy",
+    )
+    @shop_customer.mapping.delete
+    def shop_customer_delete(self, request, pk=None, customer_id=None):
+        """The owner's only: the account with its addresses and consents. The orders stay with their data."""
+        shop = self.get_object()
+
+        def delete():
+            customers.remove(shop, customer_id, request.user)
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+        return self._with_customers(shop, delete)
+
+    @extend_schema(
+        parameters=[CUSTOMER_ID], request=None, responses={200: CustomerExportSerializer, **CUSTOMER_ERRORS},
+        operation_id="shops_customer_export",
+    )
+    @action(
+        detail=True, methods=["post"], url_path=r"customers/(?P<customer_id>(?:order-)?[0-9]{1,20})/export",
+        throttle_classes=[ScopedRateThrottle], throttle_scope="customer_exports",
+    )
+    def shop_customer_export(self, request, pk=None, customer_id=None):
+        """The owner's only: links to the copy of the customer's data, made when one is opened."""
+        shop = self.get_object()
+        return self._with_customers(shop, lambda: Response({
+            format: request.build_absolute_uri(path)
+            for format, path in customer_export.prepare(shop, customer_id, request.user).items()
+        }))
+
     @staticmethod
-    def _in_shop(shop, work):
+    def _in_shop(shop, work, not_active=PRODUCTS_NOT_ACTIVE, not_found=PRODUCT_NOT_FOUND):
         """`work()`'s response, or why the shop couldn't do it."""
         if shop.status != Shop.Status.ACTIVE:
-            return Response({"detail": PRODUCTS_NOT_ACTIVE}, status=status.HTTP_409_CONFLICT)
+            return Response({"detail": not_active}, status=status.HTTP_409_CONFLICT)
         try:
             return work()
+        except customers.NoAccount:
+            return Response({"detail": NO_ACCOUNT}, status=status.HTTP_409_CONFLICT)
+        except customers.NewsletterUnknown:
+            return Response({"newsletter": [NEWSLETTER_UNKNOWN]}, status=status.HTTP_400_BAD_REQUEST)
+        except customers.EmailTaken:
+            return Response({"email": [CUSTOMER_EMAIL_TAKEN]}, status=status.HTTP_400_BAD_REQUEST)
+        except customers.OrdersOpen as exc:
+            return Response({"detail": _orders_open(exc.numbers)}, status=status.HTTP_409_CONFLICT)
         except products.StockNotEditable:
             return Response({"detail": STOCK_OF_VARIANTS}, status=status.HTTP_409_CONFLICT)
         except products.PriceOfVariants:
@@ -908,9 +1054,15 @@ class ShopViewSet(
         except product_categories.ParentInside:
             return Response({"parent": [PARENT_INSIDE]}, status=status.HTTP_400_BAD_REQUEST)
         except NotInShop:
-            return Response({"detail": PRODUCT_NOT_FOUND}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"detail": not_found}, status=status.HTTP_404_NOT_FOUND)
         except ShopApiError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+    def _with_customers(self, shop, work):
+        return self._in_shop(shop, work, CUSTOMERS_NOT_ACTIVE, CUSTOMER_NOT_FOUND)
+
+    def _customer_payload(self, shop, customer):
+        return ShopCustomerDetailSerializer(customer, context={"currency": shop.config.currency}).data
 
     @staticmethod
     def _categories_payload(categories):

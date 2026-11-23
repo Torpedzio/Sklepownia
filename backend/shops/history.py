@@ -61,7 +61,7 @@ def detail(event):
         before, after = event.data.get("before"), event.data.get("after")
         count = f"{'bez liczenia' if before is None else before} → {after} szt."
         return f"{event.data.get('name', '')}: {count}"
-    if event.kind == Kind.PRODUCT_UPDATED:
+    if event.kind in (Kind.PRODUCT_UPDATED, Kind.CUSTOMER_UPDATED):
         return ": ".join(filter(None, [event.data.get("name", ""), ", ".join(event.data.get("fields", []))]))
     if event.kind == Kind.CATEGORY_UPDATED:
         name, before = event.data.get("name", ""), event.data.get("before")
@@ -69,6 +69,7 @@ def detail(event):
         return ": ".join(filter(None, [f"{before} → {name}" if before else name, ", ".join(moved)]))
     if event.kind in (
         Kind.PRODUCT_CREATED, Kind.PRODUCT_DELETED, Kind.CATEGORY_CREATED, Kind.CATEGORY_DELETED,
+        Kind.CUSTOMER_EXPORTED, Kind.CUSTOMER_DELETED,
     ):
         return event.data.get("name", "")
     if event.kind == Kind.MEMBER_REMOVED:

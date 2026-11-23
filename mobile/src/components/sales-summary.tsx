@@ -66,6 +66,12 @@ export function SalesSummary({ shopId }: { shopId: number }) {
           variant="secondary"
           onPress={() => router.push({ pathname: '/shops/[id]/products', params: { id: String(shopId) } })}
         />
+        <Button
+          title="Klienci"
+          icon="person"
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/shops/[id]/customers', params: { id: String(shopId) } })}
+        />
       </View>
     </View>
   );

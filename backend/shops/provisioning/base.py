@@ -222,6 +222,41 @@ class BaseProvisioner:
     def delete_product(self, shop, product):
         raise NotImplementedError
 
+    # --- customers (see shops/customers.py), through the shop's REST API ---
+
+    def read_customers(self, shop, *, query, offset, limit):
+        """
+        shops.customers.CustomerPage: up to `limit` accounts from `offset`, newest first. `query` looks in the names
+        and e-mail addresses; its words may be in different ones. Read-only.
+        """
+        raise NotImplementedError
+
+    def find_guest(self, shop, email):
+        """shops.customers.Customer of the newest order made with `email` without an account, or None. Read-only."""
+        raise NotImplementedError
+
+    def read_customer(self, shop, external_id):
+        """
+        shops.customers.CustomerDetail. For a guest's id ("order-…"), the account with the order's address when there
+        is one. Raises shops.remote.NotInShop, also for an order without an address. Read-only.
+        """
+        raise NotImplementedError
+
+    def update_customer(self, shop, customer, changes):
+        """Saves `changes` ({shops.customers.FIELDS name: value}) to an account; orders keep the data they had."""
+        raise NotImplementedError
+
+    def delete_customer(self, shop, customer):
+        """
+        Deletes the account with its saved addresses and consents; the orders stay as they are, with their data, and
+        the customer can't sign in any more. Reviews lose the name where the API reaches them.
+        """
+        raise NotImplementedError
+
+    def read_customer_reviews(self, shop, customer):
+        """shops.customers.Review the customer wrote, where the API reaches them. Read-only."""
+        raise NotImplementedError
+
     # --- backups (see shops/backups.py) ---
 
     def can_back_up(self):

@@ -7,7 +7,6 @@ import string
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
 
@@ -15,8 +14,8 @@ from ..categories import category_names
 from ..choices import COUNTRY_TIMEZONES
 from ..models import ShopTemplate
 from ..orders import (
-    Address, Order, OrderDetail, OrderLine, Status as OrderStatus, actions_for, amount, country_name, customer_label,
-    from_timestamp, full_name, quantity,
+    Order, OrderDetail, OrderLine, Status as OrderStatus, actions_for, amount, customer_label, from_timestamp,
+    full_name, quantity,
 )
 from ..shop_settings import OPERATORS
 from . import Platform
@@ -28,6 +27,7 @@ from ..provisioning.container import (
 from ..provisioning.packages import Package
 from ..remote import KEY_NAME, ShopApiError
 from ..remote.prestashop import PrestaShopApi
+from .prestashop_customers import PrestaShopCustomers, _address, _zone_named
 from .prestashop_products import PrestaShopProducts, _first, _rows
 
 SAMPLE_PRODUCT_CATEGORIES = 3
@@ -534,7 +534,7 @@ echo "\\n%(marker)s" . $row['domain'];
 """ % {"marker": OUTPUT_MARKER}
 
 
-class PrestaShopProvisioner(PrestaShopProducts, ContainerProvisioner):
+class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, ContainerProvisioner):
     ENV_KEYS = tuple(CONTAINER_ENV)
     API = PrestaShopApi
     START_FAILED = "PrestaShop nie wystartował."
@@ -778,24 +778,11 @@ class PrestaShopProvisioner(PrestaShopProducts, ContainerProvisioner):
 
         def address(address_id):
             row = addresses.get(int(address_id))
-            if row is None:
-                return None
-            return Address(
-                name=full_name(row.get("firstname"), row.get("lastname")),
-                company=row.get("company") or "",
-                lines=tuple(line for line in (row.get("address1"), row.get("address2")) if line),
-                postcode=row.get("postcode") or "",
-                city=row.get("city") or "",
-                country=country_name(countries.get(int(row.get("id_country") or 0), "")),
-                phone=row.get("phone_mobile") or row.get("phone") or "",
-            )
+            return None if row is None else _address(row, countries)
 
         delivery, invoice = address(order["id_address_delivery"]), address(order["id_address_invoice"])
         rows = (order.get("associations") or {}).get("order_rows") or []
-        try:
-            zone = ZoneInfo(config.get("PS_TIMEZONE") or "UTC")
-        except (ZoneInfoNotFoundError, ValueError):
-            zone = ZoneInfo("UTC")
+        zone = _zone_named(config.get("PS_TIMEZONE"))
         status = _order_status(order["current_state"], state, config)
         return OrderDetail(
             external_id=str(order["id"]),

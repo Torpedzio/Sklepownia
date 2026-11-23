@@ -68,6 +68,14 @@ Stan na listopad 2026. Gdy coś z tej listy zostanie zrobione, usuń to stąd w 
 - **Kategorie w aplikacji**: nazwa i miejsce w drzewie, dodawanie i usuwanie. Opis, zdjęcie, kolejność i widoczność
   zostają w panelu, a aplikacja zmienia tylko domyślny język. W PrestaShop nowa kategoria nie ma filtrów na swojej
   stronie (szablon filtrów obejmuje kategorie z założenia sklepu). Domyślnej kategorii WooCommerce nie da się usunąć.
+- **Klienci w aplikacji**: lista kont, karta z zamówieniami, sprostowanie danych i wnioski RODO (kopia danych, usunięcie
+  konta). Adresy klienta, grupy i hasło zostają w panelu. Usunięcie konta zostawia zamówienia z danymi; po terminie
+  przechowywania dokumentów trzeba je usunąć w panelu. Dane znikają z kopii zapasowych razem z nimi. Opinii
+  w PrestaShop i Magento nie sięga API: aplikacja przypomina, żeby sprawdzić je w panelu. W WooCommerce opinia
+  zanonimizowanego klienta zachowuje adres IP komentarza. Zapisu na newsletter bez konta (PrestaShop, Magento) ani
+  danych we wtyczkach aplikacja nie widzi. W PrestaShop konto z zamówieniami staje się gościem z imieniem i e-mailem,
+  bo trzyma je tylko tam. Kopia danych obejmuje 100 najnowszych zamówień i przy wielu zamówieniach składa się
+  kilkanaście sekund. Terminu wniosku aplikacja nie pilnuje.
 - **Powiadomienia push** o nowym zamówieniu przychodzą przy odczycie sklepu, więc do 15 minut po złożeniu. Tematy
   wybiera się dla wszystkich sklepów naraz, nie osobno dla każdego. E-maile o awarii dostaje tylko właściciel.
   Od razu dawałby je webhook sklepu (WooCommerce `order.created`) wołający platformę. Aplikacja nie ma jeszcze
@@ -108,8 +116,8 @@ liczba osób w zespole według planu (start do 5, standard do 20, business bez l
 platformach; dostęp obsługi do panelu sklepu później. Podstawą jest API sklepów
 ([architektura.md](architektura.md#api-sklepów)). Kolejne kroki:
 
-Role i zaproszenia już są ([backend.md](backend.md#zespół)): obsługa ogląda sklep, sprzedaż, zamówienia i produkty, resztę
-robi właściciel; nowe czynności (obsługa zamówień, produkty, stany, klienci, rabaty) trafią do `STAFF_ACTIONS`. Zaprasza się
+Role i zaproszenia już są ([backend.md](backend.md#zespół)): obsługa prowadzi zamówienia, produkty i klientów, resztę
+robi właściciel; nowe czynności (np. rabaty) trafią do `STAFF_ACTIONS`. Zaprasza się
 e-mailem z linkiem do aplikacji, a zaproszenie czeka na liście sklepów osoby zaproszonej. Przy rejestracji wybiera
 się „Zakładam sklep” albo „Dołączam do zespołu” (bez cennika, z ekranem czekania na zaproszenie). Właściciel
 prowadzi zespół na ekranie sklepu, a obsługa widzi tylko to, co może zrobić. Historia działań pokazuje właścicielowi,
@@ -117,9 +125,10 @@ kto co zmienił; nowe czynności dopisują do niej swoje wpisy. Zamówienia już
 czytane ze sklepu, zmiana statusu z numerem przesyłki i notatki zespołu ([backend.md](backend.md#zamówienia)).
 Produkty też mają już listę z wyszukiwaniem i filtrem braków, szczegóły, zmianę stanu, edycję, dodawanie, ukrywanie,
 usuwanie i zdjęcia z aparatu i z galerii ([backend.md](backend.md#produkty)). Warianty na razie w panelu.
-Kategorie dodaje się, zmienia, przenosi i usuwa na osobnym ekranie.
+Kategorie dodaje się, zmienia, przenosi i usuwa na osobnym ekranie. Klienci mają listę, kartę i wnioski RODO
+([backend.md](backend.md#klienci)).
 
-1. **Klienci (z wnioskami RODO), potem kody rabatowe.**
+1. **Kody rabatowe.**
 2. **Co zostaje w panelu:** lista z linkami „Otwórz w panelu” i poradami.
 
 Klucz API sklepu może usunąć właściciel w panelu; aplikacja zgłasza wtedy odrzucony klucz, a naprawia to dopiero

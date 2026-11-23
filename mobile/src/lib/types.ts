@@ -430,6 +430,9 @@ export type ShopOrders = {
   has_more: boolean;
 };
 
+/** What an order's row in a list needs; a customer's own list has no `items` and `customer`. */
+export type OrderSummary = Omit<ShopOrder, 'items' | 'customer'> & Partial<Pick<ShopOrder, 'items' | 'customer'>>;
+
 export type OrderAddress = {
   name: string;
   company: string;
@@ -661,3 +664,36 @@ export type ProductFields = {
   /** Only when adding one; null leaves the stock uncounted. */
   stock?: number | null;
 };
+
+/** Read from the shop each time; the platform keeps no copy of the customers' data. */
+export type Customer = {
+  /** An account's id, or "order-<id>" for who bought without one. */
+  external_id: string;
+  /** May be empty. */
+  name: string;
+  email: string;
+  /** Null without an account. */
+  registered_at: string | null;
+  /** Buys without an account: there are only the orders. */
+  guest: boolean;
+};
+
+export type ShopCustomers = { customers: Customer[]; has_more: boolean };
+
+export type CustomerDetail = Customer & {
+  first_name: string;
+  last_name: string;
+  phone: string;
+  addresses: OrderAddress[];
+  /** Null where the shop doesn't keep the consent. */
+  newsletter: boolean | null;
+  /** Newest first, also those made without signing in. */
+  orders: OrderSummary[];
+  more_orders: boolean;
+  /** Paid for, of the orders listed. */
+  spent: string;
+  currency: string;
+};
+
+/** Addresses of the copy of a customer's data, good for 10 minutes. */
+export type CustomerExport = { pdf: string; json: string };

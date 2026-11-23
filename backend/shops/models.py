@@ -326,6 +326,10 @@ class ShopEvent(models.Model):
         CATEGORY_CREATED = "category_created", "Dodanie kategorii"
         CATEGORY_UPDATED = "category_updated", "Zmiana kategorii"
         CATEGORY_DELETED = "category_deleted", "Usunięcie kategorii"
+        # data: {"name"} ("Anna N."), and when changed {"fields"} (the changed fields' names).
+        CUSTOMER_UPDATED = "customer_updated", "Zmiana danych klienta"
+        CUSTOMER_EXPORTED = "customer_exported", "Kopia danych klienta"
+        CUSTOMER_DELETED = "customer_deleted", "Usunięcie konta klienta"
 
     shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="events")
     kind = models.CharField(max_length=30, choices=Kind.choices)

@@ -9,13 +9,17 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatMoney } from '@/lib/format';
 import { ORDER_STATUS_COLORS } from '@/lib/sales';
 import { formatTime } from '@/lib/settings-form';
-import type { ShopOrder } from '@/lib/types';
+import type { OrderSummary } from '@/lib/types';
 
 /** An order in a list; opens its details, read from the shop. */
-export function OrderRow({ shopId, order, first }: { shopId: number | string; order: ShopOrder; first: boolean }) {
+export function OrderRow({ shopId, order, first }: { shopId: number | string; order: OrderSummary; first: boolean }) {
   const theme = useTheme();
   const [color, background] = ORDER_STATUS_COLORS[order.status];
-  const details = [order.customer, `${order.items} szt.`, formatTime(order.placed_at)].filter(Boolean).join(', ');
+  const details = [
+    order.customer,
+    order.items === undefined ? '' : `${order.items} szt.`,
+    formatTime(order.placed_at),
+  ].filter(Boolean).join(', ');
   const total = formatMoney(order.total, order.currency);
 
   return (

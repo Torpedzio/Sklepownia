@@ -118,6 +118,8 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="shops/[id]/products/categories" options={{ title: 'Kategorie' }} />
         <Stack.Screen name="shops/[id]/products/[productId]" options={{ title: 'Produkt' }} />
         <Stack.Screen name="shops/[id]/products/[productId]/edit" options={{ title: 'Edytuj produkt' }} />
+        <Stack.Screen name="shops/[id]/customers" options={{ title: 'Klienci' }} />
+        <Stack.Screen name="shops/[id]/customers/[customerId]" options={{ title: 'Klient' }} />
         <Stack.Screen name="shops/[id]/team" options={{ title: 'Zespół' }} />
         <Stack.Screen name="shops/[id]/history" options={{ title: 'Historia' }} />
         <Stack.Screen name="billing/index" options={{ title: 'Plan i płatności' }} />

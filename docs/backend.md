@@ -24,6 +24,8 @@ backend/
 │   ├── orders.py      zamówienia wspólne dla platform: do kopii (Order) i szczegóły (OrderDetail), lista z kopii
 │   ├── products.py    produkty wspólne dla platform (Product, ProductDetail), czytane z API sklepu, zmiana stanu, edycja, dodawanie, usuwanie, zdjęcia
 │   ├── product_categories.py  kategorie produktów w sklepie: drzewo, dodawanie, zmiana nazwy i miejsca, usuwanie
+│   ├── customers.py   klienci sklepu czytani z API: lista, karta, sprostowanie danych, usunięcie konta
+│   ├── customer_export.py  kopia danych klienta (RODO): PDF i JSON spod podpisanego linku
 │   ├── pictures.py    zdjęcie produktu z aplikacji przygotowane dla sklepu (JPEG, rozmiar, bez metadanych)
 │   ├── sales.py       kopia zamówień ze sklepów i podsumowanie sprzedaży dla aplikacji
 │   ├── checklist.py   lista startowa nowego sklepu: kroki odhaczane same i liczenie produktów
@@ -383,6 +385,35 @@ Pola odpowiedzi: [api.md](api.md#produkty).
   stanu, z formatowanym opisem) w trzech kategoriach i pamięta stany, zmiany, dodane i usunięte produkty
   (`product_edits`) oraz kategorie (`category_lists`).
 
+### Klienci
+
+Pola odpowiedzi: [api.md](api.md#klienci). Kod platform: `platforms/woocommerce_customers.py`,
+`prestashop_customers.py`, `magento_customers.py`.
+
+- Nic o klientach nie jest zapisywane: lista i karta są czytane ze sklepu, a historia (`customer_updated`,
+  `customer_exported`, `customer_deleted`) trzyma tylko „Anna N.” i nazwy zmienionych pól.
+- `Customer.external_id` to id konta albo `order-<id>`; `read` dla zamówienia zwraca konto z jego e-mailem, gdy jest.
+  Listę prowadzą konta, a kupującego bez konta znajduje `find_guest` po całym adresie.
+- Sprostowanie (art. 16 RODO): `change` wysyła tylko różnice i sam sprawdza, czy e-maila nie ma inne konto (sklepy
+  odmawiają każdy po swojemu). Usunięcie (art. 17): `remove` odmawia przy zamówieniach nowych i w realizacji;
+  zamówienia zostają, bo dokumenty sprzedaży trzeba przechowywać (art. 17 ust. 3).
+- Kopia danych (art. 15 i 20): `customer_export.prepare` wydaje podpisane linki (10 minut) i dopisuje historię,
+  a `from_link` składa plik dopiero przy otwarciu, sprawdzając, że sklep działa i ma tego samego właściciela.
+  Zamówienia (do 100) czyta po kolei `orders.read`; notatki zespołu są bez autora. Odpowiedź ma `no-store`.
+- WooCommerce: `customers` tylko z rolą `customer` (API oddaje też administratora). Wyszukiwarka nie łączy imienia
+  z nazwiskiem, więc przy kilku słowach pyta o ostatnie i resztę filtruje. Zmiana poprawia też kopię w danych do
+  zamówień, jeśli była taka sama. Przed usunięciem konta jego opinie dostają podpis „Anonim”; szukane są po e-mailu
+  konta, danych do zamówień i zamówień konta, bo adres mógł się zmienić.
+- PrestaShop: pola podane po nazwie (pełny wiersz ma skrót hasła), bez klienta modułu RODO
+  (`anonymous@psgdpr.com`). Zamówienie ma imię i e-mail tylko z wiersza klienta, a usunięcie go ukrywa też adresy
+  zamówienia, więc konto z zamówieniami zmienia się w gościa: losowe hasło, bez zgód i daty urodzenia, adresy
+  usunięte (te z zamówień zostają ukryte), wiadomości z formularza spoza zamówień usunięte. Nie można się na nie
+  zalogować, a adres jest wolny dla nowego konta. Konto bez zamówień jest usuwane.
+- Magento: klient zapisywany cały (pominięte pola znikają); zgoda to `extension_attributes.is_subscribed`, a usunięcie
+  konta usuwa też zapis na newsletter. Zamówienia po `customer_id` albo `customer_email` (jedna grupa filtrów).
+- Symulacja: pięć kont z `FAKE_PEOPLE` i jedna osoba bez konta; zmiany w `customer_edits`, opinie z testów
+  w `customer_reviews`.
+
 ### Lista startowa
 
 Pola odpowiedzi i kroki: [api.md](api.md#lista-startowa).
@@ -641,6 +672,7 @@ Ustawienia testowe są w [conftest.py](../backend/conftest.py) i nie zależą od
 | `accounts/tests/test_auth.py` | Rejestracja, logowanie, potwierdzanie e-maila, limity prób, `/me` |
 | `shops/tests/test_shops.py` | Zakładanie, limit sklepów, adresy, ponawianie, usuwanie, dostęp do panelu, opcje formularza, polecenia |
 | `shops/tests/test_settings.py` | Ustawienia sklepu: odczyt, walidacja, zapis przez operacje, kolejka jednej operacji, błędy, nowe hasło, produkty przykładowe |
+| `shops/tests/test_customers.py` | Klienci: lista, karta, sprostowanie, usunięcie konta, kopia danych i jej linki, obsługa, historia i zapytania do API każdej platformy |
 | `shops/tests/test_product_images.py` | Zdjęcia produktu: przygotowanie pliku, dodanie, główne, usunięcie, limit, obsługa, historia i zapytania do API każdej platformy |
 | `shops/tests/test_documents.py` | Regulamin i polityka prywatności: dane z faktur, publikacja przy włączeniu i po zmianach, wymagane pola i formaty, tylko Polska, podgląd, treść wzorów, polecenie `publish_shop_documents`, krok listy startowej |
 | `shops/tests/test_online_payments.py` | Płatności online w ustawieniach: klucze tylko w drodze do sklepu (szyfrowane, czyszczone, ukryte w historii), wymagane pola, nowy tryb, format, Magento |

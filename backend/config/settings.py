@@ -157,6 +157,7 @@ REST_FRAMEWORK = {
         'shop_invitations': '30/hour',
         'avatar': '30/hour',
         'product_images': '200/hour',
+        'customer_exports': '60/hour',
     },
 }
 

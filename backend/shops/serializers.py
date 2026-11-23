@@ -6,7 +6,7 @@ from .models import (
     ProvisioningJob, ProvisioningStep, Shop, ShopBackup, ShopChecklist, ShopConfig, ShopEvent, ShopInvitation,
     ShopMember, ShopOperation, ShopOrder, ShopOrderNote, ShopTemplate,
 )
-from . import history, product_categories
+from . import customers, history, product_categories
 from .platforms import Platform, platform_info
 from .shop_settings import OPERATORS, SECTIONS, describe
 from .slugs import normalize_slug, slug_error
@@ -434,6 +434,73 @@ class ShopSalesSerializer(serializers.Serializer):
     daily = SalesDaySerializer(many=True, help_text="Ostatnie 30 dni, od najstarszego.")
     to_handle = SalesToHandleSerializer()
     recent = ShopOrderSerializer(many=True, help_text="Ostatnie zamówienia, od najnowszego.")
+
+
+class CustomerSerializer(serializers.Serializer):
+    external_id = serializers.CharField(
+        help_text="Do adresu karty klienta: id konta w sklepie albo order-<external_id zamówienia> dla kupującego bez konta.",
+    )
+    name = serializers.CharField(help_text="Może być pusta.")
+    email = serializers.CharField()
+    registered_at = serializers.DateTimeField(allow_null=True, help_text="null dla kupującego bez konta.")
+    guest = serializers.BooleanField(help_text="Kupuje bez konta: są tylko zamówienia.")
+
+
+class ShopCustomersSerializer(serializers.Serializer):
+    customers = CustomerSerializer(many=True, help_text="Od najnowszego konta.")
+    has_more = serializers.BooleanField(help_text="Kolejni są pod ?page= o jeden większym.")
+
+
+class CustomerOrderSerializer(serializers.Serializer):
+    external_id = serializers.CharField()
+    number = serializers.CharField()
+    status = serializers.ChoiceField(choices=ShopOrder.Status.choices)
+    status_display = serializers.SerializerMethodField()
+    total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    currency = serializers.CharField()
+    placed_at = serializers.DateTimeField()
+
+    def get_status_display(self, order) -> str:
+        return ShopOrder.Status(order.status).label
+
+
+class ShopCustomerDetailSerializer(CustomerSerializer):
+    """Read from the shop each time; the customer's data isn't stored by the platform."""
+
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+    phone = serializers.CharField()
+    addresses = OrderAddressSerializer(many=True, help_text="Zapisane na koncie; bez konta: z zamówienia.")
+    newsletter = serializers.BooleanField(
+        allow_null=True, help_text="Zgoda na newsletter; null, gdy sklep jej nie prowadzi (WooCommerce, brak konta).",
+    )
+    orders = CustomerOrderSerializer(many=True, help_text="Od najnowszego, także złożone bez logowania.")
+    more_orders = serializers.BooleanField(help_text=f"Starsze niż {customers.MAX_ORDERS} najnowszych pominięto.")
+    spent = serializers.SerializerMethodField(help_text="Opłacone i zrealizowane zamówienia z listy, w walucie sklepu.")
+    currency = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=2))
+    def get_spent(self, customer):
+        return str(customers.spent(customer, self.context["currency"]))
+
+    def get_currency(self, customer) -> str:
+        return self.context["currency"]
+
+
+class CustomerWriteSerializer(serializers.Serializer):
+    """Only the fields sent are saved."""
+
+    first_name = serializers.CharField(max_length=100, error_messages={"blank": "Podaj imię."})
+    last_name = serializers.CharField(max_length=100, error_messages={"blank": "Podaj nazwisko."})
+    email = serializers.EmailField(max_length=100, error_messages={
+        "blank": "Podaj adres e-mail.", "invalid": "Podaj poprawny adres e-mail.",
+    })
+    newsletter = serializers.BooleanField()
+
+
+class CustomerExportSerializer(serializers.Serializer):
+    pdf = serializers.CharField(help_text="Adres kopii do czytania; działa 10 minut, bez logowania.")
+    json = serializers.CharField(help_text="Adres kopii do przeniesienia gdzie indziej.")
 
 
 class ChecklistStepSerializer(serializers.Serializer):

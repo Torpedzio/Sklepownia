@@ -128,6 +128,22 @@ a gdy sklep nie odpowiada, nie przyjął klucza aplikacji albo odpowiedział w n
 | `POST shops/{id}/products/{product_id}/images/{image_id}/main/` | Ustawia zdjęcie jako główne → `200` z produktem odczytanym po zmianie. `404`, gdy produkt nie ma tego zdjęcia. |
 | `DELETE shops/{id}/products/{product_id}/images/{image_id}/` | Usuwa zdjęcie z produktu, także dla obsługi → `200` z produktem odczytanym po zmianie (po usunięciu głównego głównym jest następne). `404`, gdy produkt go nie ma. Zmiany zdjęć trafiają do historii działań jako zmiana produktu z polem „Zdjęcia”. |
 
+### Klienci
+
+Wymaga potwierdzonego e-maila. Właściciel i obsługa; kopia danych i usunięcie konta tylko właściciel. Dane czytamy ze
+sklepu w tej chwili, platforma niczego nie zapisuje. `{customer_id}` to id konta w sklepie (`12`) albo
+`order-<external_id zamówienia>`: kto złożył to zamówienie (dzięki temu adresy e-mail nie trafiają do URL). Przy
+sklepie, który nie działa, `409`; gdy sklep nie odpowiada albo odmówi, `503` z `detail`; nieznany klient: `404`.
+
+| Metoda i ścieżka | Opis |
+|---|---|
+| `GET shops/{id}/customers/` | `{customers, has_more}`: konta klientów, po 30, od najnowszego. Klient: `{external_id, name, email, registered_at, guest}`. `?q=` szuka słów w imieniu, nazwisku i e-mailu; cały adres e-mail znajduje też kupującego bez konta (`guest: true`, `external_id` z ostatniego zamówienia, `registered_at: null`). `?page=` od 1. Administratorzy i inne konta sklepu nie są klientami. |
+| `GET shops/{id}/customers/{customer_id}/` | Klient jak wyżej oraz `first_name`, `last_name`, `phone`, `addresses` (pola jak adres w zamówieniu; na koncie, a bez konta z zamówienia), `newsletter` (zgoda; `null` w WooCommerce i bez konta), `orders` (`{external_id, number, status, status_display, total, currency, placed_at}`, do 100 najnowszych, także złożone bez logowania na ten sam e-mail), `more_orders`, `spent` (opłacone i zrealizowane z listy, w walucie sklepu) i `currency`. Dla `order-…` zwraca konto z e-mailem zamówienia, gdy takie jest. `404` także dla zamówienia bez e-maila. |
+| `PATCH shops/{id}/customers/{customer_id}/` | Sprostowanie danych konta: dowolne z `{first_name, last_name, email, newsletter}` → `200` z klientem odczytanym po zmianie. Zapisuje tylko to, co się różni; złożone zamówienia się nie zmieniają (w PrestaShop imię, nazwisko i e-mail zamówienia pochodzą z konta, więc widać nowe; adresy zostają). `400`: złe pola, e-mail innego klienta (`{"email": [...]}`), `newsletter` tam, gdzie sklep go nie prowadzi. `409`: klient bez konta. Trafia do historii. |
+| `DELETE shops/{id}/customers/{customer_id}/` | Tylko właściciel. `204`: konto, zapisane adresy i zgody znikają na stałe, a klient nie może się zalogować. Zamówienia zostają z danymi. `409` z `detail`: zamówienia w toku (nowe albo w realizacji; podane numery) albo klient bez konta. Trafia do historii. |
+| `POST shops/{id}/customers/{customer_id}/export/` | Tylko właściciel, także dla kupującego bez konta. `{pdf, json}`: adresy kopii danych klienta, ważne 10 minut, bez logowania. Trafia do historii. Limit 60 na godzinę. |
+| `GET customer-exports/{token}/` | Kopia danych spod podpisanego adresu, złożona w chwili otwarcia: konto, adresy, zamówienia z notatkami zespołu i (WooCommerce) opinie. PDF do czytania albo JSON do przeniesienia. `404`, gdy link wygasł, klienta nie ma, sklep nie działa albo zmienił właściciela. |
+
 ### Lista startowa
 
 Wymaga potwierdzonego e-maila. Kroki, które nowy sklep ma zrobić przed sprzedażą. Każdy odhacza się sam, z tego, co

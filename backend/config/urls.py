@@ -9,6 +9,7 @@ from rest_framework.response import Response
 
 from accounts.views import avatar_file
 from shops.unavailable import shop_unavailable
+from shops.views import customer_export_file
 
 
 @extend_schema(responses=inline_serializer("Health", {"status": serializers.CharField()}))
@@ -30,6 +31,8 @@ urlpatterns = [
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='docs'),
     path('docs/', include('handbook.urls')),
+    # A signed link from the app, outside its API.
+    path('api/customer-exports/<str:token>/', customer_export_file, name='customer-export'),
     path('media/avatars/<str:name>', avatar_file, name='avatar-file'),
     # The shops' proxy sends here addresses no shop answers (infra/shops/traefik/fallback.yml).
     path('shop-unavailable/', shop_unavailable, name='shop-unavailable'),

@@ -1,7 +1,8 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Link, Stack, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Linking, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { AddressLines } from '@/components/address-lines';
 import { backArrowOptions } from '@/components/back-link';
 import { OrderActions } from '@/components/order-actions';
 import { OrderNotes } from '@/components/order-notes';
@@ -142,6 +143,13 @@ export default function ShopOrderScreen() {
                 onPress={() => open(`tel:${order.phone.replace(/[^\d+]/g, '')}`)}
               />
             ) : null}
+            {order.email ? (
+              <Link
+                href={{ pathname: '/shops/[id]/customers/[customerId]', params: { id, customerId: `order-${orderId}` } }}
+                asChild>
+                <Button title="Zobacz klienta" icon="person" variant="secondary" />
+              </Link>
+            ) : null}
           </View>
         ) : null}
       </Card>
@@ -221,26 +229,6 @@ function Amount({ label, value, strong = false }: { label: string; value: string
       <ThemedText type={strong ? 'smallBold' : 'small'} style={styles.digits}>
         {value}
       </ThemedText>
-    </View>
-  );
-}
-
-function AddressLines({ address }: { address: OrderAddress }) {
-  const lines = [
-    address.name,
-    address.company,
-    ...address.lines,
-    [address.postcode, address.city].filter(Boolean).join(' '),
-    address.country,
-    address.phone ? `tel. ${address.phone}` : '',
-  ].filter(Boolean);
-  return (
-    <View>
-      {lines.map((line, index) => (
-        <ThemedText key={index} type="small" selectable>
-          {line}
-        </ThemedText>
-      ))}
     </View>
   );
 }
