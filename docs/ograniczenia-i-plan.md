@@ -11,7 +11,8 @@ Stan na listopad 2026. Gdy coś z tej listy zostanie zrobione, usuń to stąd w 
 - **Atrybuty produktów według branży** (rozmiar, kolor, materiał), żeby filtry w sklepie miały z czego filtrować.
 - **Ustawienia sklepu w aplikacji** obejmują podstawy, zakupy, płatności (przelew, przy odbiorze, Przelewy24 i PayU),
   wysyłkę w kraju sklepu, jedną stawkę VAT, region, dane firmy, logo i ikonę, motyw oraz regulamin i politykę
-  prywatności. Brakuje kolorów motywu i wysyłki za granicę.
+  prywatności. Brakuje kolorów motywu i wysyłki za granicę. W PrestaShop stawkę VAT wybiera się przy produkcie,
+  a język sklepu zmienia w panelu.
 - **Logo i dane firmy:** PrestaShop pokazuje NIP na fakturach, a nie w stopce, i bez logo pokazuje własne.
   Nowa stawka VAT produktu działa tylko dla produktów bez wariantów.
 - **Regulamin i polityka prywatności sklepu** ([backend.md](backend.md#regulamin-i-polityka-prywatności)):
@@ -93,8 +94,8 @@ Stan na listopad 2026. Gdy coś z tej listy zostanie zrobione, usuń to stąd w 
   Od razu dawałby je webhook sklepu (WooCommerce `order.created`) wołający platformę. Aplikacja nie ma jeszcze
   projektu EAS ani kluczy FCM i APNs, więc powiadomienia działają dopiero po ich dodaniu i w buildzie, nie w Expo Go.
   Brakuje powiadomień o niskim stanie magazynu.
-- **Lista startowa** odhacza tylko to, co platforma widzi: ustawień robionych w panelu sklepu (np. wysyłki
-  w PrestaShop) nie sprawdza i ich nie pokazuje. Ustawienia zmienione w panelu odhaczają się po
+- **Lista startowa** odhacza tylko to, co platforma widzi: ustawień robionych tylko w panelu sklepu nie sprawdza
+  i ich nie pokazuje. Ustawienia zmienione w panelu odhaczają się po
   otwarciu ustawień w aplikacji, które czyta je ze sklepu. Krok powiadomień wymaga buildu aplikacji (patrz niżej).
   Ukrytej listy nie da się jeszcze przywrócić z aplikacji (API to umie: `PATCH … {hidden: false}`).
 - **Usunięcie konta zaraz po usunięciu sklepu:** gdy trwa jeszcze kopia sprzed usunięcia sklepu, drugie zadanie
@@ -150,10 +151,10 @@ Sprawy, które zostają w panelu, są na osobnym ekranie z poradami i przyciskam
 ([aplikacja-mobilna.md](aplikacja-mobilna.md)).
 
 Cel na teraz: **panel sklepu tylko awaryjnie, nie do prowadzenia sprzedaży.** To, do czego ten ekran dziś odsyła,
-przechodzi do aplikacji, na trzech platformach. Dane firmy, logo, ikona i stawka VAT produktu w PrestaShop już są.
-Kolejne kroki, z numerami z planu (zrobione znikają z tej listy, a ich sprawy z ekranu „co w panelu”):
+przechodzi do aplikacji, na trzech platformach. Dane firmy, logo, ikona, stawka VAT produktu oraz wysyłka, podatki,
+zakupy i region w PrestaShop już są. Kolejne kroki, z numerami z planu (zrobione znikają z tej listy, a ich sprawy
+z ekranu „co w panelu”):
 
-2. Wysyłka, podatki, zakupy i region w PrestaShop.
 3. Warianty produktów.
 4. Adres w zamówieniu i zwroty.
 5. Terminy promocji, kolejność zdjęć, opis i zdjęcie kategorii.
@@ -161,9 +162,20 @@ Kolejne kroki, z numerami z planu (zrobione znikają z tej listy, a ich sprawy z
 7. Kody rabatowe na wybrane produkty i z darmową dostawą.
 8. Wysyłka za granicę, kilka stawek VAT i zamówienia starsze niż 90 dni.
 9. Zmiana pozycji zamówienia.
+10. Kolory motywu, menu i własne strony (np. „O nas”).
+11. Treść e-maili do klientów (nazwa nadawcy, stopka, teksty o zamówieniu i wysyłce).
+12. Widoczność w Google: mapa strony, tytuły i opisy stron.
+13. Faktury: numeracja, wygląd i pobieranie z zamówienia.
+14. Newsletter: lista zapisanych i eksport.
+15. Grupy klientów, rabaty dla grup i reset hasła klienta.
+16. Język sklepu w PrestaShop (wymaga pobrania pakietu językowego z serwerów PrestaShop) i kolejne języki
+    na wszystkich platformach.
+17. Import produktów z pliku (CSV).
+18. Pamięć podręczna sklepu: czyszczenie z aplikacji, gdy zmiana z panelu nie widać.
+19. Wtyczki i moduły: lista zainstalowanych, aktualizacje i wyłączanie.
+20. Konta panelu sklepu (np. dla księgowej) zakładane z aplikacji.
 
-W panelu zostają celowo: wtyczki i moduły, kolory, menu i układ stron, szablony e-maili, konta panelu, import z pliku,
-własne strony i rozbudowane reguły promocji.
+Rozbudowane reguły promocji (np. „2 w cenie 1”) zostają w panelu.
 
 ## Inne platformy sklepów
 
@@ -177,8 +189,9 @@ Działają WooCommerce, PrestaShop i Magento ([architektura.md](architektura.md#
 | Shoper, IdoSell, Sky-Shop | konto u dostawcy przez API partnerskie | SaaS: sklepu nie da się postawić u nas; potrzebna umowa partnerska, a sklep i płatność za niego są u dostawcy |
 | Shopify, BigCommerce | jw. | jw.; Shopify ma program partnerski i sklepy rozwojowe |
 
-W PrestaShop aplikacja nie zmienia jeszcze zakupów (konto klienta, opinie, stany), wysyłki, podatków ani regionu.
-Właściciel ustawia je w panelu. Zmiana języka po założeniu sklepu wymagałaby pobrania pakietu językowego i tłumaczenia kategorii.
+W PrestaShop aplikacja nie zmienia języka sklepu: wymagałoby to pobrania pakietu językowego i tłumaczenia kategorii.
+Ustawia jednego kuriera, darmową dostawę i odbiór dla strefy kraju sklepu (inne strefy, wagi i paczkomaty są
+w panelu). Po zmianie kraju zamawia się tylko z nowego, a produkty zachowują swoje stawki VAT.
 
 W Magento aplikacja nie zamyka sklepu (Magento nie ma trybu „wkrótce otwarcie” bez dodatkowego modułu), nie zmienia
 zakupów ani motywu. Magento dostaje co najmniej 1,5 GB pamięci także przy planach, które dają mniej.

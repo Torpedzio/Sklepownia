@@ -430,7 +430,7 @@ export const PanelGroups: PanelGroup[] = [
         'Płatności, dostawę w kraju, jedną stawkę VAT, walutę, dane firmy i regulamin ustawisz w aplikacji, w ustawieniach sklepu.',
       ),
       prestashop:
-        'Przelew, płatność przy odbiorze, Przelewy24, PayU, dane firmy i regulamin ustawisz w aplikacji, w ustawieniach sklepu.',
+        'Płatności, dostawę w kraju, VAT, walutę, kraj, dane firmy i regulamin ustawisz w aplikacji, w ustawieniach sklepu. Stawkę VAT wybierasz przy produkcie.',
     },
     tasks: {
       woocommerce: [
@@ -461,8 +461,8 @@ export const PanelGroups: PanelGroup[] = [
       ],
       prestashop: [
         {
-          title: 'Przewoźnicy i ceny dostawy',
-          text: 'Na start sklep ma tylko odbiór w sklepie („Click and collect”). Dodaj przewoźnika z cenami dla stref. Paczkomaty InPost dodasz ich modułem.',
+          title: 'Wysyłka za granicę i paczkomaty',
+          text: 'Aplikacja ustawia kuriera, darmową dostawę i odbiór w kraju sklepu. Inne kraje i ceny zależne od wagi dodasz przy przewoźniku, a paczkomaty InPost ich modułem.',
           menu: 'Wysyłka → Przewoźnicy',
         },
         {
@@ -471,18 +471,13 @@ export const PanelGroups: PanelGroup[] = [
           menu: 'Płatność → Preferencje',
         },
         {
-          title: 'Podatki',
-          text: 'Tu są stawki VAT i reguły podatku, które wybiera się w produktach.',
-          menu: 'Międzynarodowe → Podatki',
+          title: 'Reguły podatków',
+          text: 'Tu dodasz stawkę, której nie ma do wyboru przy produkcie, np. dla sprzedaży za granicę.',
+          menu: 'Międzynarodowe → Podatki → Reguły podatków',
         },
         {
-          title: 'Zakupy bez konta, opinie i stany',
-          text: 'Zakupy gości są w Preferencje → Zamówienia, magazyn w Preferencje → Produkty, a konto klienta w Preferencje → Klienci.',
-          menu: 'Preferencje → Zamówienia',
-        },
-        {
-          title: 'Język, waluta i kraj',
-          text: 'Tu zmienisz domyślny język, walutę i kraj sklepu oraz dodasz następne.',
+          title: 'Język sklepu',
+          text: 'Tu doinstalujesz język i ustawisz go jako domyślny. Walutę, kraj i strefę czasową zmienisz w aplikacji.',
           menu: 'Międzynarodowe → Lokalizacja',
         },
       ],

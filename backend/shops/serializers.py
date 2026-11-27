@@ -240,6 +240,10 @@ class ShopSettingsSerializer(serializers.Serializer):
         child=serializers.CharField(),
         help_text="Sekcje, które aplikacja może zmieniać na platformie sklepu; pozostałe ustawia się w panelu.",
     )
+    panel_fields = serializers.DictField(
+        child=serializers.ListField(child=serializers.CharField()),
+        help_text="Pola sekcji, które na platformie sklepu ustawia się tylko w panelu; aplikacja ich nie pokazuje.",
+    )
     payment_operators = serializers.ListField(
         child=serializers.ChoiceField(choices=list(OPERATORS)),
         help_text="Operatorzy płatności online, których aplikacja ustawia na platformie sklepu.",

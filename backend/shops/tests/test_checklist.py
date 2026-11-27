@@ -257,9 +257,9 @@ def test_only_the_steps_the_platform_and_the_shop_have(new_shop, auth_client, co
 
     data = get_checklist(auth_client, prestashop, django_capture_on_commit_callbacks)
 
-    # PrestaShop's shipping is set in its panel, and this shop got no samples.
+    # This shop got no samples.
     assert [step["key"] for step in data["steps"]] == [
-        "payments", "company", "documents", "logo", "products", "notifications", "test_order",
+        "payments", "shipping", "company", "documents", "logo", "products", "notifications", "test_order",
     ]
 
 

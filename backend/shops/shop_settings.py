@@ -420,6 +420,15 @@ class SettingsUpdateSerializer(serializers.Serializer):
         for section in attrs:
             if section not in sections:
                 errors[section] = ["Tę część ustawień zmienisz w panelu sklepu."]
+        # Sent unchanged with the rest of a section is fine.
+        current = self.context.get("current", {})
+        for section, fields in self.context.get("panel_fields", {}).items():
+            changed = [
+                field for field in fields
+                if field in attrs.get(section, {}) and attrs[section][field] != current.get(section, {}).get(field)
+            ]
+            for field in changed:
+                errors.setdefault(section, {})[field] = ["To ustawisz w panelu sklepu."]
         operators = self.context.get("operators", tuple(OPERATORS))
         given = attrs.get("payments", {})
         for key, operator in OPERATORS.items():

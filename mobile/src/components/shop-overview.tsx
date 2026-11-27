@@ -54,6 +54,11 @@ function paymentMethods(payments: ShopSettings['values']['payments']) {
 }
 
 /** Whether the app can change `section` on this platform; the rest is set in the shop's panel. */
+/** False for a field the platform sets only in its panel. */
+export function inApp(settings: Pick<ShopSettings, 'panel_fields'>, section: SettingsSection, field: string) {
+  return !settings.panel_fields?.[section]?.includes(field);
+}
+
 export function supports(settings: Pick<ShopSettings, 'sections'>, section: SettingsSection) {
   return !settings.sections || settings.sections.includes(section);
 }

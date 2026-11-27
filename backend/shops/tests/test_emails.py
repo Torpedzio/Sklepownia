@@ -126,8 +126,7 @@ def test_deleted_shops_get_no_mail(shop, mailoutbox):
 
 @pytest.mark.parametrize(("platform", "note"), [
     ("woocommerce", "Płatności, wysyłkę, podatki i regulamin ustawisz w aplikacji, w ustawieniach sklepu."),
-    ("prestashop", "Płatności i regulamin ustawisz w aplikacji, w ustawieniach sklepu. "
-                   "Wysyłkę i podatki w panelu sklepu."),
+    ("prestashop", "Płatności, wysyłkę, podatki i regulamin ustawisz w aplikacji, w ustawieniach sklepu."),
     ("magento", "Płatności, wysyłkę, podatki i regulamin ustawisz w aplikacji, w ustawieniach sklepu."),
 ])
 def test_the_e_mail_says_what_the_app_sets_on_the_shops_platform(shop, mailoutbox, platform, note):

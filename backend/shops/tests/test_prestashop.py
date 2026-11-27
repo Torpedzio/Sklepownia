@@ -252,6 +252,12 @@ def test_read_settings(provisioner, shell, shop):
         "company": {"street": "ul. Prosta 20", "postal_code": "00-850", "city": "Warszawa", "phone": None,
                     "details": "BDO 000123\nNIP: 5260001246"},
         "logo": "sklepownia-logo-1a2b3c4d.png", "icon": "favicon.ico",
+        "guest_checkout": True, "reviews": False, "manage_stock": True, "low_stock": "3",
+        # Free shipping isn't there yet; pickup is PrestaShop's own carrier, without a price range.
+        "shipping": {"courier": {"active": True, "from": "0.000000", "price": "14.990000"},
+                     "pickup": {"active": False, "from": None, "price": None}},
+        "tax": True, "gross_prices": True,
+        "locale": "pl-PL", "currency": "PLN", "country": "PL", "timezone": "Europe/Warsaw",
         "online": {
             "przelewy24": {"active": True, "sandbox": True, "merchant_id": "123456", "keys": True},
             "payu": {"active": False, "sandbox": False, "pos_id": "", "client_id": "", "keys": False},
@@ -265,6 +271,13 @@ def test_read_settings(provisioner, shell, shop):
         "company": {"street": "ul. Prosta 20", "postal_code": "00-850", "city": "Warszawa", "phone": "",
                     "tax_id": "5260001246"},
         "availability": {"is_open": True},
+        "shopping": {"guest_checkout": True, "signup_at_checkout": True, "reviews": False, "manage_stock": True,
+                     "low_stock_threshold": 3},
+        # The prices of what the shop doesn't have stay as stored.
+        "shipping": {"courier_enabled": True, "courier_cost": "14.99", "free_shipping_enabled": False,
+                     "local_pickup_enabled": False},
+        "taxes": {"enabled": True, "prices_include_tax": True},
+        "region": {"language": "pl_PL", "currency": "PLN", "country": "PL", "timezone": "Europe/Warsaw"},
         "payments": {
             "bank_transfer_enabled": True, "bank_account_name": "Palarnia sp. z o.o.",
             "bank_account_number": "PL61 1090", "bank_name": "Bank", "cash_on_delivery_enabled": False,
@@ -294,6 +307,69 @@ def test_apply_settings_touches_only_changed_sections(provisioner, shell, shop):
     assert shell.php("PS_SHOP_ENABLE") == []
     [(_, data)] = shell.php("BANK_WIRE_OWNER")
     assert data == {"wire": True, "cod": True, "owner": "Palarnia", "details": "PL61", "address": ""}
+
+
+def settings_values(**changed):
+    from shops.shop_settings import default_settings
+
+    values = default_settings(Shop.objects.get(slug="palarnia"))
+    for section, fields in changed.items():
+        values[section] = {**values[section], **fields}
+    return values
+
+
+def test_shipping_sets_our_carriers_in_the_shop_language(provisioner, shell, shop):
+    values = settings_values(
+        shipping={"courier_enabled": True, "courier_cost": "14.99", "free_shipping_enabled": True,
+                  "free_shipping_min_amount": "200.00", "local_pickup_enabled": False},
+        region={"language": "de_DE"},
+    )
+
+    provisioner.apply_settings(shop, {"shipping": {"courier_enabled": True}}, values)
+
+    [(script, data)] = shell.php("SKLEPOWNIA_CARRIERS")
+    # Payment modules work with the new carriers too.
+    assert "module_carrier" in script
+    assert data == {"carriers": {
+        "courier": {"active": True, "name": "Kurier", "delay": "Paketversand", "from": "0", "price": "14.99"},
+        "free": {"active": True, "name": "Kostenloser Versand", "delay": "Paketversand ohne Kosten",
+                 "from": "200.00", "price": "0"},
+        "pickup": {"active": False, "name": "Abholung", "delay": "Abholung im Geschäft", "from": "0", "price": "0"},
+    }}
+
+
+def test_shopping_and_taxes(provisioner, shell, shop):
+    values = settings_values(
+        shopping={"guest_checkout": False, "reviews": True, "manage_stock": False, "low_stock_threshold": 5},
+        taxes={"enabled": True, "prices_include_tax": False},
+    )
+
+    provisioner.apply_settings(shop, {"shopping": {"reviews": True}, "taxes": {"prices_include_tax": False}}, values)
+
+    [(_, shopping)] = shell.php("PS_GUEST_CHECKOUT_ENABLED")
+    assert shopping == {"guest_checkout": False, "reviews": True, "manage_stock": False, "low_stock": 5}
+    [(script, taxes)] = shell.php("price_display_method")
+    assert "PS_CUSTOMER_GROUP" in script
+    assert taxes == {"enabled": True, "gross": False}
+    assert shell.php("SKLEPOWNIA_CARRIERS") == []
+
+
+def test_new_country_moves_the_carriers_to_its_zone(provisioner, shell, shop):
+    values = settings_values(region={"country": "DE", "currency": "EUR", "timezone": "Europe/Berlin"})
+
+    provisioner.apply_settings(
+        shop, {"region": {"country": "DE", "currency": "EUR", "timezone": "Europe/Berlin"}}, values,
+    )
+
+    [(script, currency)] = shell.php("PS_CURRENCY_DEFAULT")
+    assert currency == {"currency": "EUR", "currency_pack": "de"}
+    assert "AdminKernel" in script
+    [(script, country)] = shell.php("PS_COUNTRY_DEFAULT', $id")
+    assert country == {"country": "DE"}
+    # A country without tax rules gets them from PrestaShop's localization pack.
+    assert "loadLocalisationPack" in script
+    assert shell.php("PS_TIMEZONE")[0][1] == {"timezone": "Europe/Berlin"}
+    assert len(shell.php("SKLEPOWNIA_CARRIERS")) == 1
 
 
 def test_new_theme_is_enabled(provisioner, shell, shop):

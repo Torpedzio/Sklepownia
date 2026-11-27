@@ -21,6 +21,9 @@ class PlatformInfo:
     steps: list
     # Sections of shops/shop_settings.py the app can change here.
     settings_sections: tuple
+    # {section: fields} of those sections the platform has no place for or the app can't set yet: the app hides
+    # them and changes to them are refused.
+    panel_fields: dict = None
     # shop_settings.OPERATORS the app sets up in the payments section.
     payment_operators: tuple = ()
     # When the same for every shop (PrestaShop gives each shop its own).
@@ -69,8 +72,15 @@ PLATFORMS = {
             ("generate_api_keys", "Połączenie z aplikacją"),
             ("health_check", "Końcowe sprawdzenie"),
         ],
-        # Shipping, taxes, region and the shopping rules are set in the PrestaShop panel for now.
-        settings_sections=("general", "company", "availability", "payments", "appearance", "branding", "documents"),
+        settings_sections=ALL_SECTIONS,
+        panel_fields={
+            # A password field at checkout always lets a customer make an account.
+            "shopping": ("signup_at_checkout",),
+            # Each product has its own rate (products/taxes/).
+            "taxes": ("standard_rate",),
+            # A new language needs its translations downloaded, see docs/ograniczenia-i-plan.md.
+            "region": ("language",),
+        },
         payment_operators=("przelewy24", "payu"),
     ),
     Platform.MAGENTO: PlatformInfo(
@@ -93,6 +103,11 @@ PLATFORMS = {
         setup_time="około minuty",
     ),
 }
+
+
+def panel_fields(platform):
+    """{section: fields} the app leaves to the shop's panel on this platform."""
+    return platform_info(platform).panel_fields or {}
 
 
 def platform_info(platform) -> PlatformInfo:

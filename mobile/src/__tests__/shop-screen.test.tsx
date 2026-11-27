@@ -251,7 +251,7 @@ test('a PrestaShop shop names its panel and asks only for what the app can set',
   await open(presta, { 'GET /shops/7/settings/': settings });
 
   expect(await screen.findByRole('button', { name: 'Panel PrestaShop' })).toBeTruthy();
-  // Shipping is set in the PrestaShop panel, so the app doesn't ask for it.
+  // A section the platform doesn't let the app change isn't asked for.
   expect(
     screen.getByText('Zanim ogłosisz sklep, ustaw płatności. Bez tego klienci nie złożą zamówienia.'),
   ).toBeTruthy();

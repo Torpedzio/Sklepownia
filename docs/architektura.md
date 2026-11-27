@@ -76,8 +76,10 @@ Backend trzyma ostatnio odczytany stan (`ShopSettings`), a pracę na sklepie wyk
    prosi o nowy (`settings/refresh/`): worker czyta wszystkie ustawienia ze sklepu jednym skryptem PHP.
 2. Zapis sekcji (`PATCH`) wysyła tylko zmienione pola. Backend sprawdza je, odrzuca te bez zmian
    i tworzy operację `update_settings` z samymi zmianami ([services.update_settings](../backend/shops/services.py)).
-3. Worker ([operations.run_operation](../backend/shops/provisioning/operations.py)) stosuje zmiany
-   (`apply_settings`), zapisuje nowe wartości, aktualizuje `Shop.name` i `ShopConfig`, a na koniec znów czyta sklep.
+3. Worker ([operations.run_operation](../backend/shops/provisioning/operations.py)) najpierw czyta sklep (sekcja
+   trafia do sklepu w całości, więc jej pozostałe pola są takie, jak w sklepie, także po zmianach w panelu), stosuje
+   zmiany (`apply_settings`), zapisuje nowe wartości, aktualizuje `Shop.name` i `ShopConfig`, a na koniec znów czyta
+   sklep.
 4. Aplikacja co 1,5 s odpytuje ustawienia, dopóki `busy` jest prawdą, i zgłasza wynik paskiem powiadomień.
 
 Na jednym sklepie trwa najwyżej jedna operacja. Operacja starsza niż 15 minut przestaje blokować kolejne
@@ -248,7 +250,7 @@ Motyw (`ShopTemplate`) należy do jednej platformy, a sklep (`Shop.platform`) ma
 | Platforma | Kontener | Panel | Ustawienia w aplikacji |
 |---|---|---|---|
 | WooCommerce | WordPress + WooCommerce + motyw, konfiguracja przez WP-CLI | `/wp-admin/`, login `admin` | wszystkie sekcje |
-| PrestaShop 9 | oficjalny obraz, instalator wiersza poleceń, konfiguracja przez PHP w sklepie | losowy folder `admin…` (`Shop.admin_path`), login e-mailem | podstawowe, dane firmy, otwarcie sklepu, płatności, wygląd z logo; wysyłka, podatki i region w panelu |
+| PrestaShop 9 | oficjalny obraz, instalator wiersza poleceń, konfiguracja przez PHP w sklepie | losowy folder `admin…` (`Shop.admin_path`), login e-mailem | wszystkie sekcje; stawka VAT przy produkcie, język sklepu w panelu |
 | Magento (Mage-OS 4) | własny obraz ze skompilowanym kodem, `bin/magento setup:install` i nasz moduł `Sklepownia_Provisioning`; wyszukiwarka w OpenSearch; min. 1,5 GB pamięci | losowy adres `admin_…` (`Shop.admin_path`), login `admin` | podstawowe, dane firmy, płatności, wysyłka, podatki, region, logo; otwarcie sklepu, zakupy i motyw w panelu |
 
 Inne systemy, które rozważaliśmy, i ich ograniczenia: [ograniczenia-i-plan.md](ograniczenia-i-plan.md#inne-platformy-sklepów).

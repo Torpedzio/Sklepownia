@@ -12,7 +12,7 @@ import { Page } from '@/components/page';
 import { PanelLink } from '@/components/panel-link';
 import { SettingsMenu, SettingsPane, type SettingsMenuItem } from '@/components/settings-menu';
 import { SettingsSection } from '@/components/settings-section';
-import { supports } from '@/components/shop-overview';
+import { inApp, supports } from '@/components/shop-overview';
 import { ShopLoginSteps } from '@/components/shop-login-guide';
 import { ShopPictures } from '@/components/shop-pictures';
 import { ThemedText } from '@/components/themed-text';
@@ -369,6 +369,8 @@ export default function ShopSettingsScreen() {
   const country = get('region', 'country');
   const rates = options.vat_rates[country] ?? ['0.00'];
   const rate = get('taxes', 'standard_rate');
+  // PrestaShop: each product has its own VAT rate, and its prices are kept net of it.
+  const ratePerProduct = !inApp(settings, 'taxes', 'standard_rate');
   const rateChoices = [...new Set([...rates, values.taxes.standard_rate])].map((value) => ({
     value,
     label: `${Number(value)}%`,
@@ -485,12 +487,16 @@ export default function ShopSettingsScreen() {
                   onChange={(value) => set('shopping', 'guest_checkout', value)}
                   error={fieldError('shopping', 'guest_checkout')}
                 />
-                <SwitchRow
-                  label="Zakładanie konta przy zamówieniu"
-                  description="Klient może od razu założyć konto i potem śledzić swoje zamówienia."
-                  value={get('shopping', 'signup_at_checkout')}
-                  onChange={(value) => set('shopping', 'signup_at_checkout', value)}
-                />
+                {inApp(settings, 'shopping', 'signup_at_checkout') ? (
+                  <SwitchRow
+                    label="Zakładanie konta przy zamówieniu"
+                    description="Klient może od razu założyć konto i potem śledzić swoje zamówienia."
+                    value={get('shopping', 'signup_at_checkout')}
+                    onChange={(value) => set('shopping', 'signup_at_checkout', value)}
+                  />
+                ) : (
+                  <Note>Przy zamówieniu klient zawsze może też założyć konto, podając hasło.</Note>
+                )}
                 <SwitchRow
                   label="Opinie o produktach"
                   description="Klienci mogą oceniać produkty i pisać opinie."
@@ -659,29 +665,46 @@ export default function ShopSettingsScreen() {
                   value={get('taxes', 'enabled')}
                   onChange={(value) => set('taxes', 'enabled', value)}
                 />
+                {ratePerProduct && get('taxes', 'enabled') !== values.taxes.enabled ? (
+                  <Note warning>
+                    {get('taxes', 'enabled')
+                      ? 'Sklep zapisuje ceny bez VAT, więc klienci zapłacą więcej o podatek z produktu.'
+                      : 'Sklep zapisuje ceny bez VAT, więc klienci zapłacą mniej o podatek z produktu.'}
+                  </Note>
+                ) : null}
                 {get('taxes', 'enabled') ? (
                   <View style={styles.nested}>
                     <SwitchRow
-                      label="Ceny produktów zawierają VAT"
+                      label={ratePerProduct ? 'Pokazuj ceny z VAT' : 'Ceny produktów zawierają VAT'}
                       description={
-                        get('taxes', 'prices_include_tax')
-                          ? 'Wpisujesz ceny brutto, sklep wylicza z nich podatek.'
-                          : 'Wpisujesz ceny netto, sklep dolicza podatek przy zamówieniu.'
+                        ratePerProduct
+                          ? get('taxes', 'prices_include_tax')
+                            ? 'Klienci widzą ceny brutto.'
+                            : 'Klienci widzą ceny netto, a podatek doliczy się w koszyku.'
+                          : get('taxes', 'prices_include_tax')
+                            ? 'Wpisujesz ceny brutto, sklep wylicza z nich podatek.'
+                            : 'Wpisujesz ceny netto, sklep dolicza podatek przy zamówieniu.'
                       }
                       value={get('taxes', 'prices_include_tax')}
                       onChange={(value) => set('taxes', 'prices_include_tax', value)}
                     />
-                    <ChipSelect
-                      label="Stawka VAT"
-                      options={rateChoices}
-                      value={rate}
-                      onChange={(value) => set('taxes', 'standard_rate', value)}
-                      error={fieldError('taxes', 'standard_rate')}
-                    />
-                    <Note>
-                      Stawka dotyczy wszystkich produktów i wysyłki. Inne stawki dla wybranych produktów ustawisz w
-                      panelu sklepu.
-                    </Note>
+                    {ratePerProduct ? (
+                      <Note>Stawkę VAT wybierasz przy każdym produkcie.</Note>
+                    ) : (
+                      <>
+                        <ChipSelect
+                          label="Stawka VAT"
+                          options={rateChoices}
+                          value={rate}
+                          onChange={(value) => set('taxes', 'standard_rate', value)}
+                          error={fieldError('taxes', 'standard_rate')}
+                        />
+                        <Note>
+                          Stawka dotyczy wszystkich produktów i wysyłki. Inne stawki dla wybranych produktów ustawisz
+                          w panelu sklepu.
+                        </Note>
+                      </>
+                    )}
                   </View>
                 ) : null}
               </SettingsSection>
@@ -689,15 +712,21 @@ export default function ShopSettingsScreen() {
             {active === 'region' ? (
               <SettingsSection
                 title="Region"
-                description="Język sklepu, waluta cen i kraj, z którego sprzedajesz."
+                description={
+                  inApp(settings, 'region', 'language')
+                    ? 'Język sklepu, waluta cen i kraj, z którego sprzedajesz.'
+                    : 'Waluta cen i kraj, z którego sprzedajesz. Język sklepu zmienisz w panelu sklepu.'
+                }
                 {...section('region')}>
-                <ChipSelect
-                  label="Język sklepu"
-                  options={options.languages}
-                  value={get('region', 'language')}
-                  onChange={(value) => set('region', 'language', value)}
-                  error={fieldError('region', 'language')}
-                />
+                {inApp(settings, 'region', 'language') ? (
+                  <ChipSelect
+                    label="Język sklepu"
+                    options={options.languages}
+                    value={get('region', 'language')}
+                    onChange={(value) => set('region', 'language', value)}
+                    error={fieldError('region', 'language')}
+                  />
+                ) : null}
                 <ChipSelect
                   label="Waluta"
                   options={options.currencies}
@@ -716,9 +745,16 @@ export default function ShopSettingsScreen() {
                   error={fieldError('region', 'country')}
                 />
                 {country !== values.region.country ? (
-                  <Note>
-                    Razem z krajem zmienimy strefę czasową, strefę wysyłki i stawkę VAT na typowe dla tego kraju.
-                  </Note>
+                  ratePerProduct ? (
+                    <Note warning>
+                      Razem z krajem zmienimy strefę czasową i strefę wysyłki. Klienci będą zamawiać z nowego kraju, a
+                      produkty zachowają swoje stawki VAT: sprawdź je potem.
+                    </Note>
+                  ) : (
+                    <Note>
+                      Razem z krajem zmienimy strefę czasową, strefę wysyłki i stawkę VAT na typowe dla tego kraju.
+                    </Note>
+                  )
                 ) : null}
                 <ChipSelect
                   label="Strefa czasowa"

@@ -24,7 +24,7 @@ from .models import (
     ShopTemplate,
 )
 from .pictures import product_photo
-from .platforms import PLATFORMS, Platform, platform_info
+from .platforms import PLATFORMS, Platform, panel_fields, platform_info
 from .remote import NotInShop, ShopApiError, ShopNotConnected, ShopRejected
 from .shop_settings import DocumentsSection, SellerRegister, SettingsUpdateSerializer
 from .tasks import send_admin_access_email
@@ -257,6 +257,7 @@ def _settings_payload(shop):
     return {
         "values": stored.values,
         "sections": list(platform_info(shop.platform).settings_sections),
+        "panel_fields": {section: list(fields) for section, fields in panel_fields(shop.platform).items()},
         "payment_operators": list(platform_info(shop.platform).payment_operators),
         "server_ip": shop.server.public_ip if shop.server else None,
         "panel_name": platform_info(shop.platform).panel_name,
@@ -492,6 +493,7 @@ class ShopViewSet(
             data=request.data, partial=True, context={
                 "current": services.get_settings(shop).values,
                 "sections": platform_info(shop.platform).settings_sections,
+                "panel_fields": panel_fields(shop.platform),
                 "operators": platform_info(shop.platform).payment_operators,
                 "platform": shop.platform,
             },

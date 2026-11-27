@@ -60,6 +60,26 @@ MAIL_MODULE = "sklepowniamail"
 MAIL_MODULE_FILE = Path(__file__).parent / "files" / "prestashop" / MAIL_MODULE / f"{MAIL_MODULE}.php"
 # Modules that fill a new shop's home page with demo slides and lorem ipsum.
 DEMO_MODULES = ["ps_imageslider", "ps_customtext", "ps_banner"]
+REVIEWS_MODULE = "productcomments"
+# {"courier"|"free"|"pickup": carrier reference} of the carriers the app sets.
+CARRIERS_KEY = "SKLEPOWNIA_CARRIERS"
+# What customers see, in the shop's language: (name, delivery note).
+CARRIER_TITLES = {
+    "pl_PL": {
+        "courier": ("Kurier", "Przesyłka kurierska"), "free": ("Darmowa dostawa", "Przesyłka kurierska bez opłat"),
+        "pickup": ("Odbiór osobisty", "Odbiór w sklepie"),
+    },
+    "en_US": {
+        "courier": ("Courier", "Courier delivery"), "free": ("Free shipping", "Courier delivery at no cost"),
+        "pickup": ("Local pickup", "Pick up in store"),
+    },
+    "de_DE": {
+        "courier": ("Kurier", "Paketversand"), "free": ("Kostenloser Versand", "Paketversand ohne Kosten"),
+        "pickup": ("Abholung", "Abholung im Geschäft"),
+    },
+}
+# Prices up to this are one range.
+MAX_PRICE = 999_999_999
 
 # Installed the first time the owner turns the operator on.
 ONLINE_PAYMENTS = {
@@ -128,7 +148,8 @@ $employee->update();
 Db::getInstance()->delete('employee_session', 'id_employee = ' . (int) $employee->id);
 """
 
-CONFIGURE_SHOP_PHP = """
+# Needs the kernel. A currency the shop lacks comes from a localization pack shipped with PrestaShop.
+CURRENCY_PHP = """
 $id = (int) Currency::getIdByIsoCode($d['currency'], 0, true);
 if (!$id) {
     $pack = new LocalizationPack();
@@ -140,6 +161,9 @@ if ($id) {
     if (!$currency->active) { $currency->active = 1; $currency->update(); }
     Configuration::updateValue('PS_CURRENCY_DEFAULT', $id);
 }
+"""
+
+CONFIGURE_SHOP_PHP = CURRENCY_PHP + """
 foreach ($d['config'] as $key => $value) { Configuration::updateValue($key, $value); }
 sklepownia_module('%(cheque)s', false);
 sklepownia_module('%(wire)s', false);
@@ -288,7 +312,132 @@ function sklepownia_online_payments($installed) {
 }
 """
 
-READ_SETTINGS_PHP = ONLINE_PAYMENTS_PHP + """
+# Ours (and PrestaShop's own pickup) are kept by reference: editing one in the panel makes a new carrier with the same
+# reference. A carrier has one price range: from `from` up, so free shipping is offered only above its amount.
+CARRIERS_PHP = """
+function sklepownia_carrier_references() {
+    $refs = json_decode((string) Configuration::get('%(option)s'), true);
+    if (!is_array($refs)) { $refs = array(); }
+    if (!isset($refs['pickup'])) {
+        $own = Carrier::getCarrierByReference(1);
+        if ($own && $own->is_free && !$own->external_module_name) { $refs['pickup'] = 1; }
+    }
+    return $refs;
+}
+function sklepownia_carriers() {
+    $result = array();
+    foreach (sklepownia_carrier_references() as $key => $reference) {
+        $carrier = Carrier::getCarrierByReference((int) $reference);
+        if (!$carrier) { continue; }
+        $range = Db::getInstance()->getRow('SELECT r.delimiter1, d.price FROM ' . _DB_PREFIX_ . 'range_price r'
+            . ' JOIN ' . _DB_PREFIX_ . 'delivery d ON d.id_range_price = r.id_range_price'
+            . ' WHERE r.id_carrier = ' . (int) $carrier->id . ' ORDER BY r.delimiter1');
+        $result[$key] = array(
+            'active' => (bool) $carrier->active,
+            'from' => $range ? $range['delimiter1'] : null,
+            'price' => $range ? $range['price'] : null,
+        );
+    }
+    return $result;
+}
+""" % {"option": CARRIERS_KEY}
+
+SHIPPING_PHP = """
+// $d: {carriers: {courier|free|pickup: {active, name, delay, from, price}}}; ours are kept by reference.
+$db = Db::getInstance();
+$refs = sklepownia_carrier_references();
+$zone = (int) Country::getIdZone((int) Configuration::get('PS_COUNTRY_DEFAULT'));
+// Payment modules allowed with any carrier, also those turned off for now, are allowed with ours.
+$payments = array_map('intval', array_column($db->executeS('SELECT DISTINCT id_module FROM ' . _DB_PREFIX_ . 'module_carrier'), 'id_module'));
+foreach (PaymentModule::getInstalledPaymentModules() as $module) { $payments[] = (int) $module['id_module']; }
+$groups = array_map(function ($g) { return (int) $g['id_group']; }, Group::getGroups((int) $context->language->id));
+foreach ($d['carriers'] as $key => $c) {
+    $carrier = isset($refs[$key]) ? Carrier::getCarrierByReference((int) $refs[$key]) : false;
+    if (!$carrier) {
+        if (!$c['active']) { continue; }
+        $carrier = new Carrier();
+        $carrier->is_free = 0;
+        $carrier->shipping_handling = 0;
+        $carrier->shipping_method = Carrier::SHIPPING_METHOD_PRICE;
+        // Outside its prices (free shipping below its amount) the carrier isn't offered.
+        $carrier->range_behavior = 1;
+    }
+    $carrier->name = $c['name'];
+    foreach (Language::getIDs(false) as $lang) { $carrier->delay[$lang] = $c['delay']; }
+    $carrier->active = (int) $c['active'];
+    if (!$carrier->id) {
+        if (!$carrier->add()) { throw new Exception('Could not add the carrier ' . $key); }
+        $carrier->setGroups($groups);
+        foreach (array_unique($payments) as $module) {
+            $db->insert('module_carrier', array(
+                'id_module' => $module, 'id_shop' => (int) $context->shop->id, 'id_reference' => (int) $carrier->id,
+            ), false, true, Db::INSERT_IGNORE);
+        }
+        $refs[$key] = (int) $carrier->id;
+    } else {
+        $carrier->update();
+    }
+    if ($key === 'pickup' || !$c['active']) { continue; }
+    $id = (int) $carrier->id;
+    $db->delete('delivery', 'id_carrier = ' . $id);
+    $db->delete('range_price', 'id_carrier = ' . $id);
+    $db->delete('carrier_zone', 'id_carrier = ' . $id);
+    $carrier->addZone($zone);
+    $range = new RangePrice();
+    $range->id_carrier = $id;
+    $range->delimiter1 = (float) $c['from'];
+    $range->delimiter2 = 999999999;
+    $range->add();
+    $db->update('delivery', array('price' => (float) $c['price']), 'id_carrier = ' . $id . ' AND id_range_price = ' . (int) $range->id);
+}
+Configuration::updateValue('%(option)s', json_encode($refs));
+""" % {"option": CARRIERS_KEY}
+
+SHOPPING_PHP = """
+Configuration::updateValue('PS_GUEST_CHECKOUT_ENABLED', $d['guest_checkout'] ? 1 : 0);
+Configuration::updateValue('PS_STOCK_MANAGEMENT', $d['manage_stock'] ? 1 : 0);
+// The owner's e-mail about products running out (module ps_emailalerts).
+Configuration::updateValue('MA_LAST_QTIES', (int) $d['low_stock']);
+sklepownia_module('%(reviews)s', $d['reviews']);
+Tools::clearSmartyCache();
+""" % {"reviews": REVIEWS_MODULE}
+
+# Prices are kept net: `gross` is how customers see them (each group's display method).
+TAXES_PHP = """
+Configuration::updateValue('PS_TAX', $d['enabled'] ? 1 : 0);
+foreach (array('PS_UNIDENTIFIED_GROUP', 'PS_GUEST_GROUP', 'PS_CUSTOMER_GROUP') as $key) {
+    $group = new Group((int) Configuration::get($key));
+    if (Validate::isLoadedObject($group)) {
+        $group->price_display_method = $d['gross'] ? 0 : 1;
+        $group->update();
+    }
+}
+Tools::clearSmartyCache();
+"""
+
+# Customers order from it instead of the previous one (selling abroad is set in the panel); a country without tax rules
+# gets those of its localization pack.
+COUNTRY_PHP = """
+$id = (int) Country::getByIso($d['country']);
+$previous = (int) Configuration::get('PS_COUNTRY_DEFAULT');
+if ($previous && $previous !== $id) {
+    $old = new Country($previous);
+    if ($old->active) { $old->active = 0; $old->update(); }
+}
+$country = new Country($id);
+if (!$country->active) { $country->active = 1; $country->update(); }
+$rules = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM ' . _DB_PREFIX_ . 'tax_rule WHERE id_country = ' . $id);
+$file = _PS_ROOT_DIR_ . '/localization/' . strtolower($d['country']) . '.xml';
+if (!$rules && is_file($file)) {
+    (new LocalizationPack())->loadLocalisationPack(file_get_contents($file), array('taxes'), true);
+}
+Configuration::updateValue('PS_COUNTRY_DEFAULT', $id);
+Configuration::updateValue('PS_SHOP_COUNTRY_ID', $id);
+Configuration::updateValue('PS_LOCALE_COUNTRY', strtolower($d['country']));
+Configuration::updateValue('PS_SHOP_COUNTRY', $country->name[(int) $context->language->id] ?? '');
+"""
+
+READ_SETTINGS_PHP = CARRIERS_PHP + ONLINE_PAYMENTS_PHP + """
 $lang = (int) $context->language->id;
 $meta = Meta::getMetaByPage('index', $lang);
 $installed = function ($name) { return Module::isInstalled($name) && Module::isEnabled($name); };
@@ -312,9 +461,20 @@ echo "\\n%(marker)s" . json_encode(array(
     ),
     'logo' => Configuration::get('PS_LOGO'),
     'icon' => Configuration::get('PS_FAVICON'),
+    'guest_checkout' => (bool) Configuration::get('PS_GUEST_CHECKOUT_ENABLED'),
+    'reviews' => $installed('%(reviews)s'),
+    'manage_stock' => (bool) Configuration::get('PS_STOCK_MANAGEMENT'),
+    'low_stock' => Configuration::get('MA_LAST_QTIES'),
+    'shipping' => sklepownia_carriers(),
+    'tax' => (bool) Configuration::get('PS_TAX'),
+    'gross_prices' => !(new Group((int) Configuration::get('PS_CUSTOMER_GROUP')))->price_display_method,
+    'locale' => $context->language->locale,
+    'currency' => Currency::getDefaultCurrency()->iso_code,
+    'country' => Country::getIsoById((int) Configuration::get('PS_COUNTRY_DEFAULT')),
+    'timezone' => Configuration::get('PS_TIMEZONE'),
     'online' => sklepownia_online_payments($installed),
 ));
-""" % {"wire": WIRE_MODULE, "cod": COD_MODULE, "marker": OUTPUT_MARKER}
+""" % {"wire": WIRE_MODULE, "cod": COD_MODULE, "marker": OUTPUT_MARKER, "reviews": REVIEWS_MODULE}
 
 GENERAL_PHP = """
 Configuration::updateValue('PS_SHOP_NAME', $d['name']);
@@ -708,6 +868,22 @@ class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, PrestaShopD
                 "tax_id": _tax_id(data["company"]["details"]),
             },
             "availability": {"is_open": data["enabled"]},
+            "shopping": {
+                "guest_checkout": data["guest_checkout"],
+                # The checkout always has an optional password.
+                "signup_at_checkout": True,
+                "reviews": data["reviews"],
+                "manage_stock": data["manage_stock"],
+                **({"low_stock_threshold": int(data["low_stock"])} if str(data["low_stock"] or "").isdigit() else {}),
+            },
+            "shipping": _shipping(data["shipping"]),
+            "taxes": {"enabled": data["tax"], "prices_include_tax": data["gross_prices"]},
+            "region": {
+                "language": (data["locale"] or "").replace("-", "_"),
+                "currency": data["currency"] or "",
+                "country": data["country"] or "",
+                "timezone": data["timezone"] or "UTC",
+            },
             "payments": {
                 "bank_transfer_enabled": data["wire"],
                 "bank_account_name": data["wire_owner"] or "",
@@ -756,8 +932,43 @@ class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, PrestaShopD
                 "address": payments["bank_name"],
             })
             self._apply_online_payments(shop, changes["payments"], payments)
+        if "shopping" in changes:
+            shopping = values["shopping"]
+            self._php(shop, SHOPPING_PHP, {
+                "guest_checkout": shopping["guest_checkout"], "reviews": shopping["reviews"],
+                "manage_stock": shopping["manage_stock"], "low_stock": shopping["low_stock_threshold"],
+            })
+        if "taxes" in changes:
+            taxes = values["taxes"]
+            self._php(shop, TAXES_PHP, {"enabled": taxes["enabled"], "gross": taxes["prices_include_tax"]})
+        region = changes.get("region", {})
+        if "currency" in region:
+            self._php(shop, CURRENCY_PHP, {
+                "currency": region["currency"], "currency_pack": CURRENCY_LOCALIZATION.get(region["currency"], "pl"),
+            }, kernel=True)
+        if "country" in region:
+            self._php(shop, COUNTRY_PHP, {"country": region["country"]})
+        if "timezone" in region:
+            self._php(shop, "Configuration::updateValue('PS_TIMEZONE', $d['timezone']);", {"timezone": region["timezone"]})
+        # Carriers deliver in the country's zone.
+        if "shipping" in changes or "country" in region:
+            self._apply_shipping(shop, values)
         if "theme" in changes.get("appearance", {}):
             self._php(shop, THEME_PHP, {"theme": shop.config.template.theme, "demo_modules": DEMO_MODULES})
+
+    def _apply_shipping(self, shop, values):
+        shipping = values["shipping"]
+        titles = CARRIER_TITLES.get(values["region"]["language"], CARRIER_TITLES["en_US"])
+        carriers = {
+            "courier": (shipping["courier_enabled"], 0, shipping["courier_cost"]),
+            "free": (shipping["free_shipping_enabled"], shipping["free_shipping_min_amount"], 0),
+            "pickup": (shipping["local_pickup_enabled"], 0, 0),
+        }
+        self._php(shop, CARRIERS_PHP + SHIPPING_PHP, {"carriers": {
+            key: {"active": active, "name": titles[key][0], "delay": titles[key][1], "from": str(start),
+                  "price": str(price)}
+            for key, (active, start, price) in carriers.items()
+        }})
 
     def set_logo(self, shop, picture):
         if not picture:
@@ -1035,6 +1246,25 @@ def _with_tax_id(details, tax_id, language):
     if tax_id:
         lines.insert(0, f"{TAX_ID_LABELS.get(language, 'VAT')}: {tax_id}")
     return "\n".join(lines)
+
+
+def _shipping(carriers):
+    """Prices of carriers the shop doesn't have (yet) stay as stored, so turning one on brings back its price."""
+    courier, free, pickup = (carriers.get(key) or {} for key in ("courier", "free", "pickup"))
+    values = {
+        "courier_enabled": bool(courier.get("active")),
+        "free_shipping_enabled": bool(free.get("active")),
+        "local_pickup_enabled": bool(pickup.get("active")),
+    }
+    if courier.get("price") is not None:
+        values["courier_cost"] = _money(courier["price"])
+    if free.get("from") is not None:
+        values["free_shipping_min_amount"] = _money(free["from"])
+    return values
+
+
+def _money(value):
+    return f"{Decimal(str(value)).quantize(Decimal('0.01'))}"
 
 
 def _picture_url(shop, name, default):

@@ -19,7 +19,7 @@ from .models import (
     ShopOperation,
     ShopSettings,
 )
-from .platforms import Platform, platform_info
+from .platforms import Platform, panel_fields, platform_info
 from .tasks import provision_shop, resume_shop_container, run_shop_operation, suspend_shop, teardown_shop
 
 # An operation older than this no longer blocks new ones (e.g. the worker died while running it).
@@ -299,7 +299,9 @@ def update_settings(shop, user, changes):
         if "timezone" not in region and timezone_name and timezone_name != current["region"]["timezone"]:
             region["timezone"] = timezone_name
         rate = shop_settings.suggested_vat_rate(region["country"])
-        if "standard_rate" not in changes.get("taxes", {}) and rate != current["taxes"]["standard_rate"]:
+        # A platform with a rate per product doesn't have a standard one.
+        settable = "standard_rate" not in panel_fields(shop.platform).get("taxes", ())
+        if settable and "standard_rate" not in changes.get("taxes", {}) and rate != current["taxes"]["standard_rate"]:
             changes.setdefault("taxes", {})["standard_rate"] = rate
     if not changes and not keys:
         return None

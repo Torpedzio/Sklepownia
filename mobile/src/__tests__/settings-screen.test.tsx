@@ -424,6 +424,45 @@ test('the tax number is named as in the shop’s country', async () => {
   expect(screen.queryByLabelText('NIP (opcjonalnie)')).toBeNull();
 });
 
+const PRESTA_PANEL = {
+  panel_name: 'panel PrestaShop',
+  panel_fields: { shopping: ['signup_at_checkout'], taxes: ['standard_rate'], region: ['language'] },
+};
+
+test('fields PrestaShop sets only in its panel are not shown', async () => {
+  await open('zakupy', { [SETTINGS]: shopSettings({ taxes: { enabled: true } }, { ...fresh, ...PRESTA_PANEL }) });
+
+  expect(await screen.findByText(/zawsze może też założyć konto/)).toBeTruthy();
+  expect(screen.queryByText('Zakładanie konta przy zamówieniu')).toBeNull();
+
+  (useLocalSearchParams as jest.Mock).mockReturnValue({ id: '7', section: 'podatki' });
+  await screen.rerender(<ShopSettingsScreen />);
+  expect(await screen.findByText('Stawkę VAT wybierasz przy każdym produkcie.')).toBeTruthy();
+  expect(screen.queryByRole('radio', { name: '23%' })).toBeNull();
+
+  (useLocalSearchParams as jest.Mock).mockReturnValue({ id: '7', section: 'region' });
+  await screen.rerender(<ShopSettingsScreen />);
+  expect(await screen.findByRole('radio', { name: 'Euro (EUR)' })).toBeTruthy();
+  expect(screen.queryByRole('radio', { name: 'Polski' })).toBeNull();
+});
+
+test('PrestaShop warns that its prices change with VAT and keep their rates in a new country', async () => {
+  const { api } = await open('podatki', {
+    [SETTINGS]: shopSettings({ taxes: { enabled: true } }, { ...fresh, ...PRESTA_PANEL }),
+    [SAVE]: shopSettings({}, { ...fresh, ...PRESTA_PANEL, busy: true, operation: operation() }),
+  });
+
+  await fireEvent.press(await screen.findByRole('switch', { name: 'Naliczaj VAT' }));
+  expect(screen.getByText(/klienci zapłacą mniej o podatek/)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Zapisz' }));
+  expect(api.sent(SAVE)).toEqual([{ taxes: { enabled: false } }]);
+
+  (useLocalSearchParams as jest.Mock).mockReturnValue({ id: '7', section: 'region' });
+  await screen.rerender(<ShopSettingsScreen />);
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Niemcy' }));
+  expect(screen.getByText(/produkty zachowają swoje stawki VAT/)).toBeTruthy();
+});
+
 test('PrestaShop says where its tax number shows', async () => {
   await open('dane-firmy', { [SETTINGS]: shopSettings({}, { ...fresh, panel_name: 'panel PrestaShop' }) });
 

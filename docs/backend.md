@@ -236,7 +236,29 @@ zapis w `apply_settings`, pole w `ShopSettingsValues` w aplikacji i kontrolka na
 
 Każda platforma ma listę sekcji, które aplikacja umie zmieniać (`settings_sections` w `platforms.py`).
 API zwraca ją jako `sections`, aplikacja pokazuje tylko te sekcje, a zmiana innej sekcji kończy się `400`.
-`read_settings` zwraca tylko sekcje platformy; pozostałe zostają z wartościami domyślnymi.
+`read_settings` zwraca tylko sekcje platformy; pozostałe zostają z wartościami domyślnymi. Pola sekcji, których
+platforma nie ma albo aplikacja jeszcze nie umie, są w `panel_fields` (API: `panel_fields`): aplikacja ich nie
+pokazuje, a zmiana na inną wartość kończy się `400` („To ustawisz w panelu sklepu.”); wysłane bez zmiany przechodzą.
+`update_settings` nie dobiera wtedy stawki VAT do nowego kraju.
+
+PrestaShop, zakupy, wysyłka, podatki i region:
+
+- Zakupy: `PS_GUEST_CHECKOUT_ENABLED`, `PS_STOCK_MANAGEMENT`, moduł `productcomments` (opinie) i `MA_LAST_QTIES`
+  (e-mail o kończącym się produkcie z modułu `ps_emailalerts`). Konto przy zamówieniu PrestaShop daje zawsze
+  (pole hasła), więc `signup_at_checkout` jest w `panel_fields` i czyta się jako włączone.
+- Wysyłka: trzech przewoźników (`courier`, `free`, `pickup`), zapamiętanych po `id_reference` w
+  `SKLEPOWNIA_CARRIERS`, bo edycja przewoźnika w panelu tworzy nowego z tym samym `id_reference`. Odbiór to
+  wbudowany „Click and collect” (`id_reference` 1), dopóki istnieje. Kurier i darmowa dostawa mają jeden zakres ceny
+  zamówienia (darmowa od kwoty) dla strefy domyślnego kraju; nazwy i opisy w języku sklepu (`CARRIER_TITLES`).
+  Nowy przewoźnik dostaje wszystkie grupy klientów i moduły płatności (`module_carrier`, wpisywane ręcznie, bo
+  `Carrier::add` w skrypcie ich nie dodaje). Przy zmianie kraju przewoźnicy przechodzą do jego strefy.
+- Podatki: `PS_TAX` i sposób pokazywania cen grup odwiedzających, gości i klientów (`price_display_method`).
+  Stawki są przy produktach (`products/taxes/`), więc `standard_rate` jest w `panel_fields`. PrestaShop trzyma ceny
+  netto: wyłączenie VAT obniża ceny dla klientów o podatek, aplikacja o tym ostrzega.
+- Region: waluta jak przy zakładaniu (`CURRENCY_PHP`, z paczki lokalizacyjnej, jądro panelu), kraj (`COUNTRY_PHP`:
+  włącza nowy, wyłącza poprzedni, ustawia kraj sklepu i `PS_LOCALE_COUNTRY`, a gdy kraj nie ma reguł podatków,
+  wczytuje je z paczki lokalizacyjnej), strefa czasowa `PS_TIMEZONE`. Język jest w `panel_fields`: zmiana wymaga
+  pobrania pakietu językowego (patrz [ograniczenia-i-plan.md](ograniczenia-i-plan.md)).
 PrestaShop: produkty przykładowe są zapamiętane po identyfikatorach w konfiguracji sklepu (`SKLEPOWNIA_SAMPLE_PRODUCTS`).
 
 Nowa platforma: wpis w `Platform` i `PLATFORMS` (kroki, sekcje, nazwa panelu), provisioner (zwykle na `ContainerProvisioner`)

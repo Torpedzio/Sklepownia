@@ -87,6 +87,7 @@ export function shopSettings(overrides: Overrides = {}, extra: Partial<ShopSetti
       'branding',
       'documents',
     ],
+    panel_fields: {},
     payment_operators: ['przelewy24', 'payu'],
     server_ip: '203.0.113.7',
     panel_name: 'panel WordPressa',

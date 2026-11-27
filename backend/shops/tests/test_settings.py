@@ -229,6 +229,30 @@ def test_refresh_takes_the_name_the_owner_gave_the_shop_in_its_panel(
     assert Shop.objects.get(pk=shop.pk).updated_at == updated
 
 
+def test_a_change_keeps_what_was_set_in_the_panel_since_the_last_read(
+    auth_client, shop, django_capture_on_commit_callbacks, monkeypatch,
+):
+    from shops.provisioning.fake import FakeProvisioner
+
+    read = FakeProvisioner.read_settings
+    applied = []
+
+    def courier_from_the_panel(self, shop):
+        values = read(self, shop)
+        values["shipping"] = {**values["shipping"], "courier_enabled": True, "courier_cost": "9.99"}
+        return values
+
+    monkeypatch.setattr(FakeProvisioner, "read_settings", courier_from_the_panel)
+    monkeypatch.setattr(SAVE_SETTINGS, lambda self, shop, changes, values: applied.append(values["shipping"]))
+
+    patch(auth_client, shop, django_capture_on_commit_callbacks, {"shipping": {"local_pickup_enabled": True}})
+
+    # The section goes to the shop whole, with the courier as the panel has it.
+    [shipping] = applied
+    assert (shipping["courier_enabled"], shipping["courier_cost"], shipping["local_pickup_enabled"]) == (
+        True, "9.99", True)
+
+
 def test_reset_admin_password_gives_a_new_one(auth_client, shop, django_capture_on_commit_callbacks):
     before = shop.credentials.admin_password
 

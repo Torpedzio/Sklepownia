@@ -213,11 +213,7 @@ const PrestaShopGuides: ShopGuide[] = [
       paymentsTip(
         'Przelew, płatność przy odbiorze, Przelewy24 i PayU. Innych operatorów podłączysz w panelu.',
       ),
-      {
-        title: 'Ustaw wysyłkę',
-        text: 'Na start sklep ma tylko odbiór w sklepie („Click and collect”). Dodaj nowego przewoźnika, np. kuriera z ceną dla strefy Europe, w której jest Polska. Paczkomaty InPost dodasz ich modułem.',
-        menu: 'Wysyłka → Przewoźnicy',
-      },
+      InApp.shipping,
       InApp.documents,
       InApp.testOrder,
     ],

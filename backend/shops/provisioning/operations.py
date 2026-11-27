@@ -86,6 +86,9 @@ def _reconnect(provisioner, shop):
 
 
 def _update_settings(provisioner, shop, changes, keys):
+    # A section is applied whole, so its other fields come from the shop as it is now: changed in the panel, or never
+    # read since the platform got the section.
+    _sync_quietly(provisioner, shop)
     stored = _stored(shop)
     # The shop gets the payment keys; the platform keeps the settings without them.
     changes = shop_settings.reveal(changes, keys)

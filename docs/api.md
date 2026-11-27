@@ -65,7 +65,7 @@ jedna naraz. Gdy sklep nie działa albo wykonuje poprzednią operację, odpowied
 
 | Metoda i ścieżka | Opis |
 |---|---|
-| `GET shops/{id}/settings/` | `{values, sections, panel_name, payment_operators, server_ip, synced_at, operation, busy, options}`: ustawienia w sekcjach, sekcje, które aplikacja może zmieniać na platformie sklepu, nazwa panelu, operatorzy płatności online, których aplikacja ustawia na tej platformie (`przelewy24`, `payu`; pusta lista dla Magento), publiczny adres IP serwera sklepu (`null`, gdy nieznany), kiedy odczytano je ze sklepu, ostatnia operacja, czy sklep jest zajęty, wartości do wyboru (języki, waluty, kraje, strefy czasowe, motywy, typowe stawki VAT według kraju, formy działalności sprzedawcy do regulaminu) |
+| `GET shops/{id}/settings/` | `{values, sections, panel_fields, panel_name, payment_operators, server_ip, synced_at, operation, busy, options}`: ustawienia w sekcjach, sekcje, które aplikacja może zmieniać na platformie sklepu, pola tych sekcji ustawiane tylko w panelu (`{sekcja: [pola]}`; PrestaShop: `shopping.signup_at_checkout`, `taxes.standard_rate`, `region.language`; zmiana na inną wartość daje `400`), nazwa panelu, operatorzy płatności online, których aplikacja ustawia na tej platformie (`przelewy24`, `payu`; pusta lista dla Magento), publiczny adres IP serwera sklepu (`null`, gdy nieznany), kiedy odczytano je ze sklepu, ostatnia operacja, czy sklep jest zajęty, wartości do wyboru (języki, waluty, kraje, strefy czasowe, motywy, typowe stawki VAT według kraju, formy działalności sprzedawcy do regulaminu) |
 | `PATCH shops/{id}/settings/` | Dowolne sekcje i pola, np. `{"shipping": {"courier_enabled": true}}`. `202` z tym samym kształtem co `GET`, gdy coś się zmienia; `200`, gdy sklep już ma te wartości. `400` z błędami `{sekcja: {pole: [komunikat]}}`, także dla sekcji, której platforma sklepu nie ma w `sections`, i motywu innej platformy. |
 | `POST shops/{id}/settings/refresh/` | Ponowny odczyt ustawień ze sklepu (np. po zmianach w panelu), `202` |
 | `POST shops/{id}/documents/preview/` | Podgląd regulaminu i polityki prywatności z niezapisanymi zmianami: `{"documents": {pole: wartość}}` (pola sekcji `documents`, reszta z zapisanych ustawień). `200` z `{documents: [{key, title, blocks}]}`, `key` to `terms` albo `privacy`, `blocks` to `{type: "heading", level, text}`, `{type: "paragraph", text}` albo `{type: "list", ordered, items: [{text, items?}]}`. `400` z `{documents: {pole: [komunikat]}}`, gdy brakuje danych sprzedawcy albo sklep nie sprzedaje z Polski. Nic nie zapisuje i nie zajmuje sklepu. |
@@ -186,7 +186,7 @@ Kroki (`key`) i kiedy są zrobione:
 | Krok | Zrobiony, gdy | Dotyczy |
 |---|---|---|
 | `payments` | jest włączony przelew, płatność przy odbiorze, Przelewy24 albo PayU | platform z sekcją `payments` |
-| `shipping` | jest włączony kurier, darmowa dostawa albo odbiór osobisty | platform z sekcją `shipping` (nie PrestaShop) |
+| `shipping` | jest włączony kurier, darmowa dostawa albo odbiór osobisty | platform z sekcją `shipping` (wszystkich) |
 | `company` | jest ulica, kod i miejscowość firmy | platform z sekcją `company` (wszystkich) |
 | `documents` | aplikacja prowadzi regulamin i politykę prywatności, a dokumenty są już w sklepie | platform z sekcją `documents` (wszystkich) |
 | `logo` | sklep ma logo, z aplikacji albo z panelu | platform z sekcją `branding` (wszystkich) |

@@ -65,23 +65,37 @@ def test_panel_waits_for_the_installation(verified_user):
 def test_settings_list_what_the_platform_supports(auth_client, presta):
     data = auth_client.get(f"/api/shops/{presta.pk}/settings/").data
 
-    assert data["sections"] == [
-        "general", "company", "availability", "payments", "appearance", "branding", "documents",
-    ]
+    assert "shipping" in data["sections"]
+    assert data["panel_fields"] == {
+        "shopping": ["signup_at_checkout"], "taxes": ["standard_rate"], "region": ["language"],
+    }
     assert [theme["value"] for theme in data["options"]["themes"]] == ["hummingbird", "classic"]
     assert data["values"]["appearance"]["theme"] == "hummingbird"
 
 
-@pytest.mark.parametrize(("data", "section"), [
-    ({"shipping": {"courier_enabled": True}}, "shipping"),
-    ({"region": {"currency": "EUR"}}, "region"),
-    ({"appearance": {"theme": "storefront"}}, "appearance"),
+@pytest.mark.parametrize(("data", "section", "field"), [
+    ({"region": {"language": "de_DE"}}, "region", "language"),
+    ({"taxes": {"standard_rate": "8"}}, "taxes", "standard_rate"),
+    ({"appearance": {"theme": "storefront"}}, "appearance", "theme"),
 ])
-def test_settings_the_platform_lacks_are_rejected(auth_client, presta, data, section):
+def test_settings_the_platform_lacks_are_rejected(auth_client, presta, data, section, field):
     response = auth_client.patch(f"/api/shops/{presta.pk}/settings/", data, format="json")
 
     assert response.status_code == 400
-    assert section in response.data
+    assert field in response.data[section]
+
+
+def test_panel_fields_sent_unchanged_are_fine(auth_client, presta, django_capture_on_commit_callbacks):
+    current = auth_client.get(f"/api/shops/{presta.pk}/settings/").data["values"]
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = auth_client.patch(f"/api/shops/{presta.pk}/settings/", {
+            "region": {**current["region"], "country": "DE"},
+        }, format="json")
+
+    assert response.status_code == 202
+    # Each product has its own VAT rate here.
+    assert presta.operations.get().changes == {"region": {"country": "DE", "timezone": "Europe/Berlin"}}
 
 
 def test_supported_settings_change(auth_client, presta, django_capture_on_commit_callbacks):

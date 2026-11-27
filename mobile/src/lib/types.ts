@@ -270,6 +270,8 @@ export type ShopSettings = {
   values: ShopSettingsValues;
   /** Changeable here on this platform; the rest only in the admin panel. */
   sections: SettingsSection[];
+  /** Fields of those sections that this platform sets only in its panel; the app doesn't show them. */
+  panel_fields: Partial<Record<SettingsSection, string[]>>;
   payment_operators: PaymentOperator[];
   /** Przelewy24 wants this address in its panel; null until known. */
   server_ip: string | null;
