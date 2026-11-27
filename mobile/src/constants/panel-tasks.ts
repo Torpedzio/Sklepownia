@@ -476,8 +476,8 @@ export const PanelGroups: PanelGroup[] = [
           menu: 'Międzynarodowe → Podatki → Reguły podatków',
         },
         {
-          title: 'Język sklepu',
-          text: 'Tu doinstalujesz język i ustawisz go jako domyślny. Walutę, kraj i strefę czasową zmienisz w aplikacji.',
+          title: 'Kilka języków w sklepie',
+          text: 'Aplikacja zmienia język sklepu. Drugi język, który klienci wybiorą w sklepie, dodasz i włączysz tutaj.',
           menu: 'Międzynarodowe → Lokalizacja',
         },
       ],

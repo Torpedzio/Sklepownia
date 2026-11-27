@@ -78,8 +78,6 @@ PLATFORMS = {
             "shopping": ("signup_at_checkout",),
             # Each product has its own rate (products/taxes/).
             "taxes": ("standard_rate",),
-            # A new language needs its translations downloaded, see docs/ograniczenia-i-plan.md.
-            "region": ("language",),
         },
         payment_operators=("przelewy24", "payu"),
     ),

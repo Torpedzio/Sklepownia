@@ -66,15 +66,13 @@ def test_settings_list_what_the_platform_supports(auth_client, presta):
     data = auth_client.get(f"/api/shops/{presta.pk}/settings/").data
 
     assert "shipping" in data["sections"]
-    assert data["panel_fields"] == {
-        "shopping": ["signup_at_checkout"], "taxes": ["standard_rate"], "region": ["language"],
-    }
+    assert data["panel_fields"] == {"shopping": ["signup_at_checkout"], "taxes": ["standard_rate"]}
     assert [theme["value"] for theme in data["options"]["themes"]] == ["hummingbird", "classic"]
     assert data["values"]["appearance"]["theme"] == "hummingbird"
 
 
 @pytest.mark.parametrize(("data", "section", "field"), [
-    ({"region": {"language": "de_DE"}}, "region", "language"),
+    ({"shopping": {"signup_at_checkout": True, "guest_checkout": False}}, "shopping", "signup_at_checkout"),
     ({"taxes": {"standard_rate": "8"}}, "taxes", "standard_rate"),
     ({"appearance": {"theme": "storefront"}}, "appearance", "theme"),
 ])

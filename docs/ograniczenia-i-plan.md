@@ -11,8 +11,8 @@ Stan na listopad 2026. Gdy coś z tej listy zostanie zrobione, usuń to stąd w 
 - **Atrybuty produktów według branży** (rozmiar, kolor, materiał), żeby filtry w sklepie miały z czego filtrować.
 - **Ustawienia sklepu w aplikacji** obejmują podstawy, zakupy, płatności (przelew, przy odbiorze, Przelewy24 i PayU),
   wysyłkę w kraju sklepu, jedną stawkę VAT, region, dane firmy, logo i ikonę, motyw oraz regulamin i politykę
-  prywatności. Brakuje kolorów motywu i wysyłki za granicę. W PrestaShop stawkę VAT wybiera się przy produkcie,
-  a język sklepu zmienia w panelu.
+  prywatności. Brakuje kolorów motywu i wysyłki za granicę. W PrestaShop stawkę VAT wybiera się przy produkcie.
+  Zmiana języka nie tłumaczy nazw produktów i kategorii.
 - **Logo i dane firmy:** PrestaShop pokazuje NIP na fakturach, a nie w stopce, i bez logo pokazuje własne.
   Nowa stawka VAT produktu działa tylko dla produktów bez wariantów.
 - **Regulamin i polityka prywatności sklepu** ([backend.md](backend.md#regulamin-i-polityka-prywatności)):
@@ -168,8 +168,7 @@ z ekranu „co w panelu”):
 13. Faktury: numeracja, wygląd i pobieranie z zamówienia.
 14. Newsletter: lista zapisanych i eksport.
 15. Grupy klientów, rabaty dla grup i reset hasła klienta.
-16. Język sklepu w PrestaShop (wymaga pobrania pakietu językowego z serwerów PrestaShop) i kolejne języki
-    na wszystkich platformach.
+16. Kilka języków w sklepie naraz (klient wybiera język) na wszystkich platformach.
 17. Import produktów z pliku (CSV).
 18. Pamięć podręczna sklepu: czyszczenie z aplikacji, gdy zmiana z panelu nie widać.
 19. Wtyczki i moduły: lista zainstalowanych, aktualizacje i wyłączanie.
@@ -189,8 +188,8 @@ Działają WooCommerce, PrestaShop i Magento ([architektura.md](architektura.md#
 | Shoper, IdoSell, Sky-Shop | konto u dostawcy przez API partnerskie | SaaS: sklepu nie da się postawić u nas; potrzebna umowa partnerska, a sklep i płatność za niego są u dostawcy |
 | Shopify, BigCommerce | jw. | jw.; Shopify ma program partnerski i sklepy rozwojowe |
 
-W PrestaShop aplikacja nie zmienia języka sklepu: wymagałoby to pobrania pakietu językowego i tłumaczenia kategorii.
-Ustawia jednego kuriera, darmową dostawę i odbiór dla strefy kraju sklepu (inne strefy, wagi i paczkomaty są
+W PrestaShop pierwsza zmiana na dany język pobiera jego pakiet z serwerów PrestaShop, więc wymaga internetu w kontenerze
+sklepu i działa tylko dla wersji PrestaShop, dla której są pakiety. Aplikacja ustawia jednego kuriera, darmową dostawę i odbiór dla strefy kraju sklepu (inne strefy, wagi i paczkomaty są
 w panelu). Po zmianie kraju zamawia się tylko z nowego, a produkty zachowują swoje stawki VAT.
 
 W Magento aplikacja nie zamyka sklepu (Magento nie ma trybu „wkrótce otwarcie” bez dodatkowego modułu), nie zmienia

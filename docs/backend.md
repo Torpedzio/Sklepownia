@@ -257,8 +257,13 @@ PrestaShop, zakupy, wysyłka, podatki i region:
   netto: wyłączenie VAT obniża ceny dla klientów o podatek, aplikacja o tym ostrzega.
 - Region: waluta jak przy zakładaniu (`CURRENCY_PHP`, z paczki lokalizacyjnej, jądro panelu), kraj (`COUNTRY_PHP`:
   włącza nowy, wyłącza poprzedni, ustawia kraj sklepu i `PS_LOCALE_COUNTRY`, a gdy kraj nie ma reguł podatków,
-  wczytuje je z paczki lokalizacyjnej), strefa czasowa `PS_TIMEZONE`. Język jest w `panel_fields`: zmiana wymaga
-  pobrania pakietu językowego (patrz [ograniczenia-i-plan.md](ograniczenia-i-plan.md)).
+  wczytuje je z paczki lokalizacyjnej), strefa czasowa `PS_TIMEZONE`.
+- Język (`LANGUAGE_PHP`, jądro panelu): przy pierwszej zmianie na dany język sklep pobiera jego pakiet z serwerów
+  PrestaShop (`Language::downloadAndInstallLanguagePack`, kilkanaście sekund; kontener sklepu potrzebuje wtedy
+  internetu). Nowy język dostaje kopię tekstów obecnego, a pakiet tłumaczy to, co napisał PrestaShop (np. stany
+  zamówień). Poprzedni język jest wyłączany, ale zostaje do powrotu bez pobierania. Opis strony głównej, dane firmy
+  (etykieta NIP) i przewoźników zapisujemy potem znowu w nowym języku. Nieudane pobranie kończy operację błędem
+  „Nie udało się pobrać języka sklepu”. Nazwy kategorii i produktów zostają, jak je wpisano.
 PrestaShop: produkty przykładowe są zapamiętane po identyfikatorach w konfiguracji sklepu (`SKLEPOWNIA_SAMPLE_PRODUCTS`).
 
 Nowa platforma: wpis w `Platform` i `PLATFORMS` (kroki, sekcje, nazwa panelu), provisioner (zwykle na `ContainerProvisioner`)

@@ -372,6 +372,35 @@ def test_new_country_moves_the_carriers_to_its_zone(provisioner, shell, shop):
     assert len(shell.php("SKLEPOWNIA_CARRIERS")) == 1
 
 
+def test_new_language_is_installed_and_our_texts_written_in_it(provisioner, shell, shop):
+    shell.on_php("downloadAndInstallLanguagePack", output=f"Notice\n{OUTPUT_MARKER}" + json.dumps({"error": None}))
+    shell.on_php("BANK_WIRE_OWNER", output=OUTPUT_MARKER + json.dumps({"company": {"details": "NIP: 5260001246"}}))
+    values = settings_values(region={"language": "de_DE"}, company={"tax_id": "5260001246"})
+
+    provisioner.apply_settings(shop, {"region": {"language": "de_DE"}}, values)
+
+    [(script, language)] = shell.php("downloadAndInstallLanguagePack")
+    assert language == {"iso": "de"}
+    assert "AdminKernel" in script
+    # The pack copies the previous language's texts: the description, the tax number's label and the carriers.
+    [(_, general)] = shell.php("$meta->description[$lang]")
+    assert general["name"] == values["general"]["name"]
+    assert shell.php("PS_SHOP_ADDR1' => $d")[0][1]["details"] == "USt-IdNr.: 5260001246"
+    [(_, carriers)] = shell.php("module_carrier")
+    assert carriers["carriers"]["courier"]["delay"] == "Paketversand"
+
+
+def test_a_language_pack_that_does_not_download_says_so(provisioner, shell, shop):
+    shell.on_php("downloadAndInstallLanguagePack", output=OUTPUT_MARKER + json.dumps({"error": ["unavailable"]}))
+
+    with pytest.raises(ProvisioningError, match="Nie udało się pobrać języka"):
+        provisioner.apply_settings(
+            shop, {"region": {"language": "de_DE"}}, settings_values(region={"language": "de_DE"}),
+        )
+
+    assert shell.php("module_carrier") == []
+
+
 def test_new_theme_is_enabled(provisioner, shell, shop):
     shop.config.template = ShopTemplate.objects.get(slug="classic")
 

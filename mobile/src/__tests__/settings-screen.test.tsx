@@ -426,7 +426,7 @@ test('the tax number is named as in the shop’s country', async () => {
 
 const PRESTA_PANEL = {
   panel_name: 'panel PrestaShop',
-  panel_fields: { shopping: ['signup_at_checkout'], taxes: ['standard_rate'], region: ['language'] },
+  panel_fields: { shopping: ['signup_at_checkout'], taxes: ['standard_rate'] },
 };
 
 test('fields PrestaShop sets only in its panel are not shown', async () => {
@@ -440,10 +440,14 @@ test('fields PrestaShop sets only in its panel are not shown', async () => {
   expect(await screen.findByText('Stawkę VAT wybierasz przy każdym produkcie.')).toBeTruthy();
   expect(screen.queryByRole('radio', { name: '23%' })).toBeNull();
 
-  (useLocalSearchParams as jest.Mock).mockReturnValue({ id: '7', section: 'region' });
-  await screen.rerender(<ShopSettingsScreen />);
-  expect(await screen.findByRole('radio', { name: 'Euro (EUR)' })).toBeTruthy();
-  expect(screen.queryByRole('radio', { name: 'Polski' })).toBeNull();
+});
+
+test('a new language says the translations come first and the products keep their names', async () => {
+  await open('region', { [SETTINGS]: shopSettings({}, { ...fresh, ...PRESTA_PANEL }) });
+
+  await fireEvent.press(await screen.findByRole('radio', { name: 'English' }));
+
+  expect(screen.getByText(/Sklep pobierze tłumaczenia/)).toBeTruthy();
 });
 
 test('PrestaShop warns that its prices change with VAT and keep their rates in a new country', async () => {

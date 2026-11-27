@@ -250,7 +250,7 @@ Motyw (`ShopTemplate`) należy do jednej platformy, a sklep (`Shop.platform`) ma
 | Platforma | Kontener | Panel | Ustawienia w aplikacji |
 |---|---|---|---|
 | WooCommerce | WordPress + WooCommerce + motyw, konfiguracja przez WP-CLI | `/wp-admin/`, login `admin` | wszystkie sekcje |
-| PrestaShop 9 | oficjalny obraz, instalator wiersza poleceń, konfiguracja przez PHP w sklepie | losowy folder `admin…` (`Shop.admin_path`), login e-mailem | wszystkie sekcje; stawka VAT przy produkcie, język sklepu w panelu |
+| PrestaShop 9 | oficjalny obraz, instalator wiersza poleceń, konfiguracja przez PHP w sklepie | losowy folder `admin…` (`Shop.admin_path`), login e-mailem | wszystkie sekcje; stawka VAT przy produkcie |
 | Magento (Mage-OS 4) | własny obraz ze skompilowanym kodem, `bin/magento setup:install` i nasz moduł `Sklepownia_Provisioning`; wyszukiwarka w OpenSearch; min. 1,5 GB pamięci | losowy adres `admin_…` (`Shop.admin_path`), login `admin` | podstawowe, dane firmy, płatności, wysyłka, podatki, region, logo; otwarcie sklepu, zakupy i motyw w panelu |
 
 Inne systemy, które rozważaliśmy, i ich ograniczenia: [ograniczenia-i-plan.md](ograniczenia-i-plan.md#inne-platformy-sklepów).

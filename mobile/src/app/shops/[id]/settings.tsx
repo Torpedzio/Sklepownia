@@ -727,6 +727,12 @@ export default function ShopSettingsScreen() {
                     error={fieldError('region', 'language')}
                   />
                 ) : null}
+                {get('region', 'language') !== values.region.language ? (
+                  <Note>
+                    Sklep pobierze tłumaczenia, więc zmiana potrwa chwilę dłużej. Nazwy produktów i kategorii zostaną
+                    takie, jak je wpisano.
+                  </Note>
+                ) : null}
                 <ChipSelect
                   label="Waluta"
                   options={options.currencies}

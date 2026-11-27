@@ -2,6 +2,7 @@
 
 import base64
 import json
+import logging
 import re
 import secrets
 import string
@@ -32,6 +33,8 @@ from ..remote.prestashop import PrestaShopApi
 from .prestashop_customers import PrestaShopCustomers, _address, _zone_named
 from .prestashop_discounts import PrestaShopDiscounts
 from .prestashop_products import PrestaShopProducts, _first, _rows
+
+logger = logging.getLogger(__name__)
 
 SAMPLE_PRODUCT_CATEGORIES = 3
 SAMPLE_PRODUCTS_PER_CATEGORY = 2
@@ -414,6 +417,33 @@ foreach (array('PS_UNIDENTIFIED_GROUP', 'PS_GUEST_GROUP', 'PS_CUSTOMER_GROUP') a
 }
 Tools::clearSmartyCache();
 """
+
+# Needs the kernel. The first switch to a language downloads its pack from PrestaShop (about 10 s); it adds the language
+# with a copy of the current one's texts, which the pack translates where PrestaShop wrote them (e.g. order states).
+# The previous language is turned off, so the shop doesn't offer both, but stays for switching back.
+LANGUAGE_PHP = """
+$id = (int) Language::getIdByIso($d['iso'], true);
+if (!$id) {
+    $result = Language::downloadAndInstallLanguagePack($d['iso'], _PS_VERSION_, null, true);
+    $id = (int) Language::getIdByIso($d['iso'], true);
+    if ($result !== true || !$id) {
+        echo "\n%(marker)s" . json_encode(array('error' => $result));
+        return;
+    }
+}
+$language = new Language($id);
+if (!$language->active) { $language->active = 1; $language->update(); }
+$previous = (int) Configuration::get('PS_LANG_DEFAULT');
+Configuration::updateValue('PS_LANG_DEFAULT', $id);
+Configuration::updateValue('PS_LOCALE_LANGUAGE', $d['iso']);
+if ($previous && $previous !== $id) {
+    $old = new Language($previous);
+    $old->active = 0;
+    $old->update();
+}
+Tools::clearSmartyCache();
+echo "\n%(marker)s" . json_encode(array('error' => null));
+""" % {"marker": OUTPUT_MARKER}
 
 # Customers order from it instead of the previous one (selling abroad is set in the panel); a country without tax rules
 # gets those of its localization pack.
@@ -908,12 +938,16 @@ class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, PrestaShopD
         }
 
     def apply_settings(self, shop, changes, values):
-        if "general" in changes:
+        region = changes.get("region", {})
+        if "language" in region:
+            self._switch_language(shop, region["language"])
+        # The new language has a copy of the previous one's texts, so ours are written in it again.
+        if "general" in changes or "language" in region:
             general = values["general"]
             self._php(shop, GENERAL_PHP, {
                 "name": general["name"], "email": general["contact_email"], "description": general["description"],
             })
-        if "company" in changes:
+        if "company" in changes or "language" in region:
             company = values["company"]
             details = json.loads(self._php(shop, READ_SETTINGS_PHP))["company"]["details"]
             self._php(shop, COMPANY_PHP, {
@@ -941,7 +975,6 @@ class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, PrestaShopD
         if "taxes" in changes:
             taxes = values["taxes"]
             self._php(shop, TAXES_PHP, {"enabled": taxes["enabled"], "gross": taxes["prices_include_tax"]})
-        region = changes.get("region", {})
         if "currency" in region:
             self._php(shop, CURRENCY_PHP, {
                 "currency": region["currency"], "currency_pack": CURRENCY_LOCALIZATION.get(region["currency"], "pl"),
@@ -950,11 +983,17 @@ class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, PrestaShopD
             self._php(shop, COUNTRY_PHP, {"country": region["country"]})
         if "timezone" in region:
             self._php(shop, "Configuration::updateValue('PS_TIMEZONE', $d['timezone']);", {"timezone": region["timezone"]})
-        # Carriers deliver in the country's zone.
-        if "shipping" in changes or "country" in region:
+        # Carriers deliver in the country's zone and are named in the shop's language.
+        if "shipping" in changes or "country" in region or "language" in region:
             self._apply_shipping(shop, values)
         if "theme" in changes.get("appearance", {}):
             self._php(shop, THEME_PHP, {"theme": shop.config.template.theme, "demo_modules": DEMO_MODULES})
+
+    def _switch_language(self, shop, language):
+        result = json.loads(self._php(shop, LANGUAGE_PHP, {"iso": LANGUAGES.get(language, "en")}, kernel=True))
+        if result["error"] is not None:
+            logger.warning("Installing the language %s in shop %s failed: %s", language, shop.pk, result["error"])
+            raise ProvisioningError("Nie udało się pobrać języka sklepu. Spróbuj ponownie za kilka minut.")
 
     def _apply_shipping(self, shop, values):
         shipping = values["shipping"]
