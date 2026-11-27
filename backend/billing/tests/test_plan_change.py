@@ -312,3 +312,23 @@ def test_suspended_shops_have_no_settings(auth_client, verified_user, plans):
     assert auth_client.patch(f"/api/shops/{suspended.pk}/settings/", {"general": {"name": "Inna"}},
                              format="json").status_code == 409
     assert auth_client.get(f"/api/shops/{suspended.pk}/admin-access/").status_code == 409
+
+
+def test_an_upgrade_the_gateway_cannot_start_changes_nothing(
+    client, halfway, plans, monkeypatch, django_capture_on_commit_callbacks,
+):
+    from billing.gateways.base import GatewayError
+
+    def down(self, *args, **kwargs):
+        raise GatewayError("Tpay unreachable")
+
+    monkeypatch.setattr("billing.gateways.fake.FakeGateway.start_payment", down)
+
+    response = change(client, django_capture_on_commit_callbacks, "business")
+
+    # Like a checkout the gateway can't start: the payment gateway is at fault, not the request.
+    assert response.status_code == 502
+    assert response.data["detail"] == services.GATEWAY_UNAVAILABLE
+    payment = Payment.objects.get(kind=Payment.Kind.UPGRADE)
+    assert (payment.status, payment.error) == (Payment.Status.FAILED, services.GATEWAY_UNAVAILABLE)
+    assert Subscription.objects.get(pk=halfway.pk).plan.code == "standard"

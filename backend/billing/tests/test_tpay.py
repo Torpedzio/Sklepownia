@@ -341,3 +341,111 @@ def test_the_payer_comes_back_to_the_screen_of_this_payment(api_client, unsubscr
     [sent] = fake.sent("POST /transactions")
     expected = f"http://localhost:8081/billing/return?payment={payment_id}"
     assert sent["callbacks"]["payerUrls"] == {"success": expected, "error": expected}
+
+
+# --- certificates and failures ---
+
+
+def test_certificates_are_fetched_once_and_then_kept(monkeypatch):
+    from billing.gateways.tpay import _fetch_certificate
+
+    cache.clear()
+    fetched = []
+
+    def urlopen(request, timeout=None):
+        fetched.append((request.full_url, request.get_header("User-agent")))
+        return io.BytesIO(b"-----BEGIN CERTIFICATE-----")
+
+    monkeypatch.setattr("billing.gateways.tpay.urllib.request.urlopen", urlopen)
+
+    assert _fetch_certificate(SIGNING_CERT) == b"-----BEGIN CERTIFICATE-----"
+    assert _fetch_certificate(SIGNING_CERT) == b"-----BEGIN CERTIFICATE-----"
+    [(url, agent)] = fetched
+    assert url == SIGNING_CERT
+    assert agent.startswith("Sklepownia/")
+
+
+def test_a_certificate_that_cannot_be_fetched_rejects_the_notification(monkeypatch):
+    from billing.gateways.base import InvalidNotification
+    from billing.gateways.tpay import _fetch_certificate
+
+    cache.clear()
+
+    def unreachable(request, timeout=None):
+        raise urllib.error.URLError("no route")
+
+    monkeypatch.setattr("billing.gateways.tpay.urllib.request.urlopen", unreachable)
+
+    with pytest.raises(InvalidNotification, match="Certificate unavailable"):
+        _fetch_certificate(SIGNING_CERT)
+    # Nothing is kept, so the next notification tries again.
+    assert cache.get("tpay-cert-" + hashlib.sha256(SIGNING_CERT.encode()).hexdigest()) is None
+
+
+def test_an_expired_signing_certificate_is_not_trusted(keys):
+    from billing.gateways.base import InvalidNotification
+    from billing.gateways.tpay import verify_jws
+
+    now = datetime.now(UTC)
+    root_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    root = make_certificate("Tpay test root", root_key, ca=True)
+    expired = (
+        x509.CertificateBuilder()
+        .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Tpay notifications")]))
+        .issuer_name(root.subject)
+        .public_key(keys["signing_key"].public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(days=60))
+        .not_valid_after(now - timedelta(days=1))
+        .sign(root_key, hashes.SHA256())
+    )
+    certificates = {SIGNING_CERT: pem(expired), ROOT_CERT: pem(root)}
+    body = b"tr_id=TR-1"
+
+    with pytest.raises(InvalidNotification, match="not valid now"):
+        verify_jws(jws(body, keys["signing_key"]), body, SANDBOX_CERTS, fetch=certificates.__getitem__)
+
+
+def test_a_signature_with_an_unreadable_header_is_rejected():
+    from billing.gateways.base import InvalidNotification
+    from billing.gateways.tpay import verify_jws
+
+    with pytest.raises(InvalidNotification, match="Unreadable JWS header"):
+        verify_jws("bm90IGpzb24..c2lnbmF0dXJl", b"tr_id=TR-1", SANDBOX_CERTS, fetch=lambda url: b"")
+
+
+def test_a_signed_notification_that_is_not_about_a_transaction_is_rejected(client, tpay, keys, payment):
+    body = urllib.parse.urlencode({"id": "1010", "md5sum": "0" * 32}).encode()
+
+    assert post(client, body, jws(body, keys["signing_key"])).status_code == 400
+    payment.refresh_from_db()
+    assert payment.status == Payment.Status.PENDING
+
+
+@pytest.mark.parametrize("failing", ["POST /oauth/auth", "POST /transactions"])
+def test_an_unreachable_gateway_is_a_gateway_error(tpay, payment, monkeypatch, failing):
+    def urlopen(request, timeout=None):
+        path = urllib.parse.urlparse(request.full_url).path
+        if f"{request.get_method()} {path}" == failing:
+            raise TimeoutError("timed out")
+        return io.BytesIO(json.dumps(AUTH).encode())
+
+    monkeypatch.setattr("billing.gateways.tpay.urllib.request.urlopen", urlopen)
+
+    with pytest.raises(GatewayError, match="unreachable|authorization failed"):
+        TpayGateway().start_payment(payment, PAYER, return_url="mobile://r", site_url="")
+
+
+def test_a_transaction_tpay_did_not_create_is_a_gateway_error(tpay, api, payment):
+    api({"POST /transactions": {"result": "failure"}})
+
+    with pytest.raises(GatewayError, match="did not create a transaction"):
+        TpayGateway().start_payment(payment, PAYER, return_url="mobile://r", site_url="")
+
+
+def test_a_payment_never_sent_to_tpay_is_not_asked_about(tpay, api, payment):
+    fake = api({})
+    payment.gateway_id = ""
+
+    assert TpayGateway().fetch_result(payment) is None
+    assert fake.requests == []

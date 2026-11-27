@@ -758,3 +758,63 @@ test('backups switched off on the platform are not offered', async () => {
   expect(screen.queryByRole('button', { name: 'Zrób kopię' })).toBeNull();
 });
 
+
+describe('when the platform refuses, the screen says why', () => {
+  const busy = new ApiError(409, { detail: 'Sklep zapisuje poprzednią zmianę.' });
+
+  test('saving keeps the edit', async () => {
+    await open(undefined, { [SETTINGS]: shopSettings({}, fresh), [SAVE]: busy });
+
+    await fireEvent.changeText(await screen.findByDisplayValue('Palarnia'), 'Inna');
+    await fireEvent.press(screen.getByRole('button', { name: 'Zapisz' }));
+
+    expect(await screen.findByText('Sklep zapisuje poprzednią zmianę.')).toBeTruthy();
+    expect(screen.getByDisplayValue('Inna')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Zapisz' })).toBeEnabled();
+  });
+
+  test('reading the shop again', async () => {
+    await open(undefined, {
+      [SETTINGS]: shopSettings({}, fresh),
+      'POST /shops/7/settings/refresh/': new ApiError(503, { detail: 'Sklep nie odpowiada.' }),
+    });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Odśwież' }));
+
+    expect(await screen.findByText('Sklep nie odpowiada.')).toBeTruthy();
+  });
+
+  test('removing sample products', async () => {
+    await open('bezpieczenstwo', {
+      [SETTINGS]: shopSettings({}, fresh),
+      'POST /shops/7/remove-sample-products/': busy,
+    });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Usuń' }));
+
+    expect(await screen.findByText('Sklep zapisuje poprzednią zmianę.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Usuń' })).toBeEnabled();
+  });
+
+  test('removing the logo', async () => {
+    await open('wyglad', {
+      [SETTINGS]: shopSettings({ branding: { logo_url: 'http://palarnia.example.com/logo.png' } }, fresh),
+      'DELETE /shops/7/logo/': busy,
+    });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Usuń logo' }));
+
+    expect(await screen.findByText('Sklep zapisuje poprzednią zmianę.')).toBeTruthy();
+  });
+
+  test('previewing the documents', async () => {
+    await open('regulamin', {
+      [SETTINGS]: shopSettings({}, fresh),
+      [PREVIEW]: new ApiError(503, { detail: 'Podgląd jest chwilowo niedostępny.' }),
+    });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Podgląd dokumentów' }));
+
+    expect(await screen.findByText('Podgląd jest chwilowo niedostępny.')).toBeTruthy();
+  });
+});

@@ -444,3 +444,81 @@ def test_recent_unpaid_payments_keep_waiting(user, plan, monkeypatch):
 
     payment.refresh_from_db()
     assert payment.status == Payment.Status.PENDING
+
+
+# --- the gateway out of reach ---
+
+
+def gateway_down(monkeypatch, method):
+    from billing.gateways.base import GatewayError
+
+    def down(self, *args, **kwargs):
+        raise GatewayError("Tpay unreachable")
+
+    monkeypatch.setattr(f"billing.gateways.fake.FakeGateway.{method}", down)
+
+
+def test_a_renewal_the_gateway_cannot_take_is_tried_again_later(user, plan, monkeypatch,
+                                                                django_capture_on_commit_callbacks):
+    due(user, plan)
+    gateway_down(monkeypatch, "charge_saved_card")
+
+    with django_capture_on_commit_callbacks(execute=True):
+        services.renew_due()
+
+    payment = Payment.objects.get(user=user)
+    assert (payment.status, payment.error) == (Payment.Status.FAILED, services.GATEWAY_UNAVAILABLE)
+    subscription = Subscription.objects.get(user=user)
+    assert (subscription.status, subscription.failed_attempts) == (Subscription.Status.PAST_DUE, 1)
+    assert subscription.next_attempt_at > timezone.now()
+
+
+def test_one_renewal_that_breaks_does_not_stop_the_others(user, plan, monkeypatch):
+    other = User.objects.create_user(email="druga@example.com", password="Sekretne-haslo-123")
+    due(user, plan)
+    due(other, plan)
+    renew = services.renew
+
+    def breaks_for_the_first(subscription_id):
+        if Subscription.objects.get(pk=subscription_id).user_id == user.pk:
+            raise RuntimeError("database hiccup")
+        return renew(subscription_id)
+
+    monkeypatch.setattr(services, "renew", breaks_for_the_first)
+
+    services.renew_due()
+
+    assert Payment.objects.get(user=other).status == Payment.Status.PAID
+    assert not Payment.objects.filter(user=user).exists()
+
+
+def test_a_payment_the_gateway_cannot_be_asked_about_keeps_waiting(user, plan, monkeypatch):
+    payment = started_payment(user, plan)
+    gateway_down(monkeypatch, "fetch_result")
+
+    services.reconcile_pending()
+
+    payment.refresh_from_db()
+    assert payment.status == Payment.Status.PENDING
+    # Asked again only after a while.
+    assert payment.checked_at is not None
+
+
+def test_one_payment_that_breaks_does_not_stop_reconciling_the_others(user, plan, monkeypatch):
+    other = User.objects.create_user(email="druga@example.com", password="Sekretne-haslo-123")
+    first = started_payment(user, plan)
+    second = pending_payment(other, plan)
+    Payment.objects.filter(pk=second.pk).update(gateway_id="tr-2")
+
+    def breaks_for_the_first(self, payment):
+        if payment.pk == first.pk:
+            raise RuntimeError("unexpected answer")
+        return PaymentResult(reference=payment.reference, paid=True, amount=payment.amount)
+
+    monkeypatch.setattr("billing.gateways.fake.FakeGateway.fetch_result", breaks_for_the_first)
+
+    services.reconcile_pending()
+
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert (first.status, second.status) == (Payment.Status.PENDING, Payment.Status.PAID)

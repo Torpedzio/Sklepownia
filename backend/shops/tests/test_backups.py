@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
+import requests
 from django.core.management import CommandError, call_command
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -587,3 +588,43 @@ def test_the_repository_is_listed_and_leftover_containers_go(docker_client):
     leftover.remove.assert_called_once_with(force=True)
     (_, command), _ = docker_client.containers.run.call_args
     assert command == ["snapshots"]
+
+
+def test_forgotten_backups_go_in_batches_the_tool_can_take(docker_client):
+    snapshots = [f"snap{number:03d}" for number in range(205)]
+
+    provisioner_with(WooCommerceProvisioner, docker_client).forget_backups(iter(snapshots))
+
+    commands = [call.args[1] for call in docker_client.containers.run.call_args_list]
+    assert commands == [["forget", *snapshots[:100]], ["forget", *snapshots[100:200]], ["forget", *snapshots[200:]]]
+    # The containers don't stay.
+    assert docker_client.containers.run.return_value.remove.call_count == 3
+
+
+def test_pruning_removes_the_data_of_forgotten_backups(docker_client):
+    provisioner_with(WooCommerceProvisioner, docker_client).prune_backups()
+
+    (_, command), options = docker_client.containers.run.call_args
+    assert command == ["prune"]
+    # Without a shop: neither its database nor its files.
+    assert "SHOP" not in options["environment"]
+    assert set(options["volumes"]) == {"shops-backups", "shops-backup-cache"}
+
+
+@pytest.mark.parametrize("stuck", [requests.exceptions.ReadTimeout, requests.exceptions.ConnectionError])
+def test_a_backup_that_takes_too_long_is_stopped(shop, docker_client, stuck):
+    helper = docker_client.containers.run.return_value
+    helper.wait.side_effect = stuck("no answer")
+
+    with pytest.raises(ContainerCommandError, match="took longer than"):
+        provisioner_with(WooCommerceProvisioner, docker_client).backup(shop, "nightly")
+    helper.kill.assert_called_once_with()
+    helper.remove.assert_called_once_with(force=True)
+
+
+def test_without_the_repository_password_the_tool_does_not_start(docker_client, settings):
+    settings.SHOPS_BACKUP_PASSWORD = ""
+
+    with pytest.raises(ContainerCommandError, match="SHOPS_BACKUP_PASSWORD"):
+        provisioner_with(WooCommerceProvisioner, docker_client).prune_backups()
+    docker_client.containers.run.assert_not_called()
