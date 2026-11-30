@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   tab: {
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.medium,
   },
   user: {
     marginLeft: 'auto',

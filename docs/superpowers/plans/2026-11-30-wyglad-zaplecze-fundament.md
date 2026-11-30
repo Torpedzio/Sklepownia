@@ -171,6 +171,20 @@ Decyzje podjęte przy wykonaniu:
 - [ ] **Krok 5: Zrzuty** z listy, szczególnie 390 px: przyciski obok siebie, nazwy sklepów, znaczniki.
 - [ ] **Krok 6: Stop.** Notatka: „Spokojniejsze przyciski, pola i znaczniki w stylu Zaplecza”.
 
+Decyzje podjęte przy wykonaniu:
+- Test `ui-look.test.tsx`: ramka pola w spoczynku, w skupieniu i przy błędzie; przycisk `secondary`; wygląd
+  `CtaBand` (`testID="cta-band"`). Pozostałe zmiany sprawdzają istniejące testy i zrzuty.
+- Przycisk ma styl bezpośrednio na `Pressable` (bez wewnętrznego `Animated.View`), a najechanie śledzi
+  `onHoverIn`/`onHoverOut`, przekazując je dalej. `ghost` ma kolor `text`, nie `primary` (ten sam w obu trybach).
+- „Napisz do nas” w „Jak to działa”: dla zalogowanych `primary` (jedyny przycisk), dla gości `secondary` obok
+  „Załóż konto” (`primary`). Markiza w `CtaBand` zniknęła już teraz, bo pas nie ma grafitowego tła.
+- Spec mówi „znaczniki 6, przyciski i pola 10” dla całej aplikacji, więc poza `Badge` promień 6 dostały też
+  znaczniki na koncie, w planach i cenniku oraz napis na szyldzie sklepu; zakładki (górne menu, poradniki,
+  menu ustawień) i krokomierz liczby sklepów `Radius.medium`. Kółka (ikony, awatary, numery kroków) zostają.
+- Wszystkie ramki 1,5 px w aplikacji mają teraz 1 px, żeby panele nie były cięższe od pól. Kółko w liście
+  startowej i ramka wybranego zdjęcia zostają przy 2 px (znaczą zaznaczenie; lista startowa zmieni się w etapie 3).
+- Chipy menu ustawień i krokomierz mają ramkę `borderStrong` jak pola; wyłączony krokomierz 0.45 jak przycisk.
+
 ### Zadanie 4: Znak paragonu zamiast markizy
 
 **Pliki:**

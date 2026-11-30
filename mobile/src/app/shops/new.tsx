@@ -398,7 +398,7 @@ function StepperButton({ label, disabled, onPress }: { label: string; disabled: 
       disabled={disabled}
       style={[
         styles.stepperButton,
-        { borderColor: theme.border, backgroundColor: theme.surface, opacity: disabled ? 0.4 : 1 },
+        { borderColor: theme.borderStrong, backgroundColor: theme.surface, opacity: disabled ? 0.45 : 1 },
       ]}>
       <ThemedText type="subtitle">{label}</ThemedText>
     </Pressable>
@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one + Spacing.half,
     padding: Spacing.three,
     borderRadius: Radius.medium,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   swatches: {
     flexDirection: 'row',
@@ -477,8 +477,8 @@ const styles = StyleSheet.create({
   stepperButton: {
     width: 44,
     height: 44,
-    borderRadius: Radius.pill,
-    borderWidth: 1.5,
+    borderRadius: Radius.medium,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

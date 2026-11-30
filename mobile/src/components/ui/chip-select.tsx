@@ -93,7 +93,7 @@ function Chip({
         styles.chip,
         {
           backgroundColor: selected ? theme.primaryMuted : theme.surface,
-          borderColor: selected ? theme.primary : theme.border,
+          borderColor: selected ? theme.primary : theme.borderStrong,
         },
       ]}>
       <ThemedText type={selected ? 'smallBold' : 'small'} themeColor={selected ? 'primary' : 'text'}>
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: Radius.pill,
-    borderWidth: 1.5,
+    borderRadius: Radius.medium,
+    borderWidth: 1,
   },
 });

@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.four,
     borderRadius: Radius.large,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   header: {
     gap: Spacing.one,

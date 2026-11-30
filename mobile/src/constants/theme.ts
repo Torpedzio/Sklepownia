@@ -110,10 +110,11 @@ export const Spacing = {
   six: 64,
 } as const;
 
+/** Badges `small`, buttons and fields `medium`, panels and windows `large`. */
 export const Radius = {
-  small: 8,
-  medium: 14,
-  large: 20,
+  small: 6,
+  medium: 10,
+  large: 14,
   pill: 999,
 } as const;
 

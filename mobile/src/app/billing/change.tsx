@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.four,
     borderRadius: Radius.large,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   shops: {
     gap: Spacing.two,
@@ -301,6 +301,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.three,
     borderRadius: Radius.medium,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
 });

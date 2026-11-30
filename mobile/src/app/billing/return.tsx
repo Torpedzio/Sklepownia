@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.five,
     borderRadius: Radius.large,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   icon: {
     width: 52,

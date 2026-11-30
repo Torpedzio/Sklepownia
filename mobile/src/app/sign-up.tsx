@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     padding: Spacing.three,
     borderRadius: Radius.medium,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   optionText: {
     flex: 1,

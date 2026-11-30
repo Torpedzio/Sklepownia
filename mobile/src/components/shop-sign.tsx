@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: Spacing.two + Spacing.one,
     paddingVertical: Spacing.half - 1,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.small,
     borderWidth: 1,
   },
   sign: {

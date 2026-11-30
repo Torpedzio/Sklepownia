@@ -102,7 +102,7 @@ function MenuEntry<K extends string>({
               : vertical
                 ? 'transparent'
                 : theme.surface,
-          borderColor: selected ? theme.primary : vertical ? 'transparent' : theme.border,
+          borderColor: selected ? theme.primary : vertical ? 'transparent' : theme.borderStrong,
         },
       ]}>
       <Icon name={item.icon} size={18} color={selected ? 'primary' : 'textSecondary'} />
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + Spacing.half,
     borderRadius: Radius.medium,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   label: {
     flex: 1,
@@ -188,8 +188,8 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: Radius.pill,
-    borderWidth: 1.5,
+    borderRadius: Radius.medium,
+    borderWidth: 1,
   },
   dot: {
     width: 8,

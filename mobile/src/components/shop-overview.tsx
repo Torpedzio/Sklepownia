@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     padding: Spacing.three,
     borderRadius: Radius.medium,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   tileHeader: {
     flexDirection: 'row',

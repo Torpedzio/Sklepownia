@@ -48,12 +48,13 @@ const styles = StyleSheet.create({
     gap: Spacing.one + Spacing.half,
     alignSelf: 'flex-start',
     paddingHorizontal: Spacing.two + Spacing.one,
+    minHeight: 24,
     paddingVertical: Spacing.half,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.small,
   },
   dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
 });

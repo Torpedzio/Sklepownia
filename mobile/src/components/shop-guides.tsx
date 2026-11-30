@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one + Spacing.half,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.medium,
   },
   stage: {
     borderRadius: Radius.medium,

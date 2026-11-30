@@ -207,14 +207,13 @@ function ClosingBand({ shopCount }: { shopCount: number | undefined }) {
       {user ? (
         <NewShopButton
           title="Załóż nowy sklep"
-          variant="accent"
           size="large"
           shopCount={shopCount}
           tooltipSide="above"
         />
       ) : (
         <Link href="/sign-up" asChild>
-          <Button title="Załóż konto" variant="accent" size="large" />
+          <Button title="Załóż konto" size="large" />
         </Link>
       )}
     </CtaBand>

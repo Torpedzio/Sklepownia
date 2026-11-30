@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     paddingHorizontal: Spacing.two + Spacing.one,
     paddingVertical: Spacing.half + 1,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.small,
   },
   columns: {
     gap: Spacing.four,
@@ -630,7 +630,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     padding: Spacing.three,
     borderRadius: Radius.medium,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   tileHead: {
     flexDirection: 'row',

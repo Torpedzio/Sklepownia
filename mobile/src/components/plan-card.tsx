@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.four,
     borderRadius: Radius.large,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   head: {
     flexDirection: 'row',
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   featured: {
     paddingHorizontal: Spacing.two + Spacing.one,
     paddingVertical: Spacing.half,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.small,
   },
   feature: {
     flexDirection: 'row',

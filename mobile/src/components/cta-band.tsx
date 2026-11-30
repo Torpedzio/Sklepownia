@@ -1,20 +1,17 @@
 import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Awning } from '@/components/awning';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+/** The closing call to action: on the page itself, set off by a line above. */
 export function CtaBand({ title, children }: PropsWithChildren<{ title: string }>) {
   const theme = useTheme();
   return (
-    <View style={{ backgroundColor: theme.primary }}>
-      <Awning tone="green" />
+    <View testID="cta-band" style={[styles.outer, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
       <View style={styles.band}>
-        <ThemedText type="title" style={{ color: theme.onPrimary }}>
-          {title}
-        </ThemedText>
+        <ThemedText type="title">{title}</ThemedText>
         <View style={styles.actions}>{children}</View>
       </View>
     </View>
@@ -22,6 +19,9 @@ export function CtaBand({ title, children }: PropsWithChildren<{ title: string }
 }
 
 const styles = StyleSheet.create({
+  outer: {
+    borderTopWidth: 1,
+  },
   band: {
     width: '100%',
     maxWidth: MaxContentWidth,

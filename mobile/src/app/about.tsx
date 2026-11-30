@@ -29,11 +29,11 @@ export default function AboutScreen() {
         <>
           <CtaBand title="Nie znalazłeś odpowiedzi?">
             <Link href="/contact" asChild>
-              <Button title="Napisz do nas" variant={user ? 'accent' : 'secondary'} size="large" icon="mail" />
+              <Button title="Napisz do nas" variant={user ? 'primary' : 'secondary'} size="large" icon="mail" />
             </Link>
             {user ? null : (
               <Link href="/sign-up" asChild>
-                <Button title="Załóż konto" variant="accent" size="large" />
+                <Button title="Załóż konto" size="large" />
               </Link>
             )}
           </CtaBand>

@@ -44,7 +44,7 @@ export function SwitchRow({ label, description, value, onChange, disabled, error
         // The row announces itself; the switch inside would be read a second time.
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        trackColor={{ false: theme.border, true: theme.primary }}
+        trackColor={{ false: theme.borderStrong, true: theme.primary }}
         thumbColor={Platform.OS === 'android' ? theme.surface : undefined}
         {...(Platform.OS === 'web' ? { activeThumbColor: theme.surface } : {})}
       />

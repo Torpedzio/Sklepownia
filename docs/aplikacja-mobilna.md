@@ -109,8 +109,11 @@ Wygląd to wariant „Zaplecze”
 ([opis i etapy wdrożenia](superpowers/specs/2026-11-30-wyglad-zaplecze-design.md)): grafit i biel, kolor tylko
 na statusy i dane, żółty z logo (`accent`) jako jedyny akcent. Elementy motywu:
 - markiza w paski (`Awning`) na górze stron i kart;
-- grafitowe przyciski (`primary`) i żółte wyróżnienia: nowe zamówienie, ważne przyciski;
+- grafitowe przyciski (`primary`); żółty tylko na nowe zamówienie i w znaku marki;
 - paragon z kasy (`Receipt`) wszędzie tam, gdzie pokazujemy postęp.
+
+Zaokrąglenia (`Radius`): znaczniki `small` (6), przyciski, pola, chipy i zakładki `medium` (10), panele i okna
+`large` (14). Ramki mają 1 px; pola, chipy i przyciski drugorzędne mają ramkę `borderStrong`, linie podziału `border`.
 
 | Plik | Zawartość |
 |---|---|
@@ -190,7 +193,7 @@ pliki z `dist/client` obok) albo EAS Hosting. Niezgodność widać jako błąd R
 | `KeyboardArea` | Na Androidzie zmniejsza obszar, gdy otwiera się klawiatura (aplikacja zajmuje cały ekran, więc system tego nie robi) |
 | `SiteHeader`, `SiteFooter` | Nagłówek i stopka stron publicznych w przeglądarce |
 | `AuthLayout` | Układ logowania, rejestracji i potwierdzania e-maila |
-| `ui/Button`, `ui/TextField`, `ui/CodeField`, `ui/ChipSelect`, `ui/ChipMultiSelect`, `ui/SwitchRow`, `ui/Tooltip` | Podstawowe kontrolki. `CodeField` to pole na 6-cyfrowy kod z e-maila (potwierdzenie adresu, nowe hasło). `SwitchRow` to ustawienie włącz/wyłącz z opisem; przełącza je cały wiersz. `ChipMultiSelect` wybiera kilka opcji naraz, w kolejności wyboru. `Button` delikatnie powiększa się po najechaniu i zapada przy wciśnięciu. |
+| `ui/Button`, `ui/TextField`, `ui/CodeField`, `ui/ChipSelect`, `ui/ChipMultiSelect`, `ui/SwitchRow`, `ui/Tooltip` | Podstawowe kontrolki. `CodeField` to pole na 6-cyfrowy kod z e-maila (potwierdzenie adresu, nowe hasło). `SwitchRow` to ustawienie włącz/wyłącz z opisem; przełącza je cały wiersz. `ChipMultiSelect` wybiera kilka opcji naraz, w kolejności wyboru. `Button` ma warianty `primary`, `secondary`, `ghost` i `danger`; po najechaniu i przy wciśnięciu tylko lekko blednie. |
 | `Receipt` | Paragon z wierszami, sumą i pieczątką; po najechaniu unosi się i obraca |
 | `ShopSign`, `StatusBadge`, `ShopStatusBadge`, `TestBadge`, `StaffBadge` | Karta sklepu na liście (sklepy zawieszone przez plan wyszarzone i na końcu listy), znacznik statusu („Nie odpowiada” przy działającym sklepie z `down_since`), znacznik „Testowy” sklepów sprzed płatnych planów i „Obsługujesz” przy cudzych sklepach |
 | `TeamCard`, `LeaveTeam` | Na ekranie sklepu: dla właściciela skrót zespołu (ile osób, ile zaproszeń czeka) z przejściem do `/shops/[id]/team` i do historii działań; dla obsługi właściciel sklepu i „Opuść zespół” (z potwierdzeniem, potem lista sklepów) |
@@ -201,7 +204,7 @@ pliki z `dist/client` obok) albo EAS Hosting. Niezgodność widać jako błąd R
 | `Carousel`, `SectionHeader` | Wspólny mechanizm obu sekcji (z tytułem i wstępem sekcji w `SectionHeader`): slajdy na całą szerokość ułożone w rzędzie, co 7 s (`AUTOPLAY_MS`) następny wjeżdża z boku razem z opisem, a poprzedni wyjeżdża na drugą stronę (`SLIDE_MS`). Po ostatnim wraca pierwszy, wjeżdżając z tej samej strony. Pod sceną kropki. Gdy obok kolumny treści jest miejsce (`SIDE_ROOM`), strzałki są półprzezroczyste na bokach slajdu, a na węższych ekranach stoją pod slajdem obok kropek. Slajd zmienia też przesunięcie palcem. Najechanie myszą wstrzymuje pokaz, a ręczna zmiana liczy czas od nowa. Przy ograniczonym ruchu slajdy zmieniają się tylko ręcznie i bez przesuwania. Czytnik ekranu widzi tylko pokazany slajd. |
 | `SettingsSection` | Karta jednej sekcji ustawień sklepu; po zmianie pokazuje „Zapisz” i „Cofnij”, każda sekcja zapisuje się osobno |
 | `SettingsMenu`, `SettingsPane` | Menu sekcji ustawień: na szerokim ekranie lista z boku, na wąskim przewijany pasek nad treścią, z kropką przy sekcji z niezapisanymi zmianami. `SettingsPane` wsuwa nowo wybraną sekcję od strony ruchu w menu (z dołu lub góry obok listy, z boku pod paskiem). |
-| `CtaBand` | Zielony pas z wezwaniem do działania na końcu strony |
+| `CtaBand` | Wezwanie do działania na końcu strony: na tle strony, z linią u góry |
 | `FaqList` | Pytania i odpowiedzi; odpowiedź rozsuwa się płynnie, strzałka obraca się razem z nią, otwarte jest jedno pytanie naraz |
 | `BackupsSettings` | Sekcja „Kopie zapasowe” w ustawieniach sklepu: „Zrób kopię” (bez potwierdzenia, z liczbą kopii, które zostały na dziś), lista kopii z czasem („Dziś, 03:00”, „16 listopada, 03:00”), rodzajem i rozmiarem, „Przywróć” przy każdej. Przywrócenie wymaga potwierdzenia, które mówi, co zniknie, że sklep będzie przez chwilę nieczynny i że obecny stan da się odzyskać. Pusta lista mówi, kiedy powstanie pierwsza kopia. Wynik obu operacji zgłasza pasek powiadomień ekranu ustawień, a lista odświeża się po nich. |
 | `ShopLoginSteps`, `ShopGuidesPanel` | Kroki logowania do panelu sklepu w „Ustawieniach ręcznych”: przycisk do panelu, adres, na który wysłano login i hasło, i „Wyślij dane ponownie”. Danych logowania aplikacja nie pokazuje. Obok porady jako slajdy, osobne dla WooCommerce, PrestaShop i Magento: porada o tym, co robi aplikacja, ma przycisk do jej ekranu. Przy pozostałych w WooCommerce przycisk otwiera właściwą stronę panelu, a w PrestaShop i Magento stronę startową (ich adresy stron w panelu wymagają tokenu sesji), więc porada podaje drogę w menu. |

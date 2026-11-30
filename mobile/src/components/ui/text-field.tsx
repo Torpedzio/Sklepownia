@@ -14,7 +14,7 @@ type TextFieldProps = TextInputProps & {
 export function TextField({ label, error, hint, style, multiline, onFocus, onBlur, ...rest }: TextFieldProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? theme.danger : focused ? theme.primary : theme.border;
+  const borderColor = error ? theme.danger : focused ? theme.primary : theme.borderStrong;
 
   return (
     <View style={styles.container}>
@@ -58,9 +58,9 @@ const styles = StyleSheet.create({
     gap: Spacing.one + Spacing.half,
   },
   input: {
-    minHeight: 50,
+    minHeight: 48,
     borderRadius: Radius.medium,
-    borderWidth: 1.5,
+    borderWidth: 1,
     paddingHorizontal: Spacing.three,
     fontFamily: Fonts.body,
     fontSize: 16,

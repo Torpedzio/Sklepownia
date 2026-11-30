@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   badge: {
     paddingHorizontal: Spacing.two + Spacing.one,
     paddingVertical: Spacing.half,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.small,
   },
   notice: {
     flexDirection: 'row',
