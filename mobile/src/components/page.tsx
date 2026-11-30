@@ -1,4 +1,4 @@
-import { createContext, use, useState, type PropsWithChildren, type ReactNode } from 'react';
+import { useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ScrollViewProps } from 'react-native';
 import Animated, {
   FadeIn,
@@ -9,8 +9,6 @@ import Animated, {
   useAnimatedRef,
   useAnimatedScrollHandler,
   useSharedValue,
-  type AnimatedRef,
-  type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -31,34 +29,10 @@ type PageProps = PropsWithChildren<
   }
 >;
 
-export type PageScroll = {
-  scrollY: SharedValue<number>;
-  /** For `scrollTo` from a worklet. */
-  scrollRef: AnimatedRef<Animated.ScrollView>;
-  dragging: SharedValue<boolean>;
-  /** Increments each time the page comes to rest after a gesture. */
-  rests: SharedValue<number>;
-  /** After a jump to the top until the next touch, so sections let the jump pass. */
-  jumping: SharedValue<boolean>;
-};
-
-// Release speed (per ms) below which the page stops where the finger let go.
-const REST_VELOCITY = 0.05;
-
-const PageScrollContext = createContext<PageScroll | null>(null);
-
-/** Null outside a Page. */
-export function usePageScroll() {
-  return use(PageScrollContext);
-}
-
 export function Page({ children, maxWidth = MaxContentWidth, top, bottom, contentContainerStyle, ...rest }: PageProps) {
   const theme = useTheme();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollY = useSharedValue(0);
-  const dragging = useSharedValue(false);
-  const rests = useSharedValue(0);
-  const jumping = useSharedValue(false);
   const { width, height } = useWindowDimensions();
   const [showTopButton, setShowTopButton] = useState(false);
 
@@ -72,7 +46,6 @@ export function Page({ children, maxWidth = MaxContentWidth, top, bottom, conten
 
   function jumpToTop() {
     runOnUI(() => {
-      jumping.set(true);
       scrollTo(scrollRef, 0, 0, false);
     })();
   }
@@ -81,40 +54,26 @@ export function Page({ children, maxWidth = MaxContentWidth, top, bottom, conten
     onScroll: (event) => {
       scrollY.set(event.contentOffset.y);
     },
-    onBeginDrag: () => {
-      dragging.set(true);
-      jumping.set(false);
-    },
-    onEndDrag: (event) => {
-      dragging.set(false);
-      // Without momentum no momentum events follow, so the page is already at rest.
-      if (Math.abs(event.velocity?.y ?? 0) < REST_VELOCITY) rests.set(rests.get() + 1);
-    },
-    onMomentumEnd: () => {
-      rests.set(rests.get() + 1);
-    },
   });
 
   return (
-    <PageScrollContext value={{ scrollY, scrollRef, dragging, rests, jumping }}>
-      <KeyboardArea>
-        <Animated.ScrollView
-          ref={scrollRef}
-          style={{ backgroundColor: theme.background }}
-          contentContainerStyle={styles.scroll}
-          contentInsetAdjustmentBehavior="automatic"
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          {...rest}>
-          {top}
-          <View style={[styles.content, { maxWidth }, contentContainerStyle]}>{children}</View>
-          {bottom}
-        </Animated.ScrollView>
-        {showTopButton ? <TopButton onPress={jumpToTop} /> : null}
-      </KeyboardArea>
-    </PageScrollContext>
+    <KeyboardArea>
+      <Animated.ScrollView
+        ref={scrollRef}
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={styles.scroll}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        {...rest}>
+        {top}
+        <View style={[styles.content, { maxWidth }, contentContainerStyle]}>{children}</View>
+        {bottom}
+      </Animated.ScrollView>
+      {showTopButton ? <TopButton onPress={jumpToTop} /> : null}
+    </KeyboardArea>
   );
 }
 

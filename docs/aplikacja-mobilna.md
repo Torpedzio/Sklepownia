@@ -177,7 +177,7 @@ pliki z `dist/client` obok) albo EAS Hosting. Niezgodność widać jako błąd R
 
 | Komponent | Do czego |
 |---|---|
-| `Page` | Przewijana strona z wyśrodkowaną treścią, opcjonalnym nagłówkiem i stopką na całą szerokość; dba o klawiaturę. `usePageScroll()` daje sekcjom pozycję przewinięcia. Na wąskich ekranach po przewinięciu o więcej niż ekran pokazuje okrągły przycisk, który od razu przenosi na górę strony (przyklejone sekcje przepuszczają ten skok). |
+| `Page` | Przewijana strona z wyśrodkowaną treścią, opcjonalnym nagłówkiem i stopką na całą szerokość; dba o klawiaturę. Na wąskich ekranach po przewinięciu o więcej niż ekran pokazuje okrągły przycisk, który od razu przenosi na górę strony. |
 | `KeyboardArea` | Na Androidzie zmniejsza obszar, gdy otwiera się klawiatura (aplikacja zajmuje cały ekran, więc system tego nie robi) |
 | `SiteHeader`, `SiteFooter` | Nagłówek i stopka stron publicznych w przeglądarce |
 | `AuthLayout` | Układ logowania, rejestracji i potwierdzania e-maila |
@@ -187,14 +187,13 @@ pliki z `dist/client` obok) albo EAS Hosting. Niezgodność widać jako błąd R
 | `TeamCard`, `LeaveTeam` | Na ekranie sklepu: dla właściciela skrót zespołu (ile osób, ile zaproszeń czeka) z przejściem do `/shops/[id]/team` i do historii działań; dla obsługi właściciel sklepu i „Opuść zespół” (z potwierdzeniem, potem lista sklepów) |
 | `NewShopButton` | Przycisk nowego sklepu; bez planu prowadzi do wyboru planu, po osiągnięciu limitu planu wyszarzony z dymkiem. Sklepy testowe i obsługiwane nie liczą się do limitu (`paidShopCount`). |
 | `PlanCard`, `BillingProfileForm` | Plan z ceną brutto, korzyściami i znacznikiem „Polecany” (do wyboru albo z przyciskiem wyrównanym do dołu karty) i formularz danych do faktury (osoba albo firma z NIP) |
-| `FeatureSlides` | „Co dostajesz” na całą szerokość pod markizą. Przy przewijaniu przyklejona witryna, w której każde przewinięcie pokazuje następny slajd (`PinnedSequence`); przy ograniczonym ruchu pokaz slajdów ze strzałkami, kropkami i automatycznym przewijaniem. Zdjęcia przechodzą po bokach gradientem w kolor strony (`SIDE_FADE_WIDE`, `SIDE_FADE_NARROW`). |
-| `Showcase` | Pasy na całą szerokość (na stronie głównej systemy sklepu z `Platforms` w content.ts): zrzut sklepu przechodzący gradientem w tło. Przy przewijaniu działa jak `FeatureSlides` (`PinnedSequence`); przy ograniczonym ruchu zwykła lista. |
-| `PinnedSequence`, `SwapLayer` | Wspólny mechanizm obu sekcji: przyklejenie nagłówka i sceny oraz podmiana elementu co około 160 px przewinięcia (`STEP`, `SWITCH_AT`). W przeglądarce przykleja CSS `sticky`. Na telefonie scena przesuwa się dokładnie o przewinięcie (położenie sekcji jest mierzone tylko przed przyklejeniem, więc nic nie drży), a jedno przesunięcie palcem zmienia najwyżej jeden element: rozpęd zatrzymuje się na następnym, a strona dociąga do pokazanego. `SwapLayer` to jedna warstwa sceny z przenikaniem. |
+| `FeatureSlides` | „Co dostajesz” na całą szerokość pod markizą, jako `Carousel`: zdjęcie z kartą opisu. Markiza stoi w miejscu, slajdy przesuwają się pod nią. Zdjęcia przechodzą po bokach gradientem w kolor strony (`SIDE_FADE_WIDE`, `SIDE_FADE_NARROW`). |
+| `Showcase` | Pasy na całą szerokość (na stronie głównej systemy sklepu z `Platforms` w content.ts): zrzut sklepu przechodzący gradientem w tło, z opisem raz z lewej, raz z prawej. Też jako `Carousel`. |
+| `Carousel`, `SectionHeader` | Wspólny mechanizm obu sekcji (z tytułem i wstępem sekcji w `SectionHeader`): slajdy na całą szerokość ułożone w rzędzie, co 7 s (`AUTOPLAY_MS`) następny wjeżdża z boku razem z opisem, a poprzedni wyjeżdża na drugą stronę (`SLIDE_MS`). Po ostatnim wraca pierwszy, wjeżdżając z tej samej strony. Pod sceną kropki. Gdy obok kolumny treści jest miejsce (`SIDE_ROOM`), strzałki są półprzezroczyste na bokach slajdu, a na węższych ekranach stoją pod slajdem obok kropek. Slajd zmienia też przesunięcie palcem. Najechanie myszą wstrzymuje pokaz, a ręczna zmiana liczy czas od nowa. Przy ograniczonym ruchu slajdy zmieniają się tylko ręcznie i bez przesuwania. Czytnik ekranu widzi tylko pokazany slajd. |
 | `SettingsSection` | Karta jednej sekcji ustawień sklepu; po zmianie pokazuje „Zapisz” i „Cofnij”, każda sekcja zapisuje się osobno |
 | `SettingsMenu`, `SettingsPane` | Menu sekcji ustawień: na szerokim ekranie lista z boku, na wąskim przewijany pasek nad treścią, z kropką przy sekcji z niezapisanymi zmianami. `SettingsPane` wsuwa nowo wybraną sekcję od strony ruchu w menu (z dołu lub góry obok listy, z boku pod paskiem). |
 | `CtaBand` | Zielony pas z wezwaniem do działania na końcu strony |
 | `FaqList` | Pytania i odpowiedzi; odpowiedź rozsuwa się płynnie, strzałka obraca się razem z nią, otwarte jest jedno pytanie naraz |
-| `SectionHeader` | Tytuł i wstęp sekcji strony głównej (używany przez sekcje przyklejane) |
 | `BackupsSettings` | Sekcja „Kopie zapasowe” w ustawieniach sklepu: „Zrób kopię” (bez potwierdzenia, z liczbą kopii, które zostały na dziś), lista kopii z czasem („Dziś, 03:00”, „16 listopada, 03:00”), rodzajem i rozmiarem, „Przywróć” przy każdej. Przywrócenie wymaga potwierdzenia, które mówi, co zniknie, że sklep będzie przez chwilę nieczynny i że obecny stan da się odzyskać. Pusta lista mówi, kiedy powstanie pierwsza kopia. Wynik obu operacji zgłasza pasek powiadomień ekranu ustawień, a lista odświeża się po nich. |
 | `ShopLoginSteps`, `ShopGuidesPanel` | Kroki logowania do panelu sklepu w „Ustawieniach ręcznych”: przycisk do panelu, adres, na który wysłano login i hasło, i „Wyślij dane ponownie”. Danych logowania aplikacja nie pokazuje. Obok porady jako slajdy, osobne dla WooCommerce, PrestaShop i Magento: porada o tym, co robi aplikacja, ma przycisk do jej ekranu. Przy pozostałych w WooCommerce przycisk otwiera właściwą stronę panelu, a w PrestaShop i Magento stronę startową (ich adresy stron w panelu wymagają tokenu sesji), więc porada podaje drogę w menu. |
 | `SalesChart` | Przychód z 30 dni jako cienkie słupki (kolor `chart`). Najechanie, dotknięcie albo fokus pokazuje dzień nad wykresem; skala kończy się na okrągłej kwocie (`scaleTop`). Przełącznik „Tabela” pokazuje te same liczby wierszami, od najnowszego dnia. |
@@ -273,6 +272,7 @@ React Native Testing Library 14 renderuje asynchronicznie: `await render(...)` i
 Atrapa `Link` zgłasza błąd, gdy element owinięty przez `asChild` dostaje tablicę stylów, tak jak prawdziwy
 Expo Router. Taki element dostaje jeden obiekt stylów (`StyleSheet.flatten`); funkcji stylu `asChild` też nie przekazuje.
 
-Nietestowane zostają głównie animacje strony głównej (przyklejane sekcje, pokaz slajdów), układy nawigacji
+Nietestowane zostają głównie animacje strony głównej (sam ruch slajdów; ich kolejność, czas i przyciski sprawdza
+`carousel.test.tsx`), układy nawigacji
 i pliki tylko dla przeglądarki (`*.web.ts`; Jest uruchamia wersje na telefon). Opis strony dla wyszukiwarek
 (`+html.tsx`, mapa strony, zgadywanie szerokości okna, zmienne kolorów) sprawdza `seo.test.tsx`.
