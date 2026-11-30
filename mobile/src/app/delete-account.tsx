@@ -89,7 +89,7 @@ function DeleteForm({ shops: all, billing }: { shops: Shop[]; billing: BillingOv
               <View key={shop.id} style={styles.shop}>
                 <Icon name="trash" size={16} color="danger" />
                 <ThemedText type="smallBold">{shop.name}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
+                <ThemedText type="mono" themeColor="textSecondary">
                   {shop.url.replace(/^https?:\/\//, '')}
                 </ThemedText>
               </View>

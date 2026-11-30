@@ -31,7 +31,7 @@ export function ShopSign({ shop }: { shop: Shop }) {
             <ThemedText type="subtitle" numberOfLines={1}>
               {shop.name}
             </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            <ThemedText type="mono" themeColor="textSecondary" numberOfLines={1}>
               {shop.url.replace(/^https?:\/\//, '')}
             </ThemedText>
             <View style={styles.badges}>

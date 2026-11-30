@@ -161,7 +161,7 @@ export default function ShopScreen() {
 
       <View style={styles.header}>
         <ThemedText type="title">{shop.name}</ThemedText>
-        <ThemedText themeColor="textSecondary" selectable>
+        <ThemedText type="mono" themeColor="textSecondary" selectable>
           {shop.url}
         </ThemedText>
         <View style={styles.badges}>

@@ -130,6 +130,18 @@ Decyzje podjęte przy wykonaniu:
 - [ ] **Krok 7: Zrzuty** ekranów z listy; nagłówki natywne (iOS/Android) dostają krój z `headerTitleStyle`.
 - [ ] **Krok 8: Stop.** Notatka: „Kroje Instrument Sans i Spline Sans Mono zamiast Bricolage i Figtree”.
 
+Decyzje podjęte przy wykonaniu:
+- Paragon ma pogrubiony tytuł i sumę (`fontWeight: '700'` na kroju maszynowym), a z samą grubością 400
+  przeglądarka podrabia pogrubienie, a Android może pokazać zwykły krój. Doszedł `Fonts.monoBold` →
+  `SplineSansMono_600SemiBold` (też w `FontFiles`), paragon używa go zamiast `fontWeight`.
+- Kroje importowane z podścieżek (`@expo-google-fonts/instrument-sans/400Regular`), żeby do aplikacji trafiały
+  tylko używane grubości, nie wszystkie 8–14 plików pakietu.
+- Strona `/docs/` w backendzie i szablony e-maili też mają stare kroje i kolory; dopisane do etapu 7 w specu.
+- Instrument Sans ma ciasną kropkę przy cyfrach („34293.192”), więc adresy sklepów (nagłówek sklepu, lista
+  sklepów, usuwanie konta) przeszły na `type="mono"` już teraz, jak przewiduje spec. Test w `shop-screen.test.tsx`.
+- Instrument Sans ma wąską spację (0,17–0,2 em); w półgrubych nagłówkach 18 px wyrazy stoją ciasno
+  („1 z 3 w planie”). To cecha kroju; zostaje, właściciel wie.
+
 ### Zadanie 3: Kontrolki i znaczniki w stylu „Zaplecza”
 
 **Pliki:**

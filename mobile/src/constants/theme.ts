@@ -83,17 +83,21 @@ export function clearOf(color: string) {
 }
 
 // The web shows the system font until the fonts arrive (font-display: swap).
-const withFallback = (font: string) =>
-  Platform.OS === 'web' ? `${font}, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` : font;
+const SANS_FALLBACK = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO_FALLBACK = 'ui-monospace, Menlo, Consolas, monospace';
+const withFallback = (font: string, fallback = SANS_FALLBACK) =>
+  Platform.OS === 'web' ? `${font}, ${fallback}` : font;
 
+/** Instrument Sans at full width for everything; Spline Sans Mono for order numbers, addresses, times, receipts. */
 export const Fonts = {
-  display: withFallback('BricolageGrotesque_700Bold'),
-  displayMedium: withFallback('BricolageGrotesque_600SemiBold'),
-  body: withFallback('Figtree_400Regular'),
-  bodyMedium: withFallback('Figtree_500Medium'),
-  bodySemiBold: withFallback('Figtree_600SemiBold'),
-  bodyBold: withFallback('Figtree_700Bold'),
-  mono: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-monospace, Menlo, Consolas, monospace' }),
+  display: withFallback('InstrumentSans_600SemiBold'),
+  displayMedium: withFallback('InstrumentSans_600SemiBold'),
+  body: withFallback('InstrumentSans_400Regular'),
+  bodyMedium: withFallback('InstrumentSans_500Medium'),
+  bodySemiBold: withFallback('InstrumentSans_600SemiBold'),
+  bodyBold: withFallback('InstrumentSans_700Bold'),
+  mono: withFallback('SplineSansMono_400Regular', MONO_FALLBACK),
+  monoBold: withFallback('SplineSansMono_600SemiBold', MONO_FALLBACK),
 };
 
 export const Spacing = {

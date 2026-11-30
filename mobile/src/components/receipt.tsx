@@ -127,10 +127,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 4,
   },
   title: {
-    fontFamily: Fonts.mono,
+    fontFamily: Fonts.monoBold,
     fontSize: 15,
     lineHeight: 22,
-    fontWeight: '700',
     textAlign: 'center',
   },
   center: {
@@ -142,10 +141,9 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   monoBold: {
-    fontFamily: Fonts.mono,
+    fontFamily: Fonts.monoBold,
     fontSize: 14,
     lineHeight: 22,
-    fontWeight: '700',
   },
   rule: {
     borderTopWidth: 1,

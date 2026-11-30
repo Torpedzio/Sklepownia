@@ -10,7 +10,7 @@ export type ThemedTextProps = TextProps & {
 
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
-  const color = theme[themeColor ?? (type === 'link' ? 'primary' : 'text')];
+  const color = theme[themeColor ?? 'text'];
 
   return <Text style={[{ color }, styles[type], style]} {...rest} />;
 }
@@ -21,24 +21,25 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.display,
     fontSize: 52,
     lineHeight: 56,
-    letterSpacing: -1.5,
+    letterSpacing: -1.6,
   },
   title: {
     fontFamily: Fonts.display,
     fontSize: 34,
     lineHeight: 40,
-    letterSpacing: -0.8,
+    letterSpacing: -0.9,
   },
   subtitle: {
     fontFamily: Fonts.display,
     fontSize: 24,
     lineHeight: 30,
-    letterSpacing: -0.4,
+    letterSpacing: -0.5,
   },
   heading: {
     fontFamily: Fonts.displayMedium,
     fontSize: 18,
     lineHeight: 24,
+    letterSpacing: -0.2,
   },
   lead: {
     fontFamily: Fonts.body,
@@ -64,6 +65,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.bodySemiBold,
     fontSize: 16,
     lineHeight: 24,
+    textDecorationLine: 'underline',
   },
   mono: {
     fontFamily: Fonts.mono,

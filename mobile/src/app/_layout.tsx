@@ -1,16 +1,10 @@
-import { BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque';
-import {
-  Figtree_400Regular,
-  Figtree_500Medium,
-  Figtree_600SemiBold,
-  Figtree_700Bold,
-} from '@expo-google-fonts/figtree';
 import { FontDisplay, useFonts, type FontSource } from 'expo-font';
 import { DarkTheme, DefaultTheme, type Href, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { AppState, Platform, useColorScheme } from 'react-native';
 
+import { FontFiles } from '@/constants/fonts';
 import { documentTitle, publicPage } from '@/constants/pages';
 import { Colors, Fonts, WebColors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/context/auth';
@@ -23,19 +17,13 @@ configurePush();
 // The web shows a system font until these arrive (see `Fonts`); phones wait under the splash screen.
 const font = (source: number): FontSource => ({ uri: source, display: FontDisplay.SWAP });
 const waitForFonts = Platform.OS !== 'web';
+const fontSources = Object.fromEntries(Object.entries(FontFiles).map(([name, file]) => [name, font(file)]));
 
 export default function RootLayout() {
   const systemScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   // Web colors follow the visitor's mode in CSS (`WebColors`), so the server's page fits both.
   const scheme = Platform.OS === 'web' ? 'light' : systemScheme;
-  const [fontsLoaded, fontsError] = useFonts({
-    BricolageGrotesque_600SemiBold: font(BricolageGrotesque_600SemiBold),
-    BricolageGrotesque_700Bold: font(BricolageGrotesque_700Bold),
-    Figtree_400Regular: font(Figtree_400Regular),
-    Figtree_500Medium: font(Figtree_500Medium),
-    Figtree_600SemiBold: font(Figtree_600SemiBold),
-    Figtree_700Bold: font(Figtree_700Bold),
-  });
+  const [fontsLoaded, fontsError] = useFonts(fontSources);
   // A failed font falls back to the system font rather than keeping the splash up.
   const fontsReady = !waitForFonts || fontsLoaded || !!fontsError;
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;

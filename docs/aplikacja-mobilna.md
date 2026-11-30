@@ -133,7 +133,9 @@ nowe zamówienie `onAccent`/`accent`). Na tle `primary` tekst i ikony mają kolo
 `primary` jest jasny.
 W przeglądarce `useTheme()` daje zmienne CSS (`WebColors`, np. `var(--color-background)`), więc z kolorem nie wolno
 robić operacji na tekście (dopisywanie przezroczystości do `#RRGGBB`); przejście do przezroczystości daje `clearOf(kolor)`.
-Czcionki: Bricolage Grotesque w nagłówkach, Figtree w tekście, czcionka maszynowa tylko na paragonie.
+Czcionki: Instrument Sans (w pełnej szerokości) wszędzie, Spline Sans Mono tylko na numery zamówień, adresy,
+godziny i paragon. Pliki krojów wymienia [constants/fonts.ts](../mobile/src/constants/fonts.ts) (tylko używane
+grubości); każdy krój z `Fonts` musi tam być, inaczej telefon pokaże czcionkę systemową (pilnuje tego test).
 Na telefonie aplikacja czeka na nie pod ekranem startowym (to pliki w aplikacji), a gdy się nie wczytają, zostaje
 czcionka systemowa. W przeglądarce strona nie czeka: do czasu pobrania czcionek tekst jest w czcionce systemowej
 (`font-display: swap` i zapasowe kroje w `Fonts`).

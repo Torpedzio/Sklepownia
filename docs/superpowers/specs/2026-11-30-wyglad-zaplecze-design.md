@@ -59,7 +59,8 @@ Paragon (`receipt`, `receiptInk`, `receiptMuted`) zostaje papierowo-biały w obu
 
 - **Instrument Sans** (400, 500, 600, 700; pełna szerokość) do wszystkiego. Nagłówki 600 z lekko ujemnym
   odstępem liter, tekst 400.
-- **Spline Sans Mono** (400) tylko dla numerów zamówień, adresów sklepów, godzin i zapisu na paragonie.
+- **Spline Sans Mono** (400; 600 na tytule i sumie paragonu) tylko dla numerów zamówień, adresów sklepów,
+  godzin i zapisu na paragonie.
 - Kwoty w tabelach i liczby w pasku sprzedaży cyframi równej szerokości (`fontVariant: ['tabular-nums']`).
 - Linki w tekście podkreślone, w kolorze tekstu.
 
@@ -99,7 +100,8 @@ to jeden commit właściciela.
    zegar 0:00→1:45 z zapisem kroków, kafelki funkcji, systemy, tabela planów, pytania, przyklejony przycisk
    „Załóż sklep” na telefonie), cennik, „Jak to działa”, kontakt, logowanie i rejestracja.
 7. **Znaki marki poza aplikacją**: ikona aplikacji, `favicon`, `apple-touch-icon`, `og.png`, ekran startowy,
-   kolor powiadomień (`app.json`, `lib/push.ts`), nagłówek strony `/docs/` w backendzie.
+   kolor powiadomień (`app.json`, `lib/push.ts`), strona `/docs/` w backendzie (kroje i kolory) i szablony
+   e-maili (kolory, logo).
 8. **Animacje**: po uzgodnieniu z właścicielem, jeden moment ruchu na stronę.
 
 ## Ograniczenia

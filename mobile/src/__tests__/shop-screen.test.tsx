@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Linking } from 'react-native';
 
 import ShopScreen from '@/app/shops/[id]';
+import { Fonts } from '@/constants/theme';
 import { NotificationsProvider } from '@/context/notifications';
 import { ApiError } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -35,6 +36,12 @@ test('a running shop shows its settings at a glance and what is missing', async 
   expect(screen.getByText('Brak. Klienci nie mają jak zapłacić.')).toBeTruthy();
   // The receipt keeps the record of the setup.
   expect(screen.getByText('Zakładanie sklepu')).toBeTruthy();
+});
+
+test('the shop address is set in the monospace font, so dots and digits stay apart', async () => {
+  await open(shopDetail(), { 'GET /shops/7/settings/': shopSettings() });
+
+  expect(await screen.findByText('http://palarnia.localhost:8080')).toHaveStyle({ fontFamily: Fonts.mono });
 });
 
 test('a shop ready to sell says so', async () => {
