@@ -6,7 +6,7 @@ import { AppState, Platform, useColorScheme } from 'react-native';
 
 import { FontFiles } from '@/constants/fonts';
 import { documentTitle, publicPage } from '@/constants/pages';
-import { Colors, Fonts, WebColors } from '@/constants/theme';
+import { Colors, stackScreenOptions, WebColors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/context/auth';
 import { NotificationsProvider } from '@/context/notifications';
 import { configurePush, onPushTokenChange, openTappedNotifications, registerDevice } from '@/lib/push';
@@ -78,11 +78,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   return (
     <Stack
-      screenOptions={{
-        headerBackButtonDisplayMode: 'minimal',
-        headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: Fonts.displayMedium },
-      }}>
+      screenOptions={stackScreenOptions}>
       {/* Home for everyone; signed-in users reach their shops from its menu. */}
       <Stack.Screen name="index" options={{ headerShown: false, title: 'Sklep internetowy w dwie minuty' }} />
       <Stack.Protected guard={!user} redirectTo={afterSignIn}>
@@ -96,23 +92,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       <Stack.Protected guard={!!user?.is_email_verified} redirectTo={user ? '/verify-email' : '/'}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="shops/new" options={{ title: 'Nowy sklep', presentation: 'modal' }} />
-        <Stack.Screen name="shops/[id]" options={{ title: 'Sklep' }} />
-        <Stack.Screen name="shops/[id]/settings" options={{ title: 'Ustawienia sklepu' }} />
-        <Stack.Screen name="shops/[id]/sales" options={{ title: 'Sprzedaż' }} />
-        <Stack.Screen name="shops/[id]/orders" options={{ title: 'Zamówienia' }} />
-        <Stack.Screen name="shops/[id]/orders/[orderId]" options={{ title: 'Zamówienie' }} />
-        <Stack.Screen name="shops/[id]/products" options={{ title: 'Produkty' }} />
-        <Stack.Screen name="shops/[id]/products/new" options={{ title: 'Nowy produkt' }} />
-        <Stack.Screen name="shops/[id]/products/categories" options={{ title: 'Kategorie' }} />
-        <Stack.Screen name="shops/[id]/products/[productId]" options={{ title: 'Produkt' }} />
-        <Stack.Screen name="shops/[id]/products/[productId]/edit" options={{ title: 'Edytuj produkt' }} />
-        <Stack.Screen name="shops/[id]/customers" options={{ title: 'Klienci' }} />
-        <Stack.Screen name="shops/[id]/customers/[customerId]" options={{ title: 'Klient' }} />
-        <Stack.Screen name="shops/[id]/discounts" options={{ title: 'Kody rabatowe' }} />
-        <Stack.Screen name="shops/[id]/discounts/[discountId]" options={{ title: 'Kod rabatowy' }} />
-        <Stack.Screen name="shops/[id]/panel" options={{ title: 'Panel sklepu' }} />
-        <Stack.Screen name="shops/[id]/team" options={{ title: 'Zespół' }} />
-        <Stack.Screen name="shops/[id]/history" options={{ title: 'Historia' }} />
+        <Stack.Screen name="shops/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="billing/index" options={{ title: 'Plan i płatności' }} />
         <Stack.Screen name="billing/checkout" options={{ title: 'Wybierz plan' }} />
         <Stack.Screen name="billing/change" options={{ title: 'Zmień plan' }} />

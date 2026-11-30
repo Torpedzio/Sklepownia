@@ -109,6 +109,13 @@ export const Fonts = {
   monoBold: withFallback('SplineSansMono_600SemiBold', MONO_FALLBACK),
 };
 
+/** Headers of the app's stacks (the root one and the shop's). */
+export const stackScreenOptions = {
+  headerBackButtonDisplayMode: 'minimal',
+  headerShadowVisible: false,
+  headerTitleStyle: { fontFamily: Fonts.displayMedium },
+} as const;
+
 export const Spacing = {
   half: 2,
   one: 4,
