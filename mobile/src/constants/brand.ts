@@ -2,6 +2,8 @@
 export const Brand = {
   name: 'Sklepownia',
   tagline: 'Sklep internetowy gotowy w dwie minuty',
+  /** Part of the full logo, read out with it. */
+  poweredBy: 'powered by DCODE.expert',
   contact: {
     email: 'kontakt@sklepownia.pl',
     phone: '+48 500 000 000',

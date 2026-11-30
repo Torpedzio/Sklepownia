@@ -123,13 +123,14 @@ Zaokrąglenia (`Radius`): znaczniki `small` (6), przyciski, pola, chipy i zakła
 | [constants/shop-guides.ts](../mobile/src/constants/shop-guides.ts) | Porady w szczegółach sklepu i w zakładce Pomoc: to, co robi się w aplikacji (`InApp`, wspólne dla platform), i to, co w panelu |
 | [constants/panel-tasks.ts](../mobile/src/constants/panel-tasks.ts) | Co robi się tylko w panelu sklepu, działami i platformami (`/shops/[id]/panel`). Gdy aplikacja przejmie którąś z tych spraw, usuń ją stąd |
 
-Logo (`Logo`) to obrazy z [assets/images/logo/](../mobile/assets/images/logo/), wycięte z logo marki bez
-„powered by DCODE.expert”: granat i żółty na jasne tło (`logo.png`, `mark.png`), biel i żółty na ciemne
-(`*-dark.png`). `compact` pokazuje sam koszyk, a `inverted` (na panelu `primary`, który ma jasność drugiego trybu)
-bierze grafikę drugiego trybu. W przeglądarce strona z serwera nie zna trybu, więc ma obie grafiki
-(`data-scheme`), a CSS z `schemeArtCss()` w [theme.ts](../mobile/src/constants/theme.ts) pokazuje właściwą.
-Strona `/docs/` w backendzie ma jeszcze markizę ([page.html](../backend/handbook/templates/handbook/page.html));
-zmieni się w etapie 7 wraz z ikoną aplikacji.
+Logo (`Logo`) to obrazy z [assets/images/logo/](../mobile/assets/images/logo/), wycięte z plików marki: `full`
+(stopka, panel logowania) to całe logo z „powered by DCODE.expert” (`logo-full*.png`, 64 px, na wąskim telefonie
+mniejsze, żeby zmieściło się w marginesach); zwykłe (nagłówki, 32 px) jest bez dopisku, który w tej wielkości byłby
+nieczytelny (`logo*.png`); `compact` pokazuje sam koszyk (`mark*.png`). Wersje `*-dark.png` są na ciemne tło.
+`inverted` (na panelu `primary`, który ma jasność drugiego trybu) bierze grafikę drugiego trybu. W przeglądarce strona
+z serwera nie zna trybu, więc ma obie grafiki (`data-scheme`), a CSS z `schemeArtCss()` w
+[theme.ts](../mobile/src/constants/theme.ts) pokazuje właściwą. Strona `/docs/` w backendzie ma jeszcze markizę
+([page.html](../backend/handbook/templates/handbook/page.html)); zmieni się w etapie 7 wraz z ikoną aplikacji.
 
 Kolory pobieraj przez `useTheme()`, nie wpisuj ich na sztywno. Wyjątek to zdjęcia i podglądy.
 Pary tekst/tło i kolory statusów mają kontrast co najmniej 4,5:1 w obu trybach; pilnuje tego

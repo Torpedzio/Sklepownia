@@ -26,7 +26,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
           <View style={styles.panelContent}>
             <Link href="/" asChild>
               <Pressable accessibilityRole="link">
-                <Logo inverted />
+                <Logo inverted full />
               </Pressable>
             </Link>
             <ThemedText type="title" style={{ color: theme.onPrimary }}>

@@ -73,9 +73,10 @@ Paragon (`receipt`, `receiptInk`, `receiptMuted`) zostaje papierowo-biały w obu
 
 ### Znak marki
 
-Marka to **ShopBuilder**. Logo właściciela (`images/logo_jasne.png`, `images/logo_ciemne.png`): koszyk z literami
-„SB” i słowo „ShopBuilder”, granat `#00133A` i żółty `#FFCC00`; na ciemnym tle granat zmienia się w biel.
-W aplikacji logo bez dopisku „powered by DCODE.expert”; na wąskim ekranie sam koszyk. Granat jest tylko w logo,
+Marka to **ShopBuilder**. Logo właściciela (`images/logo_jasne.png`, `images/logo_ciemne.png`): koszyk z literami „SB”
+i słowo „ShopBuilder”, granat `#00133A` i żółty `#FFCC00`; na ciemnym tle granat zmienia się w biel. Dopisek „powered
+by DCODE.expert” jest celowy: pełne logo stoi w stopce i na panelu logowania. W nagłówkach, gdzie logo ma 32 px i
+dopisek byłby nieczytelny, logo jest bez niego, a na wąskim ekranie aplikacji sam koszyk. Granat jest tylko w logo,
 interfejs zostaje grafitowy. Zastępuje znak paragonu ze szkicu i markizę, która znika ze wszystkich stron i kart.
 
 ## Etapy

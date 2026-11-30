@@ -233,3 +233,11 @@ Decyzje podjęte przy wykonaniu:
 - W specu wiersz `accent` ma teraz `#FFCC00` (decyzja z zadania 1), a sekcja „Znak marki” opisuje logo ShopBuilder.
 - Skrypt do wycinania logo został w scratchpadzie sesji, nie w repozytorium: pliki źródłowe są poza gitem;
   sposób opisuje krok 1 i „Pliki”.
+
+Poprawka po commicie (uwaga właściciela: „powered by DCODE.expert” jest w logo celowo):
+- Pełne logo z dopiskiem (`<Logo full />`, 64 px) w stopce i na panelu logowania; wycięte metodą „kolor na
+  przezroczystość”, więc szary dopisek i zielona strzałka DCODE mają kolory z plików. Wersja ciemna pochodzi
+  z `logo_ciemne.png` (górna kopia) i ma swoje proporcje (5,5:1 zamiast 5,2:1). Czytniki ekranu słyszą
+  „<nazwa> powered by DCODE.expert” (`Brand.poweredBy`). Nagłówki zostają przy krótkim logo 32 px.
+- Na telefonie węższym niż ok. 400 px pełne logo maleje do szerokości strony bez marginesów (test na 320 px);
+  pierwsza kolumna stopki ma `flexBasis` 360, żeby logo nie wchodziło na kolumnę „Kontakt”.

@@ -17,8 +17,8 @@ export function SiteFooter() {
   return (
     <View style={[styles.footer, { backgroundColor: theme.surface, borderTopColor: theme.border }]}>
       <View style={styles.inner}>
-        <View style={styles.column}>
-          <Logo />
+        <View style={[styles.column, styles.brand]}>
+          <Logo full />
           <ThemedText type="small" themeColor="textSecondary" style={styles.tagline}>
             {Brand.tagline}. Zakładamy i utrzymujemy sklepy WooCommerce, PrestaShop i Magento dla małych i średnich firm.
           </ThemedText>
@@ -90,6 +90,10 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: 220,
     gap: Spacing.two,
+  },
+  brand: {
+    // Room for the full logo with "powered by" (up to 352 px wide).
+    flexBasis: 360,
   },
   tagline: {
     maxWidth: 300,
