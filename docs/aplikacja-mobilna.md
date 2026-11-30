@@ -105,9 +105,11 @@ Typy odpowiedzi API są w [lib/types.ts](../mobile/src/lib/types.ts). Po zmianie
 
 ## Wygląd
 
-Motyw graficzny nawiązuje do sklepu przy ulicy. Są w nim trzy elementy:
+Wygląd to wariant „Zaplecze”
+([opis i etapy wdrożenia](superpowers/specs/2026-11-30-wyglad-zaplecze-design.md)): grafit i biel, kolor tylko
+na statusy i dane, żółty z logo (`accent`) jako jedyny akcent. Elementy motywu:
 - markiza w paski (`Awning`) na górze stron i kart;
-- zielony szyld („otwarte”) jako kolor główny;
+- grafitowe przyciski (`primary`) i żółte wyróżnienia: nowe zamówienie, ważne przyciski;
 - paragon z kasy (`Receipt`) wszędzie tam, gdzie pokazujemy postęp.
 
 | Plik | Zawartość |
@@ -118,12 +120,17 @@ Motyw graficzny nawiązuje do sklepu przy ulicy. Są w nim trzy elementy:
 | [constants/shop-guides.ts](../mobile/src/constants/shop-guides.ts) | Porady w szczegółach sklepu i w zakładce Pomoc: to, co robi się w aplikacji (`InApp`, wspólne dla platform), i to, co w panelu |
 | [constants/panel-tasks.ts](../mobile/src/constants/panel-tasks.ts) | Co robi się tylko w panelu sklepu, działami i platformami (`/shops/[id]/panel`). Gdy aplikacja przejmie którąś z tych spraw, usuń ją stąd |
 
-Markiza (`Awning`) wygląda wszędzie tak samo: paski 40×16 px, liczba pasków zależy od szerokości, pierwszy zawsze zielony.
-Kolor drugiego paska wybiera tylko `tone`, zależnie od tła pod spodem: `page` (domyślnie, zielony i biały),
-`card` na białej karcie (zielony i jasnozielony), `green` na zielonym tle (jasnozielony i biały).
+Markiza (`Awning`) wygląda wszędzie tak samo: paski 40×16 px, liczba pasków zależy od szerokości.
+Kolory pasków wybiera tylko `tone`, zależnie od tła pod spodem: `page` (domyślnie, `primary` i biały),
+`card` na karcie (`primary` i `primaryMuted`), `green` na tle `primary` (`primaryMuted` i biały).
 Strona `/docs/` rysuje ten sam wzór w SVG ([page.html](../backend/handbook/templates/handbook/page.html)).
 
 Kolory pobieraj przez `useTheme()`, nie wpisuj ich na sztywno. Wyjątek to zdjęcia i podglądy.
+Pary tekst/tło i kolory statusów mają kontrast co najmniej 4,5:1 w obu trybach; pilnuje tego
+[theme.test.ts](../mobile/src/constants/__tests__/theme.test.ts), więc nową parę albo status dopisz też tam.
+Status to para: kolor napisu i tło (`success`/`successMuted`, `warning`/`warningMuted`, `danger`/`dangerMuted`,
+nowe zamówienie `onAccent`/`accent`). Na tle `primary` tekst i ikony mają kolor `onPrimary`: w ciemnym trybie
+`primary` jest jasny.
 W przeglądarce `useTheme()` daje zmienne CSS (`WebColors`, np. `var(--color-background)`), więc z kolorem nie wolno
 robić operacji na tekście (dopisywanie przezroczystości do `#RRGGBB`); przejście do przezroczystości daje `clearOf(kolor)`.
 Czcionki: Bricolage Grotesque w nagłówkach, Figtree w tekście, czcionka maszynowa tylko na paragonie.

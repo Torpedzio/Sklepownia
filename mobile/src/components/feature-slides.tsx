@@ -6,7 +6,7 @@ import { Carousel } from '@/components/carousel';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import type { Feature } from '@/constants/content';
-import { clearOf, Radius, Spacing, WideBreakpoint } from '@/constants/theme';
+import { clearOf, Colors, Radius, Spacing, WideBreakpoint } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWindowDimensions } from '@/hooks/use-window-dimensions';
 
@@ -67,7 +67,8 @@ export function FeatureSlides({ features, title }: { features: Feature[]; title:
 }
 
 function drawnTones(features: Feature[], theme: ReturnType<typeof useTheme>) {
-  const tones = [theme.primary, '#14213D', theme.primaryMuted];
+  // The drawn backdrops stay dark in both modes; only the light one follows the theme.
+  const tones = [Colors.light.primary, Colors.light.chart, theme.primaryMuted];
   return (index: number) =>
     features[index].image
       ? undefined

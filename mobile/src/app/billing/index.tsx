@@ -20,8 +20,8 @@ import { formatDate, formatMoney } from '@/lib/format';
 import type { BillingOverview, BillingProfile, Invoice, Payment, Subscription } from '@/lib/types';
 
 const STATUS_TONE: Record<Subscription['status'], [ThemeColor, ThemeColor]> = {
-  active: ['success', 'primaryMuted'],
-  past_due: ['warning', 'accentMuted'],
+  active: ['success', 'successMuted'],
+  past_due: ['warning', 'warningMuted'],
   incomplete: ['textSecondary', 'surfaceMuted'],
   canceled: ['textSecondary', 'surfaceMuted'],
   expired: ['danger', 'dangerMuted'],

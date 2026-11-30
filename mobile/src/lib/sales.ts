@@ -34,8 +34,8 @@ export function scaleTop(max: number) {
 
 /** Orders waiting for the owner stand out; the rest recede. */
 export const ORDER_STATUS_COLORS = {
-  new: ['warning', 'accentMuted'],
-  processing: ['primary', 'primaryMuted'],
+  new: ['onAccent', 'accent'],
+  processing: ['warning', 'warningMuted'],
   completed: ['textSecondary', 'surfaceMuted'],
   cancelled: ['danger', 'dangerMuted'],
   unfinished: ['textSecondary', 'surfaceMuted'],

@@ -121,7 +121,7 @@ export default function ShopProductScreen() {
             <Badge
               label={stockLabel(product)}
               color={product.in_stock ? 'success' : 'danger'}
-              background={product.in_stock ? 'primaryMuted' : 'dangerMuted'}
+              background={product.in_stock ? 'successMuted' : 'dangerMuted'}
             />
             {product.visible ? null : <Badge label="Ukryty" color="textSecondary" background="surfaceMuted" />}
           </View>

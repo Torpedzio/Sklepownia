@@ -86,7 +86,7 @@ test('the page sets the colors of both modes before any script runs', () => {
   for (const scheme of ['light', 'dark'] as const) {
     for (const value of Object.values(Colors[scheme])) expect(css).toContain(`:${value}`);
   }
-  expect(css).toMatch(/@media \(prefers-color-scheme:dark\)\{:root\{--color-background:#0E1526;/);
+  expect(css).toContain(`@media (prefers-color-scheme:dark){:root{--color-background:${Colors.dark.background};`);
   expect(WebColors.textSecondary).toBe('var(--color-text-secondary)');
 });
 

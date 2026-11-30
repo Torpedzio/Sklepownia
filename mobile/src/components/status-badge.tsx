@@ -5,17 +5,18 @@ import { Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Shop, ShopStatus } from '@/lib/types';
 
-const STATUS_COLOR: Record<ShopStatus, [ThemeColor, ThemeColor]> = {
-  pending: ['warning', 'accentMuted'],
-  provisioning: ['warning', 'accentMuted'],
-  active: ['success', 'primaryMuted'],
+/** Label color and background per shop status. */
+export const SHOP_STATUS_COLORS: Record<ShopStatus, readonly [ThemeColor, ThemeColor]> = {
+  pending: ['warning', 'warningMuted'],
+  provisioning: ['warning', 'warningMuted'],
+  active: ['success', 'successMuted'],
   failed: ['danger', 'dangerMuted'],
   suspended: ['textSecondary', 'surfaceMuted'],
   deleted: ['textSecondary', 'surfaceMuted'],
 };
 
 export function StatusBadge({ status, label }: { status: ShopStatus; label: string }) {
-  const [color, background] = STATUS_COLOR[status];
+  const [color, background] = SHOP_STATUS_COLORS[status];
   return <Badge label={label} color={color} background={background} />;
 }
 

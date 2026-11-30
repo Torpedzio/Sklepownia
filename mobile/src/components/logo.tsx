@@ -19,7 +19,7 @@ export function Logo({ inverted = false, compact = false }: { inverted?: boolean
         <View style={[styles.door, { backgroundColor: theme.primary }]} />
       </View>
       {compact ? null : (
-        <ThemedText type="heading" style={[styles.word, inverted && { color: theme.receipt }]}>
+        <ThemedText type="heading" style={[styles.word, inverted && { color: theme.onPrimary }]}>
           {Brand.name}
         </ThemedText>
       )}

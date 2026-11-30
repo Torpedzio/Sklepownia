@@ -219,7 +219,7 @@ export default function ShopTeamScreen() {
               key={invitation.id}
               person={{ id: invitation.id, name: '', email: invitation.email }}
               note={invitation.expired ? undefined : `Ważne do ${formatDate(invitation.expires_at)}`}
-              badge={invitation.expired ? <Badge label="Wygasło" color="warning" background="accentMuted" /> : null}
+              badge={invitation.expired ? <Badge label="Wygasło" color="warning" background="warningMuted" /> : null}
               action={
                 <View style={styles.rowActions}>
                   <Button

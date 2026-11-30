@@ -96,7 +96,7 @@ function ProfileCard({ user }: { user: User }) {
             <Badge
               icon={user.is_email_verified ? 'check' : 'warning'}
               label={user.is_email_verified ? 'E-mail potwierdzony' : 'E-mail niepotwierdzony'}
-              tone={user.is_email_verified ? ['success', 'primaryMuted'] : ['warning', 'accentMuted']}
+              tone={user.is_email_verified ? ['success', 'successMuted'] : ['warning', 'warningMuted']}
             />
             <Badge
               icon="card"

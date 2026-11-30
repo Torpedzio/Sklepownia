@@ -139,7 +139,7 @@ function EventRow({ event, first }: { event: ShopEvent; first: boolean }) {
 
 function StatusLine({ event }: { event: ShopEvent }) {
   if (event.status === 'queued' || event.status === 'running') {
-    return <Badge label="W trakcie" color="warning" background="accentMuted" />;
+    return <Badge label="W trakcie" color="warning" background="warningMuted" />;
   }
   if (event.status !== 'failed') return null;
   return (

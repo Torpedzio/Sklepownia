@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sklepownia — sklep internetowy w dwie minuty</title>
+<meta name="description" content="Podajesz nazwę, branżę i wygląd, a my stawiamy sklep na WooCommerce, PrestaShop albo Magento. Plany od 29 zł miesięcznie, z VAT.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFFFFF; --panel:#F6F6F4; --line:#E6E6E1; --line-2:#D6D6D0;
+  --ink:#17171A; --ink-2:#62636B; --ink-3:#8A8B92;
+  --ok:#16A34A; --ok-ink:#15803D; --ok-bg:rgba(22,163,74,.10);
+  --warn:#D97706; --warn-ink:#B45309; --warn-bg:rgba(217,119,6,.11);
+  --bad:#DC2626; --bad-ink:#B91C1C; --bad-bg:rgba(220,38,38,.08);
+  --kasa:#FFB800; --kasa-row:rgba(255,184,0,.08);
+  --btn:#17171A; --btn-ink:#FFFFFF; --surface:#FFFFFF;
+  --bar:#3B3B41; --bar-zero:#E1E1DB;
+  --bezel:#17171A;
+  --shadow:0 1px 2px rgba(23,23,26,.06);
+  --lift:0 40px 80px -40px rgba(23,23,26,.35), 0 12px 24px -12px rgba(23,23,26,.12);
+  --pop:0 12px 32px -12px rgba(23,23,26,.28), 0 2px 6px rgba(23,23,26,.08);
+  --sans:"Instrument Sans", system-ui, sans-serif;
+  --mono:"Spline Sans Mono", ui-monospace, monospace;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0F0F11; --panel:#18181B; --line:#26262B; --line-2:#34343A;
+    --ink:#EDEDEF; --ink-2:#A1A1AA; --ink-3:#7A7A82;
+    --ok-ink:#4ADE80; --ok-bg:rgba(22,163,74,.16);
+    --warn-ink:#FBBF24; --warn-bg:rgba(217,119,6,.18);
+    --bad-ink:#F87171; --bad-bg:rgba(220,38,38,.16);
+    --kasa-row:rgba(255,184,0,.07);
+    --btn:#EDEDEF; --btn-ink:#0F0F11; --surface:#0F0F11;
+    --bar:#C9C9CF; --bar-zero:#2A2A2F;
+    --bezel:#2A2A2F;
+    --shadow:none;
+    --lift:0 40px 80px -40px rgba(0,0,0,.9);
+    --pop:0 12px 32px -12px rgba(0,0,0,.7);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+h1,h2,h3{margin:0;font-weight:600;}
+p{margin:0}
+ul,ol,dl,dd{margin:0;padding:0}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+.mono{font-family:var(--mono);letter-spacing:-.01em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.c{max-width:1240px;margin:0 auto;padding:0 40px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:10px;font-weight:550;font-size:16px;white-space:nowrap}
+.btn-1{background:var(--btn);color:var(--btn-ink)}
+.btn-1:hover{opacity:.88}
+.btn-2{background:var(--surface);border:1px solid var(--line-2);box-shadow:var(--shadow)}
+.btn-2:hover{border-color:var(--ink-3)}
+.btn-lg{height:52px;padding:0 26px;font-size:17px;border-radius:12px}
+.link{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--line-2);text-decoration-thickness:1.5px;text-underline-offset:5px}
+.link:hover{text-decoration-color:var(--ink)}
+
+/* Nav */
+.top{display:flex;align-items:center;gap:36px;height:72px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;font-size:19px;letter-spacing:-.02em}
+.brand svg{width:19px;height:23px}
+.top nav{display:flex;gap:28px;font-size:15px;color:var(--ink-2)}
+.top nav a:hover{color:var(--ink)}
+.top .right{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:15px}
+.top .btn{height:38px;padding:0 15px;font-size:15px;border-radius:9px}
+
+/* Hero */
+.hero{padding-top:92px}
+.hero h1{font-size:clamp(42px,6.6vw,92px);line-height:.98;letter-spacing:-.033em;max-width:12.5em}
+.lead{margin-top:28px;max-width:36em;font-size:19px;line-height:1.55;color:var(--ink-2)}
+.lead strong{color:var(--ink);font-weight:500}
+.facts{margin-top:22px;font-size:16px;color:var(--ink)}
+.ctas{display:flex;align-items:center;gap:28px;margin-top:30px}
+
+/* Product shot */
+.stage-band{position:relative;margin-top:72px;overflow-x:clip}
+.stage-band::before{content:"";position:absolute;left:0;right:0;top:40%;bottom:0;background:var(--panel);border-top:1px solid var(--line)}
+.stage-wrap{position:relative}
+.stage{--z:1;position:relative;width:1240px;height:800px;zoom:var(--z)}
+.win{position:absolute;left:0;top:0;width:1100px;height:664px;border-radius:14px;background:var(--bg);box-shadow:0 0 0 1px var(--line-2),var(--lift);overflow:hidden;display:grid;grid-template-rows:34px 1fr;font-size:13px}
+.win-bar{display:flex;align-items:center;justify-content:center;background:var(--panel);border-bottom:1px solid var(--line)}
+.win-bar span{font:400 11.5px var(--mono);color:var(--ink-2);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 40px}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:0}
+.a-side{background:var(--panel);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:1px}
+.a-brand{display:flex;align-items:center;gap:7px;padding:0 6px 12px;font-weight:650;font-size:14.5px}
+.a-brand svg{width:14px;height:17px}
+.a-sw{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);margin-bottom:10px}
+.a-sw b{display:block;font-weight:600;font-size:12.5px;line-height:1.2;white-space:nowrap}
+.a-sw small{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-2)}
+.av{width:28px;height:28px;border-radius:7px;background:#D9CDB4;position:relative;overflow:hidden}
+.av::before{content:"";position:absolute;left:7px;right:7px;bottom:7px;height:10px;border-radius:2px 2px 7px 7px;background:#5F7448}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px var(--ok-bg)}
+.a-nav{display:flex;align-items:center;gap:9px;height:29px;padding:0 8px;border-radius:7px;color:var(--ink-2);font-size:13px}
+.a-nav svg{width:15px;height:15px}
+.a-nav.on{background:var(--surface);color:var(--ink);font-weight:550;box-shadow:inset 0 0 0 1px var(--line)}
+.a-nav .bd{margin-left:auto;background:var(--kasa);color:#17171A;font-weight:600;font-size:10.5px;border-radius:5px;padding:0 5px;line-height:16px}
+.a-foot{margin-top:auto;display:flex;flex-direction:column;gap:2px}
+.a-acc{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 6px 0;margin-top:6px}
+.a-acc b{display:block;font-size:12px;line-height:1.2}
+.a-acc small{font-size:11px;color:var(--ink-2)}
+.a-ini{width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:11px;font-weight:600}
+.a-main{padding:22px 28px;min-width:0}
+.a-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.a-head h3{font-size:21px;letter-spacing:-.025em;line-height:1.1}
+.a-head p{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+.a-btns{display:flex;gap:6px}
+.a-btn{height:28px;padding:0 11px;border-radius:7px;font-size:12px;font-weight:550;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--surface)}
+.a-btn.p{background:var(--btn);color:var(--btn-ink);border-color:transparent}
+.a-btn svg{width:13px;height:13px}
+.a-kpi{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:18px}
+.a-kpi div{padding:11px 14px 12px;border-left:1px solid var(--line)}
+.a-kpi div:first-child{border-left:0;padding-left:0}
+.a-kpi span{display:block;font-size:11.5px;color:var(--ink-2)}
+.a-kpi b{display:block;font-size:24px;font-weight:600;letter-spacing:-.025em;line-height:1.15}
+.a-kpi b small{font-size:14px;margin-left:2px}
+.a-kpi em{font-style:normal;font-size:11.5px;color:var(--ink-2)}
+.a-kpi em i{font-style:normal;color:var(--ok-ink);font-weight:600}
+.a-grid{display:grid;grid-template-columns:1fr 236px;gap:30px}
+.mini-chart{position:relative;height:130px;display:grid;grid-template-columns:repeat(30,1fr);align-items:end;border-bottom:1px solid var(--ink-3);background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+.mini-chart i{display:block;justify-self:center;width:62%;max-width:12px;border-radius:2px 2px 0 0;background:var(--bar)}
+.mini-chart i.z{height:2px!important;background:var(--bar-zero)}
+.mini-chart i.t{background:var(--kasa)}
+.mini-x{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-2);margin-top:5px}
+.a-h{font-size:12.5px;font-weight:600;margin:20px 0 8px;display:flex;justify-content:space-between}
+.a-h a{font-weight:400;color:var(--ink-2)}
+.a-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.a-table th{font-weight:500;font-size:11px;color:var(--ink-2);text-align:left;padding:0 8px 6px;border-bottom:1px solid var(--line)}
+.a-table td{height:34px;padding:0 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.a-table .r{text-align:right}
+.a-table tr.attn td{background:var(--kasa-row)}
+.a-table tr.attn td:first-child{box-shadow:inset 2px 0 0 var(--kasa)}
+.a-table .id{font-family:var(--mono);font-size:11.5px}
+.a-table .m{color:var(--ink-2)}
+.a-table .amt{font-variant-numeric:tabular-nums;font-weight:550}
+.pill{display:inline-flex;align-items:center;gap:5px;height:19px;padding:0 7px 0 6px;border-radius:5px;font-size:11px;font-weight:550;white-space:nowrap}
+.pill::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.pill.new{background:var(--kasa);color:#17171A}
+.pill.paid{background:var(--ok-bg);color:var(--ok-ink)}
+.pill.prog{background:var(--warn-bg);color:var(--warn-ink)}
+.pill.sent{background:rgba(127,127,127,.1);color:var(--ink-2)}
+.pill.low{background:var(--warn-bg);color:var(--warn-ink)}
+.pill.out{background:var(--bad-bg);color:var(--bad-ink)}
+.a-todo .seg{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;margin:2px 0 10px}
+.a-todo .seg i{height:4px;border-radius:2px;background:var(--line)}
+.a-todo .seg i.d{background:var(--ink)}
+.a-todo .seg i.n{background:var(--kasa)}
+.a-next{background:var(--panel);border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);padding:10px 11px 12px}
+.a-next b{display:block;font-size:12.5px}
+.a-next p{font-size:11.5px;color:var(--ink-2);line-height:1.4;margin:3px 0 9px}
+.a-steps li{list-style:none;display:flex;align-items:center;gap:8px;height:27px;border-bottom:1px solid var(--line);font-size:12px}
+.a-steps li.d{color:var(--ink-2)}
+.ck{width:13px;height:13px;border-radius:50%;border:1.3px solid var(--line-2);flex:none;display:grid;place-items:center}
+.d .ck{background:var(--ink);border-color:var(--ink)}
+.d .ck::after{content:"";width:5px;height:3px;border:solid var(--bg);border-width:0 0 1.5px 1.5px;transform:rotate(-45deg) translate(0,-1px)}
+
+/* Phone */
+.phone{position:absolute;left:930px;top:150px;width:292px;height:604px;border-radius:48px;background:var(--bezel);padding:10px;box-shadow:var(--lift),0 0 0 1px rgba(255,255,255,.06) inset}
+.screen{position:relative;height:100%;border-radius:39px;background:var(--bg);overflow:hidden;font-size:12px}
+.sbar{display:flex;justify-content:space-between;align-items:center;padding:13px 24px 0 28px;font-weight:600;font-size:13px}
+.sbar i{display:inline-block;width:22px;height:10px;border:1.4px solid currentColor;border-radius:3px;position:relative;opacity:.9}
+.sbar i::after{content:"";position:absolute;inset:1.4px 4px 1.4px 1.4px;background:currentColor;border-radius:1px}
+.island{position:absolute;left:50%;top:10px;width:84px;height:24px;border-radius:14px;background:#000;transform:translateX(-50%)}
+.push{position:absolute;z-index:2;left:8px;right:8px;top:48px;display:grid;grid-template-columns:34px 1fr;gap:10px;padding:11px 12px 12px 11px;border-radius:20px;background:color-mix(in srgb,var(--panel) 86%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px -10px rgba(0,0,0,.35),0 0 0 1px var(--line)}
+.p-ico{width:34px;height:34px;border-radius:9px;background:#17171A;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.p-ico svg{width:15px;height:18px}
+.push .row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-2)}
+.push .row b{color:var(--ink);font-weight:600}
+.push .t{font-weight:600;font-size:13px;margin-top:1px}
+.push .t .mono{font-size:12px}
+.push .b{font-size:12.5px;line-height:1.3}
+.m-app{padding:20px 16px 0}
+.m-shop{display:flex;align-items:center;gap:8px;margin-top:86px}
+.m-shop b{font-size:12.5px;display:block;line-height:1.2}
+.m-shop small{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ink-2)}
+.m-app h4{margin:14px 0 10px;font-size:19px;font-weight:600;letter-spacing:-.02em}
+.m-kpi{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.m-kpi div{padding:8px 0 9px 8px;border-left:1px solid var(--line)}
+.m-kpi div:first-child{border:0;padding-left:0}
+.m-kpi span{display:block;font-size:10.5px;color:var(--ink-2)}
+.m-kpi b{font-size:16px;font-weight:600;letter-spacing:-.02em}
+.m-kpi b small{font-size:11px;margin-left:1px}
+.m-list{margin-top:12px}
+.m-list li{list-style:none;display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.m-list li.attn{background:var(--kasa-row);margin:0 -16px;padding:8px 16px;box-shadow:inset 2px 0 0 var(--kasa)}
+.m-list .w{font-weight:550;font-size:12px}
+.m-list .a{font-weight:600;font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.m-list small{font-size:10.5px;color:var(--ink-2);display:flex;gap:6px}
+.m-list .pill{justify-self:end;height:17px;font-size:10px}
+.m-tabs{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);padding:7px 6px 22px;border-top:1px solid var(--line);background:var(--bg)}
+.m-tabs span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9.5px;color:var(--ink-2)}
+.m-tabs span.on{color:var(--ink);font-weight:550}
+.m-tabs svg{width:18px;height:18px}
+
+/* Rails under the shot */
+.rails{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:32px;padding-top:8px;padding-bottom:88px}
+.rails div{border-top:1px solid var(--line-2);padding-top:14px}
+.rails dt{font-size:14px;color:var(--ink-2)}
+.rails dd{font-size:16px;margin-top:2px}
+
+/* Sections */
+.sec{padding-top:136px}
+.sh{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:32px;align-items:end;margin-bottom:56px}
+.sh h2{grid-column:1/8;font-size:clamp(32px,3.7vw,52px);line-height:1.02;letter-spacing:-.03em;text-wrap:balance}
+.sh p{grid-column:8/13;color:var(--ink-2);font-size:17px;line-height:1.55;padding-bottom:4px}
+
+/* Steps */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;counter-reset:s;list-style:none}
+.steps li{border-top:1.5px solid var(--ink);padding-top:16px}
+.steps .n{display:block;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.steps h3{font-size:21px;letter-spacing:-.02em;margin:22px 0 8px}
+.steps p{color:var(--ink-2);font-size:15.5px;line-height:1.5}
+
+/* Build log */
+.build{margin-top:56px;background:var(--panel);border-radius:22px;padding:44px 48px 40px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:56px;row-gap:40px}
+.b-left{display:flex;flex-direction:column;min-width:0}
+.b-label{font-size:15px;color:var(--ink-2)}
+.clock{font-size:clamp(104px,15vw,216px);font-weight:600;letter-spacing:-.045em;line-height:.86;font-variant-numeric:tabular-nums;margin:18px 0 0 -6px}
+.clock .col{color:var(--ink-3)}
+.b-status{margin-top:22px;font-size:17px;min-height:1.55em}
+.b-status .mono{font-size:15px}
+.b-foot{margin-top:auto;padding-top:32px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.b-foot .btn{height:40px;font-size:15px;padding:0 15px}
+.b-foot .btn svg{width:16px;height:16px}
+.b-foot small{font-size:13.5px;color:var(--ink-2);max-width:26em;line-height:1.45}
+.log{list-style:none;font-family:var(--mono);font-size:14.5px;border-top:1px solid var(--line-2)}
+.log li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;height:42px;padding:0 10px 0 4px;border-bottom:1px solid var(--line-2);transition:background-color .2s,color .2s}
+.log .g{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center}
+.log .t{font-variant-numeric:tabular-nums;color:var(--ink)}
+.log li[data-s=wait]{color:var(--ink-3)}
+.log li[data-s=wait] .t{visibility:hidden}
+.log li[data-s=run]{background:var(--kasa-row);box-shadow:inset 2px 0 0 var(--kasa)}
+.log li[data-s=run] .g{border-color:var(--kasa);background:var(--kasa)}
+.log li[data-s=run] .t{color:var(--ink-2)}
+.log li[data-s=done] .g{background:var(--ink);border-color:var(--ink)}
+.log li[data-s=done] .g::after{content:"";width:6px;height:3.5px;border:solid var(--panel);border-width:0 0 1.6px 1.6px;transform:rotate(-45deg) translate(0,-1px)}
+.ruler{grid-column:1/-1}
+.r-track{position:relative;display:flex;gap:2px;height:12px}
+.r-seg{position:relative;height:100%;background:var(--line-2);border-radius:2px;overflow:hidden;min-width:3px}
+.r-seg i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--ink);border-radius:2px}
+.r-seg.run i{background:var(--kasa)}
+.r-ticks{position:relative;height:40px;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.r-ticks span{position:absolute;top:10px;transform:translateX(-50%)}
+.r-ticks span:first-child{transform:none}
+.r-ticks span.end{transform:translateX(-100%);color:var(--ink);font-weight:600}
+.r-notes{position:relative;height:30px}
+.r-note{position:absolute;bottom:12px;font-size:13px;color:var(--ink);transform:translateX(-50%);white-space:nowrap}
+.r-note::after{content:"";position:absolute;left:50%;bottom:-10px;width:1px;height:7px;background:var(--ink-3)}
+
+/* Bento */
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.cell{background:var(--panel);padding:32px 32px 34px;display:flex;flex-direction:column;gap:22px;min-width:0}
+.cell h3{font-size:21px;letter-spacing:-.02em;line-height:1.2}
+.cell p{color:var(--ink-2);font-size:15.5px;margin-top:6px;max-width:34em}
+.s7{grid-column:span 7}.s5{grid-column:span 5}.s4{grid-column:span 4}
+.frag{margin-top:auto;background:var(--surface);border-radius:14px;box-shadow:0 0 0 1px var(--line),var(--shadow);padding:16px 18px;font-size:14px}
+.f-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.f-row + .f-row{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.f-sub{font-size:13px;color:var(--ink-2)}
+.f-id{font-family:var(--mono);font-size:13px}
+.seg-ctl{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:3px;border-radius:10px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);margin-top:14px;font-size:13px}
+.seg-ctl span{display:flex;align-items:center;justify-content:center;gap:6px;height:32px;border-radius:7px;color:var(--ink-2);white-space:nowrap}
+.seg-ctl span.on{background:var(--surface);color:var(--ink);font-weight:550;box-shadow:0 0 0 1px var(--line-2),var(--shadow)}
+.seg-ctl span.on::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--warn)}
+.note{margin-top:12px;display:flex;gap:10px;padding:10px 12px;border-radius:9px;background:var(--kasa-row);font-size:13.5px}
+.note b{font-weight:600}
+.big{font-size:40px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.big small{font-size:22px;margin-left:3px}
+.delta{color:var(--ok-ink);font-weight:600}
+.tiny-chart{display:grid;grid-template-columns:repeat(30,1fr);align-items:end;height:64px;margin-top:16px;border-bottom:1px solid var(--line-2)}
+.tiny-chart i{justify-self:center;width:58%;border-radius:2px 2px 0 0;background:var(--bar)}
+.tiny-chart i.z{height:2px!important;background:var(--bar-zero)}
+.tiny-chart i.t{background:var(--kasa)}
+.stepper{display:inline-grid;grid-template-columns:28px 34px 28px;align-items:center;height:30px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line-2);font-variant-numeric:tabular-nums;text-align:center;font-size:14px;font-weight:550}
+.stepper span:first-child,.stepper span:last-child{color:var(--ink-2);font-weight:400;font-size:16px}
+.pthumb{width:34px;height:34px;border-radius:7px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);position:relative;overflow:hidden;flex:none}
+.pthumb.mug::before{content:"";position:absolute;left:9px;top:9px;width:13px;height:16px;border-radius:2px 2px 4px 4px;background:#6B7F4E}
+.pthumb.mug::after{content:"";position:absolute;left:21px;top:12px;width:5px;height:8px;border:2px solid #6B7F4E;border-left:0;border-radius:0 5px 5px 0}
+.pthumb.bowl::before{content:"";position:absolute;left:6px;right:6px;top:14px;height:12px;border-radius:2px 2px 12px 12px;background:#D8C7A6}
+.prod{display:flex;align-items:center;gap:10px;min-width:0}
+.prod b{font-weight:550;font-size:14px;display:block;white-space:nowrap}
+.code{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 14px;border-radius:10px;border:1px dashed var(--line-2)}
+.code b{font:500 18px var(--mono);letter-spacing:.04em}
+.code span{font-size:22px;font-weight:600;}
+.who{display:flex;align-items:center;gap:10px}
+.ini{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:600;background:var(--ink);color:var(--bg);flex:none}
+.ini.b{background:#C8D4BE;color:#2E3A26}
+.ini.c{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line-2);color:var(--ink-2)}
+.who b{display:block;font-weight:550;font-size:14px;line-height:1.25}
+.who small{font-size:12.5px;color:var(--ink-2)}
+.inv{font-size:13px;font-weight:550;height:30px;padding:0 11px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line-2);display:inline-flex;align-items:center}
+.bk{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;font-size:14px}
+.bk + .bk{border-top:1px solid var(--line);margin-top:9px;padding-top:9px}
+.bk .g{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.bk .sz{color:var(--ink-2);font-variant-numeric:tabular-nums;font-size:13px}
+.set-g{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.set-g h4{margin:0 0 4px;font-size:12.5px;font-weight:500;color:var(--ink-2)}
+.tg{display:flex;align-items:center;justify-content:space-between;height:36px;border-bottom:1px solid var(--line);font-size:14px}
+.tg:last-child{border-bottom:0}
+.sw{width:30px;height:18px;border-radius:9px;background:var(--line-2);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw.on{background:var(--ok)}
+.sw.on::after{left:14px}
+
+/* Systems */
+.tabs{display:inline-flex;gap:2px;padding:4px;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.tabs button{height:40px;padding:0 18px;border-radius:9px;font-size:15.5px;font-weight:500;color:var(--ink-2)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line-2),var(--shadow)}
+.sys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;margin-top:40px;align-items:start}
+.sys figure{width:100%;max-width:560px;justify-self:end}
+.sys[hidden]{display:none}
+.sys h3{font-size:30px;letter-spacing:-.03em;}
+.sys > div > p{margin-top:12px;color:var(--ink-2);font-size:17px;max-width:30em}
+.sys dl{margin-top:28px;border-top:1px solid var(--line)}
+.sys dl div{display:grid;grid-template-columns:130px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15.5px}
+.sys dt{color:var(--ink-2)}
+.browser{border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line-2),var(--lift);background:var(--bg)}
+.browser-bar{height:34px;display:flex;align-items:center;justify-content:center;background:var(--panel);border-bottom:1px solid var(--line)}
+.browser-bar span{font:400 11.5px var(--mono);color:var(--ink-2);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 28px}
+.browser img{display:block;width:100%;height:auto;aspect-ratio:1200/750}
+figcaption{margin-top:14px;font-size:14px;color:var(--ink-2)}
+
+/* Pricing */
+.price-wrap{border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.pt{width:100%;border-collapse:collapse;font-size:15.5px;table-layout:fixed}
+.pt th,.pt td{padding:15px 24px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.pt thead th{vertical-align:bottom;padding-top:28px;padding-bottom:24px;font-weight:400}
+.pt tbody th{font-weight:400;color:var(--ink-2);width:30%}
+.pt .rec{background:var(--panel)}
+.pt-note{display:block;max-width:15em;font-size:14.5px;color:var(--ink-2);line-height:1.45}
+.pt tbody tr:last-child th,.pt tbody tr:last-child td{border-bottom:0}
+.plan-n{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600;}
+.tag{font-size:12.5px;font-weight:600;background:var(--kasa);color:#17171A;border-radius:6px;padding:2px 8px}
+.plan-p{display:flex;align-items:baseline;gap:8px;margin:10px 0 18px}
+.plan-p b{font-size:48px;font-weight:600;letter-spacing:-.04em;line-height:1}
+.plan-p span{font-size:14.5px;color:var(--ink-2)}
+.pt .btn{width:100%;height:42px;font-size:15px}
+.yes{display:inline-flex;align-items:center;gap:8px}
+.yes svg{width:17px;height:17px;stroke-width:2.2}
+.muted{color:var(--ink-3)}
+.every{margin-top:24px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:32px;padding:30px 32px;border-radius:22px;background:var(--panel)}
+.every h3{font-size:21px;letter-spacing:-.02em}
+.every ul{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 32px;font-size:15.5px}
+.every li{display:flex;gap:10px;line-height:1.45}
+.every li svg{margin-top:3px;width:16px;height:16px;stroke-width:2.2}
+.every li small{display:block;color:var(--ink-2);font-size:14px;margin-top:2px}
+.price-note{margin-top:20px;font-size:14.5px;color:var(--ink-2)}
+
+/* FAQ */
+.faq{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:32px}
+.faq h2{grid-column:1/5;font-size:clamp(32px,3.7vw,52px);line-height:1.02;letter-spacing:-.03em;}
+.faq .list{grid-column:5/13;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:22px 0;font-size:19px;font-weight:550;letter-spacing:-.01em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary svg{width:20px;height:20px;color:var(--ink-2);transition:transform .2s}
+.faq details[open] summary svg{transform:rotate(45deg)}
+.faq details p{padding:0 48px 26px 0;color:var(--ink-2);font-size:16.5px;max-width:40em}
+
+/* Final */
+.final{margin-top:136px;border-top:1px solid var(--line);padding:88px 0 96px}
+.final .c{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:32px;align-items:end}
+.final h2{grid-column:1/9;font-size:clamp(36px,4.6vw,64px);line-height:1.02;letter-spacing:-.032em;text-wrap:balance}
+.final .f-r{grid-column:9/13}
+.final .f-r p{color:var(--ink-2);margin-bottom:20px}
+footer{border-top:1px solid var(--line);padding:28px 0 96px;font-size:14px;color:var(--ink-2)}
+footer .c{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+footer .brand{font-size:16px;color:var(--ink)}
+footer nav{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap}
+footer a:hover{color:var(--ink)}
+
+/* Mobile sticky CTA + variant tag */
+.mcta{display:none}
+.vtag{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;align-items:center;gap:2px;padding:4px;border-radius:10px;background:var(--btn);color:var(--btn-ink);font-size:12.5px;box-shadow:var(--pop)}
+.vtag a{padding:5px 9px;border-radius:7px;white-space:nowrap}
+.vtag a:hover{background:rgba(127,127,127,.25)}
+.vtag a[aria-current]{background:rgba(127,127,127,.3);font-weight:600}
+.vtag .v{font-weight:600}
+.vtag a:focus-visible{outline-color:var(--kasa)}
+
+@media (max-width:1100px){
+  .top nav{gap:20px}
+  .every ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .every{grid-template-columns:1fr}
+}
+@media (max-width:960px){
+  .top nav{display:none}
+  .sh{display:block}
+  .sh p{margin-top:16px;max-width:36em}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:40px}
+  .build{grid-template-columns:1fr}
+  .s7,.s5{grid-column:span 12}
+  .s4{grid-column:span 6}
+  .sys{grid-template-columns:1fr;gap:32px}
+  .faq{display:block}
+  .faq h2{margin-bottom:28px}
+  .final .c{display:block}
+  .final .f-r{margin-top:28px;max-width:28em}
+  .rails{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:760px){
+  .c{padding:0 16px}
+  .top{height:60px;gap:16px}
+  .top .right{gap:14px}
+  .top .btn{display:none}
+  .hero{padding-top:44px}
+  .hero h1{font-size:clamp(40px,11.4vw,56px);letter-spacing:-.035em}
+  .lead{font-size:17px;margin-top:20px}
+  .facts{font-size:15px}
+  .ctas{flex-direction:column;align-items:stretch;gap:18px;margin-top:24px}
+  .ctas .btn{width:100%}
+  .ctas .link{align-self:flex-start}
+  .stage-band{margin-top:48px}
+  .stage-band::before{top:36%}
+  .stage{width:auto;height:540px;zoom:1}
+  .win{zoom:.46;width:1100px;left:0;top:0}
+  .phone{zoom:.8;left:auto;right:-4px;top:78px}
+  .rails{grid-template-columns:1fr 1fr;gap:20px 16px;padding-bottom:56px}
+  .rails dd{font-size:15px}
+  .sec{padding-top:88px}
+  .sh{margin-bottom:32px}
+  .sh h2{font-size:34px}
+  .sh p{font-size:16px}
+  .steps{grid-template-columns:1fr;row-gap:0}
+  .steps li{display:grid;grid-template-columns:28px 1fr;padding:14px 0 16px;border-top-width:1px;border-color:var(--line-2)}
+  .steps li:first-child{border-top:1.5px solid var(--ink)}
+  .steps .n{grid-row:1/3;font-size:15px;line-height:1.35;color:var(--ink)}
+  .steps h3{margin:0 0 3px;font-size:18px}
+  .steps p{font-size:15px}
+  .build{margin-top:40px;padding:26px 18px 20px;border-radius:18px;row-gap:28px}
+  .clock{font-size:112px;margin-top:10px}
+  .b-status{font-size:16px}
+  .log{font-size:13px}
+  .log li{height:40px;padding:0 6px 0 2px;gap:8px;grid-template-columns:18px minmax(0,1fr) auto}
+  .r-note{display:none}
+  .bento{border-radius:18px}
+  .s4{grid-column:span 12}
+  .cell{padding:24px 18px 22px}
+  .set-g{grid-template-columns:1fr}
+  .set-g > div + div{margin-top:14px}
+  .seg-ctl{grid-template-columns:repeat(2,1fr);font-size:12.5px}
+  .tabs{display:flex}
+  .tabs button{flex:1;padding:0 6px;font-size:14.5px}
+  .sys dl div{grid-template-columns:132px 1fr}
+  .hb{display:none}
+  .pn{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .pt .rec{background:none}
+  .pt thead .rec{background:var(--panel)}
+  .price-wrap{border-radius:18px}
+  .pt{table-layout:auto}
+  .pt thead tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pt thead th:first-child{display:none}
+  .pt thead th{padding:18px 10px 16px}
+  .pt tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+  .pt tbody tr:last-child{border-bottom:0}
+  .pt tbody th{grid-column:1/-1;width:auto;padding:14px 10px 2px;border:0;font-size:13.5px}
+  .pt tbody td{padding:4px 10px 14px;border:0;font-size:14px;line-height:1.4}
+  .plan-n{font-size:15px;flex-direction:column;align-items:flex-start;gap:6px}
+  .pt thead th{position:relative;padding-top:40px!important}
+  .plan-n .tag{position:absolute;top:14px;left:10px;font-size:11px;padding:1px 6px}
+  .plan-p{flex-direction:column;gap:2px;margin:8px 0 14px}
+  .plan-p b{font-size:32px}
+  .plan-p span{font-size:12.5px}
+  .pt .btn{height:38px;font-size:13.5px;padding:0 6px}
+  .every{padding:24px 18px}
+  .every ul{grid-template-columns:1fr}
+  .faq summary{font-size:17px;padding:18px 0}
+  .faq details p{padding-right:0;font-size:16px}
+  .final{margin-top:96px;padding:56px 0 64px}
+  .final h2{font-size:40px}
+  footer{padding-bottom:170px}
+  footer nav{margin-left:0}
+  .mcta{display:flex;position:fixed;z-index:40;left:0;right:0;bottom:0;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+  .mcta p{font-size:13.5px;line-height:1.3;color:var(--ink-2)}
+  .mcta p b{display:block;color:var(--ink);font-size:15px;font-weight:600}
+  .mcta .btn{height:44px;flex:none}
+  .vtag{bottom:calc(76px + env(safe-area-inset-bottom));right:12px;font-size:11.5px;padding:3px}
+  .vtag a{padding:4px 7px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="logo" viewBox="0 0 18 22"><path d="M1 1.5C1 1.2 1.2 1 1.5 1h15c.3 0 .5.2.5.5V21l-2.67-1.6L11.67 21 9 19.4 6.33 21l-2.66-1.6L1 21z" fill="#FFB800"/><path d="M5 7h8M5 11h5" stroke="#17171A" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-pulpit" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="8.5" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.5"/></symbol>
+    <symbol id="i-orders" viewBox="0 0 24 24"><path d="M5 3.5h14v17.5l-2.33-1.4L14.33 21 12 19.6 9.67 21l-2.34-1.4L5 21z"/><path d="M8.5 8.5h7M8.5 12.5h7M8.5 16h4"/></symbol>
+    <symbol id="i-products" viewBox="0 0 24 24"><path d="M3.5 7.5 12 3.2l8.5 4.3v9L12 20.8l-8.5-4.3z"/><path d="M3.5 7.5 12 11.8l8.5-4.3M12 11.8v9"/></symbol>
+    <symbol id="i-customers" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20c.8-3.5 3.3-5.4 6.2-5.4s5.4 1.9 6.2 5.4"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M17.8 14.9c1.7.8 2.8 2.5 3.3 5.1"/></symbol>
+    <symbol id="i-discount" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.6 8.6a1 1 0 0 1 0 1.4l-7.2 7.2a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.4"/></symbol>
+    <symbol id="i-sales" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="M6.5 17v-5M11.5 17V6.5M16.5 17v-8"/></symbol>
+    <symbol id="i-team" viewBox="0 0 24 24"><circle cx="10" cy="8.5" r="3.5"/><path d="M3.8 20c.8-3.5 3.3-5.4 6.2-5.4s5.4 1.9 6.2 5.4"/><path d="M19 7.5v6M16 10.5h6"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></symbol>
+  </defs>
+</svg>
+
+<header class="c top">
+  <a class="brand" href="strona-glowna.html"><svg aria-hidden="true"><use href="#logo"/></svg>Sklepownia</a>
+  <nav aria-label="Strona">
+    <a href="#jak-to-dziala">Jak to działa</a>
+    <a href="#aplikacja">Aplikacja</a>
+    <a href="#systemy">Systemy</a>
+    <a href="#cennik">Cennik</a>
+    <a href="#pytania">Pytania</a>
+  </nav>
+  <div class="right">
+    <a href="aplikacja.html">Zaloguj się</a>
+    <a class="btn btn-1" href="#cennik">Załóż sklep</a>
+  </div>
+</header>
+
+<main>
+  <section class="c hero" aria-labelledby="h1">
+    <h1 id="h1">Twój sklep internetowy,<br class="hb"> otwarty w&nbsp;dwie minuty.</h1>
+    <p class="lead">Podajesz nazwę, branżę i wygląd, a my stawiamy sklep na WooCommerce, PrestaShop albo Magento: z kategoriami, wyszukiwarką i panelem administracyjnym. Dbamy o serwer, Ty dodajesz produkty.</p>
+    <p class="facts">Plany od 29 zł miesięcznie, z VAT. Płatność kartą, rezygnujesz kiedy chcesz.</p>
+    <div class="ctas">
+      <a class="btn btn-1 btn-lg" href="#cennik">Załóż sklep</a>
+      <a class="link" href="#jak-to-dziala" id="see-how">Zobacz, jak to działa</a>
+    </div>
+  </section>
+
+  <div class="stage-band">
+    <div class="c stage-wrap">
+      <div class="stage" id="stage" role="img" aria-label="Aplikacja Sklepownia: pulpit sklepu Pracownia Ceramiki Ola na komputerze i w telefonie, z powiadomieniem o nowym zamówieniu numer 1042 na 189 zł.">
+        <div class="win" aria-hidden="true">
+          <div class="win-bar"><span>app.sklepownia.pl</span></div>
+          <div class="app">
+            <div class="a-side">
+              <div class="a-brand"><svg><use href="#logo"/></svg>Sklepownia</div>
+              <div class="a-sw"><span class="av"></span><span><b>Pracownia Ceramiki Ola</b><small><span class="dot"></span>Działa</small></span></div>
+              <span class="a-nav on"><svg class="i"><use href="#i-pulpit"/></svg>Pulpit</span>
+              <span class="a-nav"><svg class="i"><use href="#i-orders"/></svg>Zamówienia<span class="bd">1</span></span>
+              <span class="a-nav"><svg class="i"><use href="#i-products"/></svg>Produkty</span>
+              <span class="a-nav"><svg class="i"><use href="#i-customers"/></svg>Klienci</span>
+              <span class="a-nav"><svg class="i"><use href="#i-discount"/></svg>Rabaty</span>
+              <span class="a-nav"><svg class="i"><use href="#i-sales"/></svg>Sprzedaż</span>
+              <span class="a-nav"><svg class="i"><use href="#i-team"/></svg>Zespół</span>
+              <span class="a-nav"><svg class="i"><use href="#i-settings"/></svg>Ustawienia</span>
+              <span class="a-foot"><span class="a-nav">Panel WordPressa<svg class="i" style="margin-left:auto;width:12px;height:12px"><use href="#i-ext"/></svg></span><span class="a-acc"><span class="a-ini">O</span><span><b>Ola</b><small>Plan Standard</small></span></span></span>
+            </div>
+            <div class="a-main">
+              <div class="a-head">
+                <div><h3>Dzień dobry, Ola</h3><p>Poniedziałek, 30 listopada. Jedno nowe zamówienie czeka na potwierdzenie.</p></div>
+                <div class="a-btns"><span class="a-btn"><svg class="i"><use href="#i-ext"/></svg>Otwórz sklep</span><span class="a-btn p"><svg class="i"><use href="#i-plus"/></svg>Dodaj produkt</span></div>
+              </div>
+              <div class="a-kpi">
+                <div><span>Dziś</span><b>189<small>zł</small></b><em>1 zamówienie</em></div>
+                <div><span>7 dni</span><b>1&#8239;284<small>zł</small></b><em>11 zamówień</em></div>
+                <div><span>30 dni</span><b>4&#8239;920<small>zł</small></b><em>38 zamówień, <i>▲ 18%</i> wobec poprzednich 30 dni</em></div>
+              </div>
+              <div class="a-grid">
+                <div>
+                  <div class="mini-chart js-bars"></div>
+                  <div class="mini-x"><span>1 lis</span><span>8 lis</span><span>15 lis</span><span>22 lis</span><span>dziś</span></div>
+                  <div class="a-h">Ostatnie zamówienia<a>Wszystkie zamówienia</a></div>
+                  <table class="a-table">
+                    <thead><tr><th>Numer</th><th>Klient</th><th>Płatność</th><th class="r">Kwota</th><th>Status</th><th class="r">Kiedy</th></tr></thead>
+                    <tbody>
+                      <tr class="attn"><td class="id">#1042</td><td>Marta Wiśniewska</td><td class="m">Przelew</td><td class="amt r">189,00 zł</td><td><span class="pill new">Nowe</span></td><td class="m r">12 min temu</td></tr>
+                      <tr><td class="id">#1041</td><td>Tomasz Krawczyk</td><td class="m">BLIK, Przelewy24</td><td class="amt r">64,00 zł</td><td><span class="pill paid">Opłacone</span></td><td class="m r">wczoraj, 21:14</td></tr>
+                      <tr><td class="id">#1040</td><td>Anna Zielińska</td><td class="m">PayU</td><td class="amt r">312,50 zł</td><td><span class="pill prog">W realizacji</span></td><td class="m r">wczoraj, 10:02</td></tr>
+                      <tr><td class="id">#1039</td><td>Piotr Nowak</td><td class="m">Przelew</td><td class="amt r">89,00 zł</td><td><span class="pill sent">Wysłane</span></td><td class="m r">2 dni temu</td></tr>
+                      <tr><td class="id">#1038</td><td>Katarzyna Lewandowska</td><td class="m">BLIK, Przelewy24</td><td class="amt r">145,00 zł</td><td><span class="pill sent">Wysłane</span></td><td class="m r">3 dni temu</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="a-todo">
+                  <div class="a-h" style="margin-top:0">Do zrobienia<a>3 z 9 gotowe</a></div>
+                  <div class="seg"><i class="d"></i><i class="n"></i><i></i><i></i><i></i><i class="d"></i><i></i><i class="d"></i><i></i></div>
+                  <div class="a-next"><b>Ustaw wysyłkę</b><p>Kurier, InPost albo odbiór osobisty, z cenami dostawy.</p><span class="a-btn p">Ustaw wysyłkę</span></div>
+                  <ul class="a-steps" style="margin-top:6px">
+                    <li><span class="ck"></span>Uzupełnij dane firmy</li>
+                    <li><span class="ck"></span>Dodaj regulamin</li>
+                    <li><span class="ck"></span>Dodaj logo</li>
+                    <li class="d"><span class="ck"></span>Dodaj pierwszy produkt</li>
+                    <li><span class="ck"></span>Usuń przykładowe produkty</li>
+                    <li class="d"><span class="ck"></span>Włącz powiadomienia</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="phone" aria-hidden="true">
+          <div class="screen">
+            <div class="island"></div>
+            <div class="sbar"><span>9:41</span><i></i></div>
+            <div class="push">
+              <span class="p-ico"><svg><use href="#logo"/></svg></span>
+              <span>
+                <span class="row"><b>Sklepownia</b><span>teraz</span></span>
+                <span class="t" style="display:block">Nowe zamówienie <span class="mono">#1042</span></span>
+                <span class="b" style="display:block">Marta Wiśniewska, 189,00 zł</span>
+              </span>
+            </div>
+            <div class="m-app">
+              <div class="m-shop"><span class="av"></span><span><b>Pracownia Ceramiki Ola</b><small><span class="dot"></span>Działa</small></span></div>
+              <h4>Dzień dobry, Ola</h4>
+              <div class="m-kpi">
+                <div><span>Dziś</span><b>189<small>zł</small></b></div>
+                <div><span>7 dni</span><b>1&#8239;284<small>zł</small></b></div>
+                <div><span>30 dni</span><b>4&#8239;920<small>zł</small></b></div>
+              </div>
+              <ul class="m-list">
+                <li class="attn"><span class="w">Marta Wiśniewska</span><span class="a">189,00 zł</span><small><span class="mono">#1042</span>12 min temu</small><span class="pill new">Nowe</span></li>
+                <li><span class="w">Tomasz Krawczyk</span><span class="a">64,00 zł</span><small><span class="mono">#1041</span>wczoraj</small><span class="pill paid">Opłacone</span></li>
+                <li><span class="w">Anna Zielińska</span><span class="a">312,50 zł</span><small><span class="mono">#1040</span>wczoraj</small><span class="pill prog">W realizacji</span></li>
+                <li><span class="w">Piotr Nowak</span><span class="a">89,00 zł</span><small><span class="mono">#1039</span>2 dni temu</small><span class="pill sent">Wysłane</span></li>
+              </ul>
+            </div>
+            <div class="m-tabs">
+              <span class="on"><svg class="i"><use href="#i-pulpit"/></svg>Pulpit</span>
+              <span><svg class="i"><use href="#i-orders"/></svg>Zamówienia</span>
+              <span><svg class="i"><use href="#i-products"/></svg>Produkty</span>
+              <span><svg class="i"><use href="#i-more"/></svg>Więcej</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <dl class="c rails">
+      <div><dt>Płatności</dt><dd>Przelew, pobranie, Przelewy24 i PayU, w tym BLIK</dd></div>
+      <div><dt>Wysyłka</dt><dd>Kurier, InPost i odbiór osobisty</dd></div>
+      <div><dt>Systemy</dt><dd>WooCommerce, PrestaShop i Magento</dd></div>
+      <div><dt>Aplikacja</dt><dd>W przeglądarce, na iPhonie i Androidzie</dd></div>
+    </dl>
+  </div>
+
+  <section class="c sec" id="jak-to-dziala" aria-labelledby="h-how">
+    <div class="sh">
+      <h2 id="h-how">Od formularza do działającego sklepu</h2>
+      <p>Trzy kroki robisz Ty, czwarty my. Każdy etap zakładania widzisz z czasem, sekunda po sekundzie.</p>
+    </div>
+    <ol class="steps">
+      <li><span class="n">1</span><h3>Załóż konto</h3><p>E-mail i hasło. Kod potwierdzający przychodzi w wiadomości.</p></li>
+      <li><span class="n">2</span><h3>Wybierz plan</h3><p>Płacisz kartą przez Tpay. Rezygnujesz, kiedy chcesz.</p></li>
+      <li><span class="n">3</span><h3>Opisz swój sklep</h3><p>Nazwa, adres, branża, system i motyw. To zajmie minutę.</p></li>
+      <li><span class="n">4</span><h3>Otwórz sklep</h3><p>Po dwóch minutach sklep działa, a login do panelu przychodzi e-mailem.</p></li>
+    </ol>
+
+    <div class="build" id="build">
+      <div class="b-left">
+        <p class="b-label">Czas od wysłania formularza</p>
+        <p class="clock" aria-hidden="true"><span id="clk-m">1</span><span class="col">:</span><span id="clk-s">45</span></p>
+        <p class="sr">Sklep był gotowy po 1 minucie i 45 sekundach.</p>
+        <p class="b-status" id="b-status">Gotowe. Sklep działa, dane do panelu poszły e-mailem.</p>
+        <div class="b-foot">
+          <button class="btn btn-2" id="replay" type="button"><svg class="i" aria-hidden="true"><use href="#i-replay"/></svg>Odtwórz jeszcze raz</button>
+          <small>Zapis prawdziwego zakładania sklepu, odtwarzany dziesięć razy szybciej.</small>
+        </div>
+      </div>
+      <ol class="log" id="log" aria-label="Etapy zakładania sklepu z czasem od startu">
+        <li data-s="done"><span class="g"></span><span>Miejsce na serwerze</span><span class="t">0:01</span></li>
+        <li data-s="done"><span class="g"></span><span>Baza produktów i zamówień</span><span class="t">0:02</span></li>
+        <li data-s="done"><span class="g"></span><span>Uruchomienie sklepu</span><span class="t">0:06</span></li>
+        <li data-s="done"><span class="g"></span><span>Strona i konto administratora</span><span class="t">0:10</span></li>
+        <li data-s="done"><span class="g"></span><span>Język i strefa czasowa</span><span class="t">0:18</span></li>
+        <li data-s="done"><span class="g"></span><span>Waluta, koszyk i zamówienia</span><span class="t">0:52</span></li>
+        <li data-s="done"><span class="g"></span><span>Wygląd sklepu</span><span class="t">0:58</span></li>
+        <li data-s="done"><span class="g"></span><span>Kategorie produktów</span><span class="t">1:21</span></li>
+        <li data-s="done"><span class="g"></span><span>Wyszukiwarka i filtry</span><span class="t">1:35</span></li>
+        <li data-s="done"><span class="g"></span><span>Połączenie z aplikacją</span><span class="t">1:39</span></li>
+        <li data-s="done"><span class="g"></span><span>Końcowe sprawdzenie</span><span class="t">1:45</span></li>
+      </ol>
+      <div class="ruler" aria-hidden="true">
+        <div class="r-notes" id="notes"></div>
+        <div class="r-track" id="track"></div>
+        <div class="r-ticks" id="ticks"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="c sec" id="aplikacja" aria-labelledby="h-app">
+    <div class="sh">
+      <h2 id="h-app">Sklep prowadzisz w aplikacji, nie w panelu</h2>
+      <p>Na komputerze i w telefonie. Zamówienia, produkty, rabaty i liczby masz w jednym miejscu, a panel sklepu zostaje na wypadek awarii.</p>
+    </div>
+    <div class="bento">
+      <div class="cell s7">
+        <div><h3>Zamówienia</h3><p>Zmieniasz status i dopisujesz notatki. O nowym zamówieniu dowiesz się z powiadomienia w telefonie.</p></div>
+        <div class="frag">
+          <div class="f-row"><span><span class="f-id">#1040</span>&ensp;<b style="font-weight:550">Anna Zielińska</b></span><b style="font-weight:600">312,50 zł</b></div>
+          <div class="seg-ctl" aria-label="Status zamówienia"><span>Nowe</span><span>Opłacone</span><span class="on">W realizacji</span><span>Wysłane</span></div>
+          <div class="note"><b>Notatka</b><span>Zapakować jako prezent, z bilecikiem.</span></div>
+        </div>
+      </div>
+      <div class="cell s5">
+        <div><h3>Sprzedaż</h3><p>Dziś, ostatnie 7 i 30 dni, z wykresem dzień po dniu.</p></div>
+        <div class="frag">
+          <div class="f-sub">30 dni</div>
+          <div class="f-row" style="align-items:baseline;margin-top:4px"><span class="big">4&#8239;920<small>zł</small></span><span class="f-sub"><span class="delta">▲ 18%</span> wobec poprzednich 30 dni</span></div>
+          <div class="tiny-chart js-bars"></div>
+        </div>
+      </div>
+      <div class="cell s4">
+        <div><h3>Stany magazynowe</h3><p>Zmieniasz liczbę sztuk jednym ruchem. Widzisz, czego zostało mało.</p></div>
+        <div class="frag">
+          <div class="f-row"><span class="prod"><span class="pthumb mug"></span><span><b>Kubek „Mech”</b><span class="f-sub">79 zł</span></span></span><span class="stepper"><span>−</span><span>12</span><span>+</span></span></div>
+          <div class="f-row"><span class="prod"><span class="pthumb bowl"></span><span><b>Miska „Len”</b><span class="pill low" style="margin-top:3px">3 szt., mało</span></span></span><span class="stepper"><span>−</span><span>3</span><span>+</span></span></div>
+        </div>
+      </div>
+      <div class="cell s4">
+        <div><h3>Kody rabatowe</h3><p>Tworzysz kod, ustawiasz rabat i widzisz, ile razy go użyto.</p></div>
+        <div class="frag">
+          <div class="code"><b>WIOSNA15</b><span>−15%</span></div>
+          <div class="f-row" style="margin-top:12px"><span class="f-sub">Użyty 7 razy</span><span class="pill paid">Aktywny</span></div>
+        </div>
+      </div>
+      <div class="cell s4">
+        <div><h3>Zespół</h3><p>Zapraszasz osoby do obsługi sklepu: do 5 w planie Start, do 20 w Standard.</p></div>
+        <div class="frag">
+          <div class="f-row"><span class="who"><span class="ini">O</span><span><b>Ola</b><small>Właścicielka</small></span></span></div>
+          <div class="f-row"><span class="who"><span class="ini b">A</span><span><b>Ania</b><small>Dołączyła wczoraj</small></span></span><span class="inv">Zaproś osobę</span></div>
+        </div>
+      </div>
+      <div class="cell s5">
+        <div><h3>Kopie zapasowe co noc</h3><p>Każdej nocy robimy kopię całego sklepu. Listę kopii widzisz w aplikacji.</p></div>
+        <div class="frag">
+          <div class="bk"><span class="g"></span><span>Dziś, 03:00</span><span class="sz">212 MB</span></div>
+          <div class="bk"><span class="g"></span><span>Wczoraj, 03:00</span><span class="sz">211 MB</span></div>
+          <div class="bk"><span class="g"></span><span>28 listopada, 03:00</span><span class="sz">209 MB</span></div>
+          <div class="bk"><span class="g"></span><span>27 listopada, 03:00</span><span class="sz">209 MB</span></div>
+        </div>
+      </div>
+      <div class="cell s7">
+        <div><h3>Ustawienia bez panelu</h3><p>Płatności, wysyłkę, dane firmy, regulamin, podatki, region i wygląd zmieniasz w aplikacji.</p></div>
+        <div class="frag set-g">
+          <div>
+            <h4>Płatności</h4>
+            <div class="tg">Przelew<span class="sw on"></span></div>
+            <div class="tg">Przelewy24, w tym BLIK<span class="sw on"></span></div>
+            <div class="tg">PayU<span class="sw on"></span></div>
+            <div class="tg">Pobranie<span class="sw"></span></div>
+          </div>
+          <div>
+            <h4>Wysyłka</h4>
+            <div class="tg">Kurier<span class="sw on"></span></div>
+            <div class="tg">InPost<span class="sw on"></span></div>
+            <div class="tg">Odbiór osobisty<span class="sw"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="c sec" id="systemy" aria-labelledby="h-sys">
+    <div class="sh">
+      <h2 id="h-sys">Ten sam sklep na trzech systemach</h2>
+      <p>System wybierasz w formularzu. Kategorie, koszyk i aplikacja działają na każdym tak samo, różni je to, co dzieje się pod spodem.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="System sklepu">
+      <button role="tab" id="t-woo" aria-controls="p-woo" aria-selected="true">WooCommerce</button>
+      <button role="tab" id="t-presta" aria-controls="p-presta" aria-selected="false" tabindex="-1">PrestaShop</button>
+      <button role="tab" id="t-mag" aria-controls="p-mag" aria-selected="false" tabindex="-1">Magento</button>
+    </div>
+    <div class="sys" role="tabpanel" id="p-woo" aria-labelledby="t-woo">
+      <div>
+        <h3>WooCommerce</h3>
+        <p>Najwięcej dodatków i najwięcej ustawień, które zmienisz w aplikacji. Dobry wybór na początek.</p>
+        <dl>
+          <div><dt>W planach</dt><dd>Start, Standard i Biznes</dd></div>
+          <div><dt>Motywy</dt><dd>Storefront, Astra, Kadence</dd></div>
+          <div><dt>Panel na awarię</dt><dd>Panel WordPressa</dd></div>
+        </dl>
+      </div>
+      <figure style="margin:0">
+        <div class="browser"><div class="browser-bar"><span>palarnia-kawy.sklepownia.pl</span></div><img src="../../../../mobile/assets/images/themes/storefront.jpg" alt="Sklep Palarnia Kawy na WooCommerce z motywem Storefront: kategorie Herbata, Kawa, Przekąski i Słodycze oraz filtr ceny." width="1200" height="750"></div>
+        <figcaption>Sklep zaraz po założeniu, z przykładowymi produktami. Zdjęcia dodajesz sam.</figcaption>
+      </figure>
+    </div>
+    <div class="sys" role="tabpanel" id="p-presta" aria-labelledby="t-presta" hidden>
+      <div>
+        <h3>PrestaShop</h3>
+        <p>Popularny w Polsce. Dobrze radzi sobie z wariantami produktów, na przykład rozmiarami i kolorami.</p>
+        <dl>
+          <div><dt>W planach</dt><dd>Start, Standard i Biznes</dd></div>
+          <div><dt>Motywy</dt><dd>Hummingbird, Classic</dd></div>
+          <div><dt>Panel na awarię</dt><dd>Panel PrestaShop</dd></div>
+        </dl>
+      </div>
+      <figure style="margin:0">
+        <div class="browser"><div class="browser-bar"><span>palarnia-kawy.sklepownia.pl</span></div><img src="../../../../mobile/assets/images/themes/hummingbird.jpg" alt="Ten sam sklep na PrestaShop z motywem Hummingbird: kategoria Kawa z dwoma produktami." width="1200" height="750" loading="lazy"></div>
+        <figcaption>Ten sam sklep na PrestaShop, motyw Hummingbird.</figcaption>
+      </figure>
+    </div>
+    <div class="sys" role="tabpanel" id="p-mag" aria-labelledby="t-mag" hidden>
+      <div>
+        <h3>Magento</h3>
+        <p>Na duży katalog, kilka magazynów i kilka wersji językowych.</p>
+        <dl>
+          <div><dt>W planach</dt><dd>Standard i Biznes</dd></div>
+          <div><dt>Motywy</dt><dd>Luma</dd></div>
+          <div><dt>Panel na awarię</dt><dd>Panel Magento</dd></div>
+        </dl>
+      </div>
+      <figure style="margin:0">
+        <div class="browser"><div class="browser-bar"><span>palarnia-kawy.sklepownia.pl</span></div><img src="../../../../mobile/assets/images/themes/luma.jpg" alt="Ten sam sklep na Magento z motywem Luma: menu kategorii Kawa, Herbata, Słodycze, Przekąski i Przyprawy." width="1200" height="750" loading="lazy"></div>
+        <figcaption>Ten sam sklep na Magento, motyw Luma.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="c sec" id="cennik" aria-labelledby="h-price">
+    <div class="sh">
+      <h2 id="h-price">Trzy plany, ceny z VAT</h2>
+      <p>Płacisz kartą co miesiąc i rezygnujesz, kiedy chcesz. Cena jest jedna, bez promocji z gwiazdką.</p>
+    </div>
+    <div class="price-wrap">
+      <table class="pt">
+        <caption class="sr">Porównanie planów Start, Standard i Biznes</caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr">Co dostajesz</span><span class="pt-note">Ceny z VAT, płatne co miesiąc kartą przez Tpay.</span></th>
+            <th scope="col"><span class="plan-n">Start</span><span class="plan-p"><b>29&nbsp;zł</b><span>miesięcznie</span></span><a class="btn btn-2" href="#"><span>Wybierz<span class="pn"> Start</span></span></a></th>
+            <th scope="col" class="rec"><span class="plan-n">Standard <span class="tag">Polecany</span></span><span class="plan-p"><b>49&nbsp;zł</b><span>miesięcznie</span></span><a class="btn btn-1" href="#"><span>Wybierz<span class="pn"> Standard</span></span></a></th>
+            <th scope="col"><span class="plan-n">Biznes</span><span class="plan-p"><b>99&nbsp;zł</b><span>miesięcznie</span></span><a class="btn btn-2" href="#"><span>Wybierz<span class="pn"> Biznes</span></span></a></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Sklepy</th><td>1</td><td class="rec">do 3</td><td>do 10</td></tr>
+          <tr><th scope="row">Magento</th><td class="muted">nie</td><td class="rec">1 sklep</td><td>do 5 sklepów</td></tr>
+          <tr><th scope="row">Osoby w zespole</th><td>do 5</td><td class="rec">do 20</td><td>bez limitu</td></tr>
+          <tr><th scope="row">Pamięć dla sklepu</th><td>512 MB</td><td class="rec">512 MB</td><td>1 GB</td></tr>
+          <tr><th scope="row">Płatności, wysyłka i podatki w aplikacji</th><td><span class="yes"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>tak</span></td><td class="rec"><span class="yes"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>tak</span></td><td><span class="yes"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>tak</span></td></tr>
+          <tr><th scope="row">Pomoc</th><td>e-mailowa</td><td class="rec">e-mailowa</td><td>priorytetowa, odpowiedź w ciągu 1 dnia roboczego</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="every">
+      <h3>W każdym planie</h3>
+      <ul>
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Język, waluta i strefa czasowa z formularza</span></li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Gotowy koszyk, zamówienia i konta klientów</span></li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Wyszukiwarka i filtr ceny</span></li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Sprawdzone motywy dla każdego systemu</span></li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Pełny panel sklepu na wypadek awarii</span></li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Każdy sklep osobno, z własną bazą i środowiskiem</span></li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Kopie zapasowe co noc</span></li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Aplikacja w przeglądarce, na iPhonie i Androidzie</span></li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Kategorie dopasowane do branży<small>Sprzedajesz ceramikę? Dostajesz kategorie dla ceramiki, nie „Kategoria 1”.</small></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="c sec faq" id="pytania" aria-labelledby="h-faq">
+    <h2 id="h-faq">Pytania</h2>
+    <div class="list">
+      <details open><summary>Czy muszę znać się na serwerach?<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Nie. Serwer i kopie zapasowe są po naszej stronie. Ty dodajesz produkty i obsługujesz zamówienia w aplikacji.</p></details>
+      <details><summary>Który system wybrać?<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Jeśli nie wiesz, wybierz WooCommerce: ma najwięcej dodatków i w aplikacji zmienisz w nim najwięcej ustawień. PrestaShop jest popularny w Polsce i dobrze obsługuje warianty produktów. Magento ma sens przy dużym katalogu, kilku magazynach albo językach. Jest w planach Standard i Biznes.</p></details>
+      <details><summary>Jakie płatności i dostawy obsłuży mój sklep?<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Płatności: przelew, pobranie, Przelewy24 i PayU, w tym BLIK. Wysyłka: kurier, InPost i odbiór osobisty. Wszystko włączasz w aplikacji.</p></details>
+      <details><summary>Do czego mi panel administracyjny sklepu?<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Na co dzień nie jest potrzebny: zamówienia, produkty i ustawienia masz w aplikacji. Login do panelu dostajesz e-mailem, na wypadek awarii.</p></details>
+      <details><summary>Czy mój sklep dzieli serwer z innymi?<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Każdy sklep działa osobno, z własną bazą danych i środowiskiem. Co noc robimy jego kopię zapasową.</p></details>
+      <details><summary>Jak zrezygnować?<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Płacisz kartą co miesiąc przez Tpay i rezygnujesz, kiedy chcesz.</p></details>
+    </div>
+  </section>
+
+  <section class="final" aria-labelledby="h-final">
+    <div class="c">
+      <h2 id="h-final">Załóż sklep teraz, a za dwie minuty dodasz pierwszy produkt.</h2>
+      <div class="f-r">
+        <p>Plany od 29 zł miesięcznie, z VAT. Płatność kartą, rezygnujesz kiedy chcesz.</p>
+        <a class="btn btn-1 btn-lg" href="#cennik">Załóż sklep</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="c">
+    <span class="brand"><svg aria-hidden="true"><use href="#logo"/></svg>Sklepownia</span>
+    <span>© 2026</span>
+    <nav aria-label="Stopka">
+      <a href="#">Regulamin</a>
+      <a href="#">Polityka prywatności</a>
+      <a href="#">Kontakt</a>
+      <a href="aplikacja.html">Zaloguj się</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="mcta">
+  <p><b>Od 29 zł miesięcznie</b>z VAT, płatność kartą</p>
+  <a class="btn btn-1" href="#cennik">Załóż sklep</a>
+</div>
+
+<script>
+(() => {
+  // Słupki sprzedaży (te same dane co w aplikacji): 1–30 listopada.
+  const sales = [0,158,89,0,238,119,412,79,0,168,0,208,397,145,0,89,247,119,0,456,189,268,255,88.5,0,40,501,89,376.5,189];
+  document.querySelectorAll('.js-bars').forEach((el) => {
+    sales.forEach((v, i) => {
+      const b = document.createElement('i');
+      if (!v) b.className = 'z'; else if (i === 29) b.className = 't';
+      b.style.height = (v / 520 * 100) + '%';
+      el.appendChild(b);
+    });
+  });
+
+  // Skalowanie zrzutu aplikacji do szerokości kolumny.
+  const stage = document.getElementById('stage');
+  const fit = () => {
+    if (window.innerWidth <= 760) { stage.style.removeProperty('--z'); return; }
+    const w = stage.parentElement.clientWidth - parseFloat(getComputedStyle(stage.parentElement).paddingLeft) * 2;
+    stage.style.setProperty('--z', Math.min(1, w / 1240).toFixed(4));
+  };
+  fit(); addEventListener('resize', fit);
+
+  // Zakładki systemów.
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  const select = (t) => tabs.forEach((x) => {
+    const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1;
+    document.getElementById(x.getAttribute('aria-controls')).hidden = !on;
+  });
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { e.preventDefault(); const n = tabs[(i + d + tabs.length) % tabs.length]; select(n); n.focus(); }
+    });
+  });
+
+  // Dziennik zakładania sklepu: prawdziwe czasy, odtwarzane 10× szybciej, raz.
+  const steps = [['Miejsce na serwerze',1],['Baza produktów i zamówień',2],['Uruchomienie sklepu',6],['Strona i konto administratora',10],
+    ['Język i strefa czasowa',18],['Waluta, koszyk i zamówienia',52],['Wygląd sklepu',58],['Kategorie produktów',81],
+    ['Wyszukiwarka i filtry',95],['Połączenie z aplikacją',99],['Końcowe sprawdzenie',105]];
+  const TOTAL = 105, SPEED = 10;
+  const rows = [...document.querySelectorAll('#log li')];
+  const mEl = document.getElementById('clk-m'), sEl = document.getElementById('clk-s');
+  const status = document.getElementById('b-status');
+  const track = document.getElementById('track'), ticks = document.getElementById('ticks');
+  const fmt = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  const segs = steps.map(([n, at], i) => {
+    const prev = i ? steps[i - 1][1] : 0;
+    const s = document.createElement('span'); s.className = 'r-seg'; s.style.flex = (at - prev) + ' 0 0';
+    s.appendChild(document.createElement('i')); track.appendChild(s); return s;
+  });
+  [[0,'0:00'],[30,'0:30'],[60,'1:00'],[90,'1:30'],[105,'1:45']].forEach(([t, l]) => {
+    const s = document.createElement('span'); s.textContent = l; s.style.left = (t / TOTAL * 100) + '%';
+    if (t === 105) s.className = 'end'; if (t === 90) s.style.left = 'calc(' + (90 / TOTAL * 100) + '% - 12px)';
+    ticks.appendChild(s);
+  });
+  const note = document.createElement('span'); note.className = 'r-note';
+  note.textContent = 'Najdłużej: waluta, koszyk i zamówienia, 34 s';
+  note.style.left = ((18 + 52) / 2 / TOTAL * 100) + '%'; document.getElementById('notes').appendChild(note);
+
+  let lastStatus = '';
+  const render = (t) => {
+    mEl.textContent = Math.floor(t / 60); sEl.textContent = String(Math.floor(t % 60)).padStart(2, '0');
+    let running = null;
+    steps.forEach(([n, at], i) => {
+      const prev = i ? steps[i - 1][1] : 0;
+      const st = t >= at ? 'done' : t >= prev ? 'run' : 'wait';
+      if (rows[i].dataset.s !== st) rows[i].dataset.s = st;
+      rows[i].querySelector('.t').textContent = st === 'run' ? 'trwa' : fmt(at);
+      segs[i].className = 'r-seg' + (st === 'run' ? ' run' : '');
+      segs[i].firstChild.style.width = (st === 'done' ? 100 : st === 'run' ? (t - prev) / (at - prev) * 100 : 0) + '%';
+      if (st === 'run') running = n;
+    });
+    const msg = t >= TOTAL ? 'Gotowe. Sklep działa, dane do panelu poszły e-mailem.' : running ? 'Teraz: ' + running.toLowerCase() : '';
+    if (msg !== lastStatus) { status.textContent = msg; lastStatus = msg; }
+  };
+  let raf = 0, played = false;
+  const play = () => {
+    cancelAnimationFrame(raf);
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(TOTAL, (now - start) / 1000 * SPEED);
+      render(t);
+      if (t < TOTAL) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    played = true;
+  };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  render(TOTAL);
+  if (!reduce && 'IntersectionObserver' in window) {
+    render(0);
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { io.disconnect(); play(); }
+    }, { threshold: 0.45 });
+    io.observe(document.getElementById('build'));
+  }
+  document.getElementById('replay').addEventListener('click', play);
+  document.getElementById('see-how').addEventListener('click', () => { if (played && !reduce) setTimeout(play, 700); });
+})();
+</script>
+</body>
+</html>
