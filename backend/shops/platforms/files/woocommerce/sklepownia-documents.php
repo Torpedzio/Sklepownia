@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: Sklepownia: regulamin
+ * Plugin Name: ShopBuilder: regulamin
  * Description: Pokazuje w stopce sklepu odnośniki do regulaminu i polityki prywatności opublikowanych z aplikacji.
  *
  * Installed by the platform (backend/shops/platforms/woocommerce.py), which keeps the pages' IDs in the

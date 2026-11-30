@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: Sklepownia: poczta
+ * Plugin Name: ShopBuilder: poczta
  * Description: Wysyła e-maile sklepu przez serwer pocztowy platformy. Nadawcą jest adres sklepu w domenie platformy, a odpowiedzi trafiają na adres kontaktowy sklepu.
  *
  * Installed by the platform (backend/shops/platforms/woocommerce.py), which keeps the relay and the sender

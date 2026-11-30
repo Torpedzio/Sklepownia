@@ -318,7 +318,7 @@ def test_the_privacy_policy_names_who_gets_the_data(shop, settings):
     privacy = text(render(payments={"przelewy24_enabled": True})["privacy"])
 
     assert "Administratorem danych osobowych jest Palarnia Kawy Anna Nowak" in privacy
-    assert "Sklepownia sp. z o.o., Prosta 20, 00-850 Warszawa – dostawcy hostingu" in privacy
+    assert "ShopBuilder sp. z o.o., Prosta 20, 00-850 Warszawa – dostawcy hostingu" in privacy
     assert "PayPro S.A. z siedzibą w Poznaniu – operatorowi płatności Przelewy24" in privacy
     assert "PayU" not in privacy
     assert "Prezesa Urzędu Ochrony Danych Osobowych" in privacy

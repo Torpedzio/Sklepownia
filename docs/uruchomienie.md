@@ -125,8 +125,8 @@ Bez ustawień poczty w `.env` backend wypisuje wiadomości w logach (`EMAIL_BACK
 | `EMAIL_BACKEND` | konsola | Lokalnie `django.core.mail.backends.smtp.EmailBackend` (Mailpit) |
 | `EMAIL_HOST`, `EMAIL_PORT` | `localhost`, `25` | Serwer SMTP; lokalnie `mail`, `1025` |
 | `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` | puste, `0` | Logowanie i szyfrowanie u dostawcy poczty na produkcji |
-| `DEFAULT_FROM_EMAIL` | `Sklepownia <no-reply@localhost>` | Nadawca wiadomości |
-| `PLATFORM_NAME` | `Sklepownia` | Nazwa platformy w treści wiadomości |
+| `DEFAULT_FROM_EMAIL` | `ShopBuilder <no-reply@localhost>` | Nadawca wiadomości |
+| `PLATFORM_NAME` | `ShopBuilder` | Nazwa platformy w treści wiadomości |
 | `APP_URL` | `http://localhost:8081` | Adres aplikacji w wersji web, do którego prowadzą linki w wiadomościach (zaproszenia do zespołu) |
 | `MAIL_UI_PORT` | `8030` | Port podglądu Mailpit (tylko docker-compose) |
 | `SHOPS_SMTP_HOST`, `SHOPS_SMTP_PORT` | `shops-mail`, `1025` | Przekaźnik poczty sklepów w sieci serwera sklepów, bez logowania. Puste `SHOPS_SMTP_HOST`: sklepy bez poczty |

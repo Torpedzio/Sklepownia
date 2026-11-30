@@ -27,7 +27,7 @@ def _alerts(settings):
     settings.ALERT_EMAILS = ["dyzur@sklepownia.test"]
     settings.MONITOR_FAILURES = 2
     settings.MONITOR_PING_URL = ""
-    settings.PLATFORM_NAME = "Sklepownia"
+    settings.PLATFORM_NAME = "ShopBuilder"
 
 
 @pytest.fixture
@@ -140,7 +140,7 @@ def test_when_the_restart_doesnt_help_the_owner_and_the_staff_are_told(
     assert "Już to sprawdzamy" in mailoutbox[0].body
     assert "HTTP 500" not in mailoutbox[0].body
     (alert,) = staff(mailoutbox)
-    assert alert == "[Sklepownia] Sklep moj-sklep (nr %d) nie działa" % shop.pk
+    assert alert == "[ShopBuilder] Sklep moj-sklep (nr %d) nie działa" % shop.pk
     body = mailoutbox[-1].body
     assert "Strona główna odpowiada HTTP 500." in body
     assert "Samonaprawa: zrestartował kontener sklepu, nie pomogło." in body
@@ -159,7 +159,7 @@ def test_when_the_restart_doesnt_help_the_owner_and_the_staff_are_told(
 
     assert [m.title for m in push_outbox][1:] == ["Sklep „Mój Sklep” znowu działa"]
     assert owner(mailoutbox, shop)[1:] == ["Sklep „Mój Sklep” znowu działa"]
-    assert staff(mailoutbox)[1:] == ["[Sklepownia] Sklep moj-sklep (nr %d) znowu działa" % shop.pk]
+    assert staff(mailoutbox)[1:] == ["[ShopBuilder] Sklep moj-sklep (nr %d) znowu działa" % shop.pk]
     assert Incident.objects.get().resolved_at is not None
     assert auth_client.get(f"/api/shops/{shop.pk}/").data["down_since"] is None
     checked = health(shop)
@@ -277,14 +277,14 @@ def test_without_the_proxy_shops_are_not_judged_and_the_staff_hears_at_the_secon
 
     round_()
     assert staff(mailoutbox) == [
-        "[Sklepownia] Usługa serwera sklepów nie działa: shops-proxy: Kontener nie działa (exited).",
+        "[ShopBuilder] Usługa serwera sklepów nie działa: shops-proxy: Kontener nie działa (exited).",
     ]
     assert push_outbox == []
 
     del FakeProvisioner.services[settings.SHOPS_PROXY_CONTAINER]
     del FakeProvisioner.pages[shop.pk]
     round_()
-    assert staff(mailoutbox)[1:] == ["[Sklepownia] Naprawione: shops-proxy: Kontener nie działa (exited)."]
+    assert staff(mailoutbox)[1:] == ["[ShopBuilder] Naprawione: shops-proxy: Kontener nie działa (exited)."]
 
 
 def test_without_docker_nothing_else_is_checked(shop, round_, mailoutbox):
@@ -294,7 +294,7 @@ def test_without_docker_nothing_else_is_checked(shop, round_, mailoutbox):
     round_()
     round_()
 
-    assert staff(mailoutbox) == ["[Sklepownia] Usługa serwera sklepów nie działa: docker: Docker nie odpowiada."]
+    assert staff(mailoutbox) == ["[ShopBuilder] Usługa serwera sklepów nie działa: docker: Docker nie odpowiada."]
     assert set(Incident.objects.values_list("key", flat=True)) == {"service:docker"}
 
 
@@ -316,7 +316,7 @@ def test_little_disk_space_is_reported(round_, mailoutbox):
     round_()
 
     assert staff(mailoutbox) == [
-        "[Sklepownia] Mało miejsca na dysku: Na dysku serwera sklepów zostało 5% miejsca (5,0\xa0GB z 100,0\xa0GB).",
+        "[ShopBuilder] Mało miejsca na dysku: Na dysku serwera sklepów zostało 5% miejsca (5,0\xa0GB z 100,0\xa0GB).",
     ]
 
 
@@ -341,12 +341,12 @@ def test_backups_that_didnt_run_last_night_are_reported_at_once(round_, mailoutb
 
     round_()
     (alert,) = staff(mailoutbox)
-    assert alert.startswith("[Sklepownia] Kopie zapasowe: Nocne kopie zapasowe nie zrobiły się od ")
+    assert alert.startswith("[ShopBuilder] Kopie zapasowe: Nocne kopie zapasowe nie zrobiły się od ")
 
     with django_capture_on_commit_callbacks(execute=True):
         back_up_all_shops()
     round_()
-    assert staff(mailoutbox)[1:] == [f"[Sklepownia] Naprawione: {Incident.objects.get().summary}"]
+    assert staff(mailoutbox)[1:] == [f"[ShopBuilder] Naprawione: {Incident.objects.get().summary}"]
 
 
 def test_failed_nightly_backups_are_reported(shop, verified_user, mailoutbox, monkeypatch,
@@ -364,7 +364,7 @@ def test_failed_nightly_backups_are_reported(shop, verified_user, mailoutbox, mo
         back_up_all_shops()
 
     assert staff(mailoutbox) == [
-        "[Sklepownia] Kopie zapasowe: Nocne kopie zapasowe nie udały się w 2 sklepach: moj-sklep, drugi.",
+        "[ShopBuilder] Kopie zapasowe: Nocne kopie zapasowe nie udały się w 2 sklepach: moj-sklep, drugi.",
     ]
     assert ShopBackup.objects.filter(status=ShopBackup.Status.FAILED).count() == 2
     assert timezone.now() - Heartbeat.objects.get(name=alerts.NIGHTLY_BACKUPS).beat_at < timedelta(minutes=1)

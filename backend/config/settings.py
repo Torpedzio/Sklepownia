@@ -131,8 +131,8 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "0") == "1"
 EMAIL_TIMEOUT = 10
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Sklepownia <no-reply@localhost>")
-PLATFORM_NAME = os.environ.get("PLATFORM_NAME", "Sklepownia")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "ShopBuilder <no-reply@localhost>")
+PLATFORM_NAME = os.environ.get("PLATFORM_NAME", "ShopBuilder")
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "kontakt@localhost")
 # Where links in e-mails lead (the web app).
 APP_URL = os.environ.get("APP_URL", "http://localhost:8081").rstrip("/")

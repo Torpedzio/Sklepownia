@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "ShopBuilder",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -42,8 +42,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Sklepownia potrzebuje dostępu do zdjęć, żeby dodać zdjęcia produktów i zdjęcie profilowe.",
-          "cameraPermission": "Sklepownia potrzebuje aparatu, żeby zrobić zdjęcia produktów.",
+          "photosPermission": "ShopBuilder potrzebuje dostępu do zdjęć, żeby dodać zdjęcia produktów i zdjęcie profilowe.",
+          "cameraPermission": "ShopBuilder potrzebuje aparatu, żeby zrobić zdjęcia produktów.",
           "microphonePermission": false
         }
       ],

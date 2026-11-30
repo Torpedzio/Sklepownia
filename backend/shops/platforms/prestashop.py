@@ -863,7 +863,7 @@ class PrestaShopProvisioner(PrestaShopProducts, PrestaShopCustomers, PrestaShopD
         })
 
     def step_configure_navigation(self, shop):
-        self._php(shop, NAVIGATION_PHP, {"template_name": "Sklepownia"})
+        self._php(shop, NAVIGATION_PHP, {"template_name": "ShopBuilder"})
 
     def step_generate_api_keys(self, shop):
         credentials = self._credentials(shop)

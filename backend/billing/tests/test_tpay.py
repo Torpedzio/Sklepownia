@@ -244,7 +244,7 @@ def test_first_payment_saves_the_card_and_returns_the_payment_page(tpay, api, pa
     assert fake.requests[0]["url"] == "https://openapi.sandbox.tpay.com/oauth/auth"
     assert fake.requests[1]["headers"]["Authorization"] == "Bearer token-1"
     # Without its own agent the request is blocked by Cloudflare in front of Tpay.
-    assert all(request["headers"]["User-agent"].startswith("Sklepownia/") for request in fake.requests)
+    assert all(request["headers"]["User-agent"].startswith("ShopBuilder/") for request in fake.requests)
 
 
 def test_the_access_token_is_reused(tpay, api, payment):
@@ -362,7 +362,7 @@ def test_certificates_are_fetched_once_and_then_kept(monkeypatch):
     assert _fetch_certificate(SIGNING_CERT) == b"-----BEGIN CERTIFICATE-----"
     [(url, agent)] = fetched
     assert url == SIGNING_CERT
-    assert agent.startswith("Sklepownia/")
+    assert agent.startswith("ShopBuilder/")
 
 
 def test_a_certificate_that_cannot_be_fetched_rejects_the_notification(monkeypatch):

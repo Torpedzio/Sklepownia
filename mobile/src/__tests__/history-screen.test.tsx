@@ -58,7 +58,7 @@ test('says who did what, grouped by day', async () => {
   expect(screen.getByText('Ty')).toBeTruthy();
   expect(screen.getByText('Ola Nowak (obsługa)')).toBeTruthy();
   expect(screen.getByText('1 listopada 2026')).toBeTruthy();
-  expect(screen.getByText('Sklepownia, automatycznie')).toBeTruthy();
+  expect(screen.getByText('ShopBuilder, automatycznie')).toBeTruthy();
   expect(screen.getByText('Usunięte konto')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Pokaż starsze' })).toBeNull();
 });

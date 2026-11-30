@@ -8,6 +8,7 @@ import { Page } from '@/components/page';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { SwitchRow } from '@/components/ui/switch-row';
+import { Brand } from '@/constants/brand';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/auth';
 import { useNotify } from '@/context/notifications';
@@ -45,7 +46,7 @@ const TOPICS: { key: Topic; label: string; description: string }[] = [
 ];
 
 const BLOCKED: Record<PushBlocker, string> = {
-  web: 'Powiadomienia przychodzą na telefon z aplikacją Sklepownia. Tutaj wybierzesz, o czym mają mówić.',
+  web: `Powiadomienia przychodzą na telefon z aplikacją ${Brand.name}. Tutaj wybierzesz, o czym mają mówić.`,
   'expo-go': 'Ta wersja aplikacji (Expo Go) nie odbiera powiadomień. Działają w aplikacji zainstalowanej ze sklepu.',
   simulator: 'Symulator nie odbiera powiadomień. Sprawdzisz je na telefonie.',
   'no-project': 'Ta wersja aplikacji nie jest połączona z usługą powiadomień.',

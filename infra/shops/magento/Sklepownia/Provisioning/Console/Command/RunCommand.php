@@ -81,7 +81,7 @@ class RunCommand extends Command
     protected function configure(): void
     {
         $this->setName('sklepownia:run')
-            ->setDescription('Sklepownia: provisioning and settings of this shop')
+            ->setDescription('ShopBuilder: provisioning and settings of this shop')
             ->addArgument('action', InputArgument::REQUIRED);
     }
 

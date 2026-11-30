@@ -15,7 +15,7 @@ from ..models import Invoice
 from . import tax
 from .base import BaseIssuer, InvoicingError
 
-USER_AGENT = "Sklepownia/1.0 (+billing)"
+USER_AGENT = "ShopBuilder/1.0 (+billing)"
 TIMEOUT = 30
 # Fakturownia's gov_status, without the "demo_" prefix it has with the KSeF test environment.
 ACCEPTED = {"ok"}

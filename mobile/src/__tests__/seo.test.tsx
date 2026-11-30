@@ -31,7 +31,7 @@ test('a public page is described for search engines and link previews', () => {
   const page = visit('/pricing');
 
   expect(page).toContain('<html lang="pl"');
-  expect(page).toContain('<title>Cennik | Sklepownia</title>');
+  expect(page).toContain('<title>Cennik | ShopBuilder</title>');
   expect(meta(page, 'description')).toBe(publicPage('/pricing')!.description);
   expect(page).toContain('<link rel="canonical" href="https://sklepownia.pl/pricing"/>');
   expect(meta(page, 'og:url')).toBe('https://sklepownia.pl/pricing');
@@ -51,9 +51,9 @@ test('the home page has its own title and says who runs the site', () => {
 });
 
 test.each([
-  ['the sign-in form', '/sign-in', 'Logowanie | Sklepownia'],
-  ['the app behind sign-in', '/shops/12', 'Sklepownia'],
-  ['an unknown address', '/nie-ma-takiej', 'Sklepownia'],
+  ['the sign-in form', '/sign-in', 'Logowanie | ShopBuilder'],
+  ['the app behind sign-in', '/shops/12', 'ShopBuilder'],
+  ['an unknown address', '/nie-ma-takiej', 'ShopBuilder'],
 ])('%s stays out of search results', (_, pathname, title) => {
   const page = visit(pathname);
 
@@ -106,8 +106,8 @@ test('fading into a color keeps its hue on phones and uses transparent in the br
 
 test('the browser tab names the page', () => {
   expect(documentTitle('/')).toBe(HomeTitle);
-  expect(documentTitle('/contact/')).toBe('Kontakt | Sklepownia');
-  expect(documentTitle('/billing')).toBe('Sklepownia');
+  expect(documentTitle('/contact/')).toBe('Kontakt | ShopBuilder');
+  expect(documentTitle('/billing')).toBe('ShopBuilder');
 });
 
 test('the sitemap lists the pages open to search engines, and robots.txt points to it', () => {

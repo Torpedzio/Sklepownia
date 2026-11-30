@@ -18,11 +18,11 @@ class SklepowniaMail extends Module
         $this->name = 'sklepowniamail';
         $this->tab = 'emailing';
         $this->version = '1.0.0';
-        $this->author = 'Sklepownia';
+        $this->author = 'ShopBuilder';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];
         parent::__construct();
-        $this->displayName = 'Sklepownia: poczta';
+        $this->displayName = 'ShopBuilder: poczta';
         $this->description = 'Wysyła e-maile sklepu z adresu platformy. Odpowiedzi trafiają na adres kontaktowy sklepu.';
     }
 

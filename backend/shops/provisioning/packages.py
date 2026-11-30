@@ -17,7 +17,7 @@ from .base import ProvisioningError
 logger = logging.getLogger(__name__)
 
 TIMEOUT = 60
-USER_AGENT = "Sklepownia-provisioner"
+USER_AGENT = "ShopBuilder-provisioner"
 
 
 @dataclass(frozen=True)

@@ -1,4 +1,4 @@
-# Sklepownia
+# ShopBuilder
 
 Platforma do automatycznego zakładania sklepów internetowych na WordPressie z WooCommerce.
 Użytkownik zakłada konto, wypełnia krótki formularz (nazwa, adres, branża, motyw, język, waluta),

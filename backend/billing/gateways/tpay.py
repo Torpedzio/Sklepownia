@@ -30,7 +30,7 @@ API_URL = {True: "https://openapi.sandbox.tpay.com", False: "https://api.tpay.co
 CERTIFICATES_URL = {True: "https://secure.sandbox.tpay.com", False: "https://secure.tpay.com"}
 CARD_GROUP = 103
 # Tpay sits behind Cloudflare, which refuses urllib's default "Python-urllib" agent (error 1010).
-USER_AGENT = "Sklepownia/1.0 (+billing)"
+USER_AGENT = "ShopBuilder/1.0 (+billing)"
 TIMEOUT = 20
 CERTIFICATE_CACHE_SECONDS = 2 * 60 * 60
 

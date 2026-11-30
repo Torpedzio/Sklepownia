@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: Sklepownia: dane firmy
+ * Plugin Name: ShopBuilder: dane firmy
  * Description: Pokazuje dane firmy ustawione w aplikacji w stopce sklepu i w e-mailach do klientów.
  *
  * Installed by the platform (backend/shops/platforms/woocommerce.py). The address is WooCommerce's own; the phone and

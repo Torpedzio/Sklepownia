@@ -63,7 +63,7 @@ def test_a_paid_plan_gets_an_invoice_by_email_and_in_the_app(client, django_capt
     assert (invoice.net, invoice.vat, invoice.gross, invoice.vat_rate) == (
         Decimal("39.84"), Decimal("9.16"), Decimal("49.00"), "23")
     assert invoice.issue_date == invoice.sale_date == timezone.localdate()
-    assert invoice.item.startswith("Abonament Sklepownia, plan Standard, okres ")
+    assert invoice.item.startswith("Abonament ShopBuilder, plan Standard, okres ")
     assert invoice.buyer["full_name"] == "Anna Nowak"
     assert invoice.seller["tax_id"] == "5260001246"
     assert bytes(invoice.pdf).startswith(b"%PDF")
@@ -152,7 +152,7 @@ def test_renewals_are_invoiced_for_what_the_card_paid(unsubscribed_user, django_
         services.renew_due()
 
     invoice = Invoice.objects.get(payment__user=unsubscribed_user)
-    assert (invoice.gross, invoice.item.startswith("Abonament Sklepownia, plan Start")) == (Decimal("19.00"), True)
+    assert (invoice.gross, invoice.item.startswith("Abonament ShopBuilder, plan Start")) == (Decimal("19.00"), True)
     assert len(invoice_mails(mailoutbox)) == 1
 
 
@@ -180,7 +180,7 @@ def test_an_upgrade_surcharge_is_invoiced(auth_client, verified_user, django_cap
         auth_client.post(f"/api/billing/fake-gateway/{payment_id}/", {"action": "pay"})
 
     invoice = Invoice.objects.get(payment_id=payment_id)
-    assert invoice.item.startswith("Dopłata za zmianę na plan Biznes w Sklepownia, okres ")
+    assert invoice.item.startswith("Dopłata za zmianę na plan Biznes w ShopBuilder, okres ")
     assert invoice.gross == Decimal("25.00")
     changed = next(message for message in mailoutbox if message.subject == "Zmieniliśmy plan na Biznes")
     assert "Fakturę za dopłatę wyślemy w osobnej wiadomości." in changed.body

@@ -1,6 +1,6 @@
 # Aplikacja mobilna
 
-Aplikacja Sklepowni na iOS, Androida i przeglądarkę: strony publiczne, konto, zakładanie sklepów,
+Aplikacja ShopBuilder na iOS, Androida i przeglądarkę: strony publiczne, konto, zakładanie sklepów,
 postęp zakładania, dostęp do panelu sklepu i porady. Expo SDK 58, React Native 0.88, Expo Router.
 
 Pełny opis (ekrany, nawigacja, komponenty, wygląd, komunikacja z API):

@@ -74,7 +74,7 @@ pierwsza płatność, odnowienie i dopłata do wyższego planu. Odnowienie opła
 bo saldo pochodzi z płatności już zafakturowanych; przy częściowym użyciu salda faktura jest na kwotę z karty.
 
 1. Faktura powstaje razem z opłaceniem płatności (w tej samej transakcji): nabywca z `Payment.billing_details`,
-   pozycja „Abonament Sklepownia, plan …, okres …” (dopłata: „Dopłata za zmianę na plan …”), kwoty netto i VAT
+   pozycja „Abonament ShopBuilder, plan …, okres …” (dopłata: „Dopłata za zmianę na plan …”), kwoty netto i VAT
    wyliczone z brutto (`Plan.vat_rate`). Firma spoza Polski płaci tę samą kwotę, ale bez polskiego VAT
    (stawka `np`, art. 28b; w UE z adnotacją „Odwrotne obciążenie”).
 2. Zadanie `issue_invoice` wystawia ją przez wystawcę z `INVOICE_ISSUER` (tabela niżej): numer, data wystawienia, PDF.
@@ -92,7 +92,7 @@ bo saldo pochodzi z płatności już zafakturowanych; przy częściowym użyciu 
 | `billing.invoicing.platform.PlatformIssuer` (domyślny) | Numer `FV/RRRR/MM/NNNN` (`INVOICE_NUMBER_FORMAT`, licznik od nowa co miesiąc, `InvoiceSequence`), PDF z danymi sprzedawcy z `INVOICE_SELLER_*` | nie |
 | `billing.invoicing.fakturownia.FakturowniaIssuer` | Fakturownia nadaje numer według swoich ustawień, PDF pobieramy z niej; sprzedawca to firma z konta Fakturowni | faktury dla firm (`FAKTUROWNIA_KSEF=1`) |
 
-Lokalnie (`DJANGO_DEBUG=1`) bez `INVOICE_SELLER_NAME` faktury wystawia „Sklepownia (dane testowe)”,
+Lokalnie (`DJANGO_DEBUG=1`) bez `INVOICE_SELLER_NAME` faktury wystawia „ShopBuilder (dane testowe)”,
 a PDF ma czerwony dopisek, że to dokument testowy. Na produkcji bez danych sprzedawcy faktury czekają z błędem.
 
 ### Fakturownia i KSeF

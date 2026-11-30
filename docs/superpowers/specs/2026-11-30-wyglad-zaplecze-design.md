@@ -79,6 +79,12 @@ by DCODE.expert” jest celowy: pełne logo stoi w stopce i na panelu logowania.
 dopisek byłby nieczytelny, logo jest bez niego, a na wąskim ekranie aplikacji sam koszyk. Granat jest tylko w logo,
 interfejs zostaje grafitowy. Zastępuje znak paragonu ze szkicu i markizę, która znika ze wszystkich stron i kart.
 
+Nazwa „ShopBuilder” zastąpiła „Sklepownię” wszędzie, gdzie ją widać: aplikacja i jej nazwa na telefonie, tytuły
+stron, e-maile i faktury (`PLATFORM_NAME`), nazwy naszych wtyczek w panelach sklepów. Pod starą nazwą zostają
+identyfikatory zapisane w działających sklepach (moduły i klucze `sklepownia_*`, przewoźnik `sklepowniapickup`,
+klucz API „Sklepownia”, po którym ponowne łączenie znajduje poprzedni) oraz domena `sklepownia.pl` do czasu
+decyzji o nowej.
+
 ## Etapy
 
 Każdy etap ma osobny plan w `docs/superpowers/plans/` i kończy się działającą aplikacją. Każde zadanie w planie

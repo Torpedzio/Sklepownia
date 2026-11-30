@@ -26,7 +26,7 @@ def _test_settings(settings, tmp_path, monkeypatch):
     settings.TPAY_CLIENT_SECRET = ""
     settings.TPAY_SECURITY_CODE = ""
     settings.INVOICE_ISSUER = "billing.invoicing.platform.PlatformIssuer"
-    settings.INVOICE_SELLER = {"name": "Sklepownia sp. z o.o.", "tax_id": "5260001246", "street": "Prosta 20",
+    settings.INVOICE_SELLER = {"name": "ShopBuilder sp. z o.o.", "tax_id": "5260001246", "street": "Prosta 20",
                                "postal_code": "00-850", "city": "Warszawa", "bank_account": ""}
     settings.INVOICE_NUMBER_FORMAT = "FV/{year}/{month:02}/{number:04}"
     settings.FAKTUROWNIA_DOMAIN = ""

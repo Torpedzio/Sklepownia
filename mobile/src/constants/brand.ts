@@ -1,6 +1,6 @@
 /** Replace the placeholders before launch. */
 export const Brand = {
-  name: 'Sklepownia',
+  name: 'ShopBuilder',
   tagline: 'Sklep internetowy gotowy w dwie minuty',
   /** Part of the full logo, read out with it. */
   poweredBy: 'powered by DCODE.expert',

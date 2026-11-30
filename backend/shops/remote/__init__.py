@@ -9,7 +9,8 @@ CONNECT_TIMEOUT = 5
 READ_TIMEOUT = 30
 # A shop makes all its sizes of a photo before it answers.
 UPLOAD_TIMEOUT = 90
-# The name of the key in the shop's panel, so the owner knows what it's for.
+# The name of the key in the shop's panel, so the owner knows what it's for. It stays the platform's old name:
+# reconnecting finds the previous key by it (PrestaShop description, Magento integration name) to replace it.
 KEY_NAME = "Sklepownia"
 
 
