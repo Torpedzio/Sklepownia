@@ -3,7 +3,7 @@ import type { PropsWithChildren } from 'react';
 
 import { Brand } from '@/constants/brand';
 import { documentTitle, HomeTitle, publicPage } from '@/constants/pages';
-import { Colors, colorVariablesCss } from '@/constants/theme';
+import { Colors, colorVariablesCss, schemeArtCss } from '@/constants/theme';
 import { siteUrl } from '@/lib/site';
 import { viewportOfRequest } from '@/lib/viewport';
 
@@ -50,7 +50,9 @@ export default function Root({ children, pathname = '/' }: PropsWithChildren<{ p
         <ScrollViewStyleReset />
         <style
           id="theme-colors"
-          dangerouslySetInnerHTML={{ __html: `${colorVariablesCss()}body{background-color:var(--color-background)}` }}
+          dangerouslySetInnerHTML={{
+            __html: `${colorVariablesCss()}${schemeArtCss()}body{background-color:var(--color-background)}`,
+          }}
         />
         {page?.path === '/' ? (
           <script

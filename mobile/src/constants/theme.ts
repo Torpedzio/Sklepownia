@@ -77,6 +77,15 @@ export function colorVariablesCss() {
   return `:root{color-scheme:light dark;${rules('light')}}@media (prefers-color-scheme:dark){:root{${rules('dark')}}}`;
 }
 
+/** Artwork drawn per mode (the logo) is in the page twice, marked `data-scheme`; this shows the visitor's one. */
+export function schemeArtCss() {
+  return (
+    '[data-scheme=dark]{display:none!important}' +
+    '@media (prefers-color-scheme:dark){' +
+    '[data-scheme=light]{display:none!important}[data-scheme=dark]{display:flex!important}}'
+  );
+}
+
 /** `color` fully transparent, to fade into: hex keeps the hue (a native gradient to `transparent` goes grey). */
 export function clearOf(color: string) {
   return color.startsWith('var(') ? 'transparent' : `${color}00`;

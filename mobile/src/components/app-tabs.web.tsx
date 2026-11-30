@@ -2,7 +2,6 @@ import { Link } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs, type TabListProps, type TabTriggerSlotProps } from 'expo-router/ui';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Awning } from '@/components/awning';
 import { Logo } from '@/components/logo';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
@@ -38,7 +37,6 @@ function NavBar({ children, ...props }: TabListProps) {
 
   return (
     <View {...props} style={{ backgroundColor: theme.background }}>
-      <Awning />
       <View style={[styles.bar, { borderBottomColor: theme.border }]}>
         <Link href="/" asChild>
           <Pressable accessibilityRole="link" accessibilityLabel="Strona główna">

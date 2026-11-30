@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Awning } from '@/components/awning';
 import { Icon } from '@/components/icon';
 import { Invitations } from '@/components/invitations';
 import { Logo } from '@/components/logo';
@@ -81,11 +80,8 @@ export default function DashboardScreen() {
           <WaitingForInvitation email={user.email} onCheck={refresh} />
         ) : shops && shops.length === 0 ? (
           <View style={[styles.empty, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <View style={styles.emptyFront}>
-              <Awning tone="card" />
-              <View style={[styles.emptyDoor, { backgroundColor: theme.primaryMuted }]}>
-                <Icon name="store" size={36} color="primary" />
-              </View>
+            <View style={[styles.emptyIcon, { backgroundColor: theme.primaryMuted }]}>
+              <Icon name="store" size={36} color="primary" />
             </View>
             <ThemedText type="subtitle" style={styles.center}>
               Twój pierwszy sklep czeka na otwarcie
@@ -144,11 +140,8 @@ function WaitingForInvitation({ email, onCheck }: { email: string; onCheck: () =
 
   return (
     <View style={[styles.empty, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <View style={styles.emptyFront}>
-        <Awning tone="card" />
-        <View style={[styles.emptyDoor, { backgroundColor: theme.primaryMuted }]}>
-          <Icon name="mail" size={36} color="primary" />
-        </View>
+      <View style={[styles.emptyIcon, { backgroundColor: theme.primaryMuted }]}>
+        <Icon name="mail" size={36} color="primary" />
       </View>
       <ThemedText type="subtitle" style={styles.center}>
         Czekasz na zaproszenie
@@ -219,18 +212,13 @@ const styles = StyleSheet.create({
     borderRadius: Radius.large,
     borderWidth: 1,
   },
-  emptyFront: {
-    width: 180,
-    alignItems: 'center',
-    marginBottom: Spacing.two,
-  },
-  emptyDoor: {
-    width: 150,
-    height: 90,
+  emptyIcon: {
+    width: 80,
+    height: 80,
+    borderRadius: Radius.large,
     alignItems: 'center',
     justifyContent: 'center',
-    borderBottomLeftRadius: Radius.small,
-    borderBottomRightRadius: Radius.small,
+    marginBottom: Spacing.two,
   },
   emptyText: {
     maxWidth: 420,

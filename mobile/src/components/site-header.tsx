@@ -1,7 +1,6 @@
 import { Link, usePathname, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Awning } from '@/components/awning';
 import { Icon } from '@/components/icon';
 import { Logo } from '@/components/logo';
 import { ThemedText } from '@/components/themed-text';
@@ -19,7 +18,6 @@ export function SiteHeader() {
 
   return (
     <View>
-      <Awning />
       <View style={styles.bar}>
         <Link href="/" asChild>
           <Pressable accessibilityRole="link">

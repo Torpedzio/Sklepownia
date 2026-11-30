@@ -5,7 +5,6 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
-import { Awning } from '@/components/awning';
 import { Icon, type IconName } from '@/components/icon';
 import { Page } from '@/components/page';
 import { ThemedText } from '@/components/themed-text';
@@ -82,7 +81,6 @@ function ProfileCard({ user }: { user: User }) {
   const name = [user.first_name, user.last_name].filter(Boolean).join(' ');
   return (
     <View style={[styles.profileCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <Awning tone="card" />
       <View style={styles.profile}>
         <EditableAvatar user={user} />
         <View style={styles.profileText}>

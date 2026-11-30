@@ -69,7 +69,7 @@ konta: do jego końca wyglądają jak dla niezalogowanego. Reszta aplikacji czek
 najpierw do logowania.
 
 Zakładki Sklepy, Pomoc i Konto ([app/(tabs)/_layout.tsx](../mobile/src/app/%28tabs%29/_layout.tsx)):
-na telefonie są natywnym paskiem zakładek (`app-tabs.tsx`), a w przeglądarce górnym menu z markizą (`app-tabs.web.tsx`).
+na telefonie są natywnym paskiem zakładek (`app-tabs.tsx`), a w przeglądarce górnym menu (`app-tabs.web.tsx`).
 
 ## Dane i komunikacja z API
 
@@ -108,7 +108,7 @@ Typy odpowiedzi API są w [lib/types.ts](../mobile/src/lib/types.ts). Po zmianie
 Wygląd to wariant „Zaplecze”
 ([opis i etapy wdrożenia](superpowers/specs/2026-11-30-wyglad-zaplecze-design.md)): grafit i biel, kolor tylko
 na statusy i dane, żółty z logo (`accent`) jako jedyny akcent. Elementy motywu:
-- markiza w paski (`Awning`) na górze stron i kart;
+- logo ShopBuilder (`Logo`): koszyk „SB” i słowo „ShopBuilder”;
 - grafitowe przyciski (`primary`); żółty tylko na nowe zamówienie i w znaku marki;
 - paragon z kasy (`Receipt`) wszędzie tam, gdzie pokazujemy postęp.
 
@@ -123,10 +123,13 @@ Zaokrąglenia (`Radius`): znaczniki `small` (6), przyciski, pola, chipy i zakła
 | [constants/shop-guides.ts](../mobile/src/constants/shop-guides.ts) | Porady w szczegółach sklepu i w zakładce Pomoc: to, co robi się w aplikacji (`InApp`, wspólne dla platform), i to, co w panelu |
 | [constants/panel-tasks.ts](../mobile/src/constants/panel-tasks.ts) | Co robi się tylko w panelu sklepu, działami i platformami (`/shops/[id]/panel`). Gdy aplikacja przejmie którąś z tych spraw, usuń ją stąd |
 
-Markiza (`Awning`) wygląda wszędzie tak samo: paski 40×16 px, liczba pasków zależy od szerokości.
-Kolory pasków wybiera tylko `tone`, zależnie od tła pod spodem: `page` (domyślnie, `primary` i biały),
-`card` na karcie (`primary` i `primaryMuted`), `green` na tle `primary` (`primaryMuted` i biały).
-Strona `/docs/` rysuje ten sam wzór w SVG ([page.html](../backend/handbook/templates/handbook/page.html)).
+Logo (`Logo`) to obrazy z [assets/images/logo/](../mobile/assets/images/logo/), wycięte z logo marki bez
+„powered by DCODE.expert”: granat i żółty na jasne tło (`logo.png`, `mark.png`), biel i żółty na ciemne
+(`*-dark.png`). `compact` pokazuje sam koszyk, a `inverted` (na panelu `primary`, który ma jasność drugiego trybu)
+bierze grafikę drugiego trybu. W przeglądarce strona z serwera nie zna trybu, więc ma obie grafiki
+(`data-scheme`), a CSS z `schemeArtCss()` w [theme.ts](../mobile/src/constants/theme.ts) pokazuje właściwą.
+Strona `/docs/` w backendzie ma jeszcze markizę ([page.html](../backend/handbook/templates/handbook/page.html));
+zmieni się w etapie 7 wraz z ikoną aplikacji.
 
 Kolory pobieraj przez `useTheme()`, nie wpisuj ich na sztywno. Wyjątek to zdjęcia i podglądy.
 Pary tekst/tło i kolory statusów mają kontrast co najmniej 4,5:1 w obu trybach; pilnuje tego
@@ -199,7 +202,7 @@ pliki z `dist/client` obok) albo EAS Hosting. Niezgodność widać jako błąd R
 | `TeamCard`, `LeaveTeam` | Na ekranie sklepu: dla właściciela skrót zespołu (ile osób, ile zaproszeń czeka) z przejściem do `/shops/[id]/team` i do historii działań; dla obsługi właściciel sklepu i „Opuść zespół” (z potwierdzeniem, potem lista sklepów) |
 | `NewShopButton` | Przycisk nowego sklepu; bez planu prowadzi do wyboru planu, po osiągnięciu limitu planu wyszarzony z dymkiem. Sklepy testowe i obsługiwane nie liczą się do limitu (`paidShopCount`). |
 | `PlanCard`, `BillingProfileForm` | Plan z ceną brutto, korzyściami i znacznikiem „Polecany” (do wyboru albo z przyciskiem wyrównanym do dołu karty) i formularz danych do faktury (osoba albo firma z NIP) |
-| `FeatureSlides` | „Co dostajesz” na całą szerokość pod markizą, jako `Carousel`: zdjęcie z kartą opisu. Markiza stoi w miejscu, slajdy przesuwają się pod nią. Zdjęcia przechodzą po bokach gradientem w kolor strony (`SIDE_FADE_WIDE`, `SIDE_FADE_NARROW`). |
+| `FeatureSlides` | „Co dostajesz” na całą szerokość, jako `Carousel`: zdjęcie z kartą opisu. Zdjęcia przechodzą po bokach gradientem w kolor strony (`SIDE_FADE_WIDE`, `SIDE_FADE_NARROW`). |
 | `Showcase` | Pasy na całą szerokość (na stronie głównej systemy sklepu z `Platforms` w content.ts): zrzut sklepu przechodzący gradientem w tło, z opisem raz z lewej, raz z prawej. Też jako `Carousel`. |
 | `Carousel`, `SectionHeader` | Wspólny mechanizm obu sekcji (z tytułem i wstępem sekcji w `SectionHeader`): slajdy na całą szerokość ułożone w rzędzie, co 7 s (`AUTOPLAY_MS`) następny wjeżdża z boku razem z opisem, a poprzedni wyjeżdża na drugą stronę (`SLIDE_MS`). Po ostatnim wraca pierwszy, wjeżdżając z tej samej strony. Pod sceną kropki. Gdy obok kolumny treści jest miejsce (`SIDE_ROOM`), strzałki są półprzezroczyste na bokach slajdu, a na węższych ekranach stoją pod slajdem obok kropek. Slajd zmienia też przesunięcie palcem. Najechanie myszą wstrzymuje pokaz, a ręczna zmiana liczy czas od nowa. Przy ograniczonym ruchu slajdy zmieniają się tylko ręcznie i bez przesuwania. Czytnik ekranu widzi tylko pokazany slajd. |
 | `SettingsSection` | Karta jednej sekcji ustawień sklepu; po zmianie pokazuje „Zapisz” i „Cofnij”, każda sekcja zapisuje się osobno |

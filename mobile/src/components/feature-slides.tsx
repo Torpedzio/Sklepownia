@@ -1,7 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, View } from 'react-native';
 
-import { Awning, AWNING_HEIGHT } from '@/components/awning';
 import { Carousel } from '@/components/carousel';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
@@ -29,11 +28,6 @@ export function FeatureSlides({ features, title }: { features: Feature[]; title:
       items={features}
       keyOf={(feature) => feature.title}
       labelOf={(feature) => feature.title}
-      overlay={
-        <View style={styles.awning} pointerEvents="none">
-          <Awning />
-        </View>
-      }
       renderSlide={(feature, index, { width, inset }) => {
         const wide = width >= WideBreakpoint;
         const pictureHeight = wide
@@ -147,10 +141,10 @@ function Backdrop({ feature, tone, wide, width, height, inset }: BackdropProps) 
 
   const light = tone === theme.primaryMuted;
   const disc = wide ? Math.round(height * 0.66) : 190;
-  // Centre the disc in the part left visible by the awning and the card.
+  // Centre the disc in the part left visible by the card.
   const discPosition = wide
-    ? { right: inset + Spacing.five, top: (height - disc + AWNING_HEIGHT) / 2 }
-    : { alignSelf: 'center' as const, top: (height - disc + AWNING_HEIGHT - CARD_OVERLAP) / 2 };
+    ? { right: inset + Spacing.five, top: (height - disc) / 2 }
+    : { alignSelf: 'center' as const, top: (height - disc - CARD_OVERLAP) / 2 };
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: tone }]} pointerEvents="none">
       <View
@@ -170,12 +164,6 @@ function Backdrop({ feature, tone, wide, width, height, inset }: BackdropProps) 
 }
 
 const styles = StyleSheet.create({
-  awning: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-  },
   sideFade: {
     position: 'absolute',
     top: 0,

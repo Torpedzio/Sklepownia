@@ -1,7 +1,6 @@
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Awning } from '@/components/awning';
 import { Icon } from '@/components/icon';
 import { ShopStatusBadge } from '@/components/status-badge';
 import { ThemedText } from '@/components/themed-text';
@@ -25,7 +24,6 @@ export function ShopSign({ shop }: { shop: Shop }) {
           // Suspended shops (beyond the plan's limit) stay on the list, greyed out.
           shop.status === 'suspended' && styles.suspended,
         ])}>
-        <Awning tone="card" />
         <View style={styles.body}>
           <View style={styles.text}>
             <ThemedText type="subtitle" numberOfLines={1}>
@@ -95,7 +93,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.four,
-    paddingTop: Spacing.three,
   },
   text: {
     flex: 1,

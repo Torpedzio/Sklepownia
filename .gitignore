@@ -4,7 +4,7 @@ __pycache__/
 node_modules/
 .expo/
 .pytest_cache/
-images/
+/images/
 .coverage
 coverage/
 htmlcov/

@@ -25,7 +25,7 @@ kwoty) są przykładowe.
 
 - Wymyślonych liczb klientów, logotypów i opinii; przekreślonych cen, liczników promocji, gwiazdek.
 - Ludzi ze stocku, udawanego czatu z AI, ciemnego tła tylko dlatego, że jest modne.
-- Markizy: znika całkiem, jej miejsce zajmuje znak paragonu.
+- Markizy: znika całkiem, znakiem jest logo ShopBuilder.
 - Zmian w działaniu aplikacji przy okazji zmian wyglądu (poza nowym układem nawigacji w etapie 2).
 
 ## Język wizualny
@@ -46,8 +46,8 @@ co najmniej 4,5:1 w obu trybach.
 | `borderStrong` | `#D6D6D0` | `#34343A` | ramki pól i przycisków drugorzędnych |
 | `primary` / `onPrimary` | `#17171A` / `#FFFFFF` | `#EDEDEF` / `#0F0F11` | główne przyciski (grafit) |
 | `primaryMuted` | `#EFEFEC` | `#1F1F23` | zaznaczenie (wybrana opcja, aktywna zakładka) |
-| `accent` / `onAccent` | `#FFB800` / `#17171A` | `#FFB800` / `#17171A` | znak marki, nowe zamówienie, dziś na wykresie |
-| `accentMuted` | `#FFF8E6` | `#201B10` | wiersz lub uwaga wymagająca działania |
+| `accent` / `onAccent` | `#FFCC00` / `#17171A` | `#FFCC00` / `#17171A` | znak marki, nowe zamówienie, dziś na wykresie |
+| `accentMuted` | `#FFFAE6` | `#201C10` | wiersz lub uwaga wymagająca działania |
 | `success` / `successMuted` | `#15803D` / `#ECF8F1` | `#4ADE80` / `#10271A` | działa, opłacone, aktywne |
 | `warning` / `warningMuted` | `#B45309` / `#FCF4EB` | `#FBBF24` / `#33220F` | w toku, mało w magazynie |
 | `danger` / `dangerMuted` / `onDanger` | `#B91C1C` / `#FCEEEE` / `#FFFFFF` | `#F87171` / `#301314` / `#0F0F11` | błąd, brak, anulowane |
@@ -73,8 +73,10 @@ Paragon (`receipt`, `receiptInk`, `receiptMuted`) zostaje papierowo-biały w obu
 
 ### Znak marki
 
-Żółty paragon z dwiema liniami tekstu (`#FFB800`, linie `#17171A`) obok słowa „Sklepownia”, jak w szkicu.
-Zastępuje markizę w logo; markiza znika ze wszystkich stron i kart.
+Marka to **ShopBuilder**. Logo właściciela (`images/logo_jasne.png`, `images/logo_ciemne.png`): koszyk z literami
+„SB” i słowo „ShopBuilder”, granat `#00133A` i żółty `#FFCC00`; na ciemnym tle granat zmienia się w biel.
+W aplikacji logo bez dopisku „powered by DCODE.expert”; na wąskim ekranie sam koszyk. Granat jest tylko w logo,
+interfejs zostaje grafitowy. Zastępuje znak paragonu ze szkicu i markizę, która znika ze wszystkich stron i kart.
 
 ## Etapy
 
@@ -121,3 +123,6 @@ to jeden commit właściciela.
   przyciski są grafitowe.
 - Przyciski przestają się powiększać przy najechaniu (spokojniejszy wygląd); zmienia się tylko przezroczystość.
 - Rozmiary tekstu na telefonie zostają przy 16 px dla treści (szkic na komputerze ma 15 px).
+- `accent` to żółty z logo (`#FFCC00`, tło `#FFFAE6` / `#201C10`), nie `#FFB800` ze szkicu.
+- Logo w aplikacji to obrazy PNG wycięte z pliku właściciela (nie wektor): bez pakietu do SVG i bez ręcznego
+  przerysowywania liter. Gdy powstanie wersja wektorowa logo, wystarczy podmienić pliki w `assets/images/logo/`.

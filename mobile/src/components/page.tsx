@@ -22,7 +22,7 @@ import { useWindowDimensions } from '@/hooks/use-window-dimensions';
 type PageProps = PropsWithChildren<
   ScrollViewProps & {
     maxWidth?: number;
-    /** Full-width, above the centered content (e.g. awning, site header). */
+    /** Full-width, above the centered content (e.g. site header). */
     top?: ReactNode;
     /** Full-width, below it (e.g. footer). */
     bottom?: ReactNode;

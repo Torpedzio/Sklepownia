@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import Root from '@/app/+html';
 import { documentTitle, HomeTitle, publicPage, PublicPages } from '@/constants/pages';
-import { clearOf, Colors, colorVariablesCss, WebColors } from '@/constants/theme';
+import { clearOf, Colors, colorVariablesCss, schemeArtCss, WebColors } from '@/constants/theme';
 import { robotsTxt, sitemapXml } from '@/lib/sitemap';
 
 jest.mock('expo-server', () => ({ origin: jest.fn(() => 'https://sklepownia.pl'), requestHeaders: jest.fn() }));
@@ -88,6 +88,15 @@ test('the page sets the colors of both modes before any script runs', () => {
   }
   expect(css).toContain(`@media (prefers-color-scheme:dark){:root{--color-background:${Colors.dark.background};`);
   expect(WebColors.textSecondary).toBe('var(--color-text-secondary)');
+});
+
+test('the logo shows the artwork for the visitor’s mode before any script runs', () => {
+  const page = visit('/');
+  const css = schemeArtCss();
+
+  expect(page).toContain(css);
+  expect(css).toMatch(/^\[data-scheme=dark\]\{display:none!important\}/);
+  expect(css).toContain('@media (prefers-color-scheme:dark){[data-scheme=light]{display:none!important}');
 });
 
 test('fading into a color keeps its hue on phones and uses transparent in the browser', () => {

@@ -185,28 +185,51 @@ Decyzje podjęte przy wykonaniu:
   startowej i ramka wybranego zdjęcia zostają przy 2 px (znaczą zaznaczenie; lista startowa zmieni się w etapie 3).
 - Chipy menu ustawień i krokomierz mają ramkę `borderStrong` jak pola; wyłączony krokomierz 0.45 jak przycisk.
 
-### Zadanie 4: Znak paragonu zamiast markizy
+### Zadanie 4: Logo ShopBuilder zamiast markizy
+
+Przeplanowane: właściciel dał logo marki ShopBuilder (`images/logo_jasne.png`, `images/logo_ciemne.png`, katalog
+poza gitem), więc znak paragonu ze szkicu odpada. Zmiana nazwy „Sklepownia” → „ShopBuilder” w tekstach, SEO,
+e-mailach i backendzie to osobne zadanie po tym; do tego czasu etykieta logo dla czytników to `Brand.name`.
 
 **Pliki:**
-- Utwórz: `mobile/assets/images/logo-mark.svg` (viewBox `0 0 18 22`: paragon `#FFB800` z ząbkami u dołu, dwie
-  linie `#17171A`; ścieżki z symbolu `#logo` w
-  [strona-glowna.html](../specs/wyglad-zaplecze/strona-glowna.html))
-- Zmień: `mobile/src/components/logo.tsx` (znak przez `expo-image`, 19×23; słowo w `onPrimary`, gdy `inverted`)
-- Usuń: `mobile/src/components/awning.tsx`
-- Zmień (usuń markizę): `components/site-header.tsx:22`, `components/app-tabs.web.tsx:41`,
-  `components/auth-layout.tsx:27,49`, `components/cta-band.tsx:13`, `components/shop-sign.tsx:28`,
-  `app/(tabs)/shops.tsx:85,148`, `app/(tabs)/account.tsx:85`, `components/feature-slides.tsx:33-34,149-152,172`
-  (bez przesunięcia o `AWNING_HEIGHT`)
-- Zmień: `docs/aplikacja-mobilna.md` (punkt i akapit o markizie w „Wygląd”, „górnym menu z markizą”, wiersz
-  `FeatureSlides`; zdanie o ikonie strony zostaje do etapu 7)
-- Test: `mobile/src/components/__tests__/logo.test.tsx` (nowy)
+- Utwórz: `mobile/assets/images/logo/logo.png`, `logo-dark.png` (koszyk „SB” i słowo „ShopBuilder”, bez
+  „powered by DCODE.expert”), `mark.png`, `mark-dark.png` (sam koszyk). Wycięte z `logo_jasne.png`: tło
+  przezroczyste, każdy piksel rozłożony na granat `#00133A` i żółty `#FFCC00` z kryciem; wersja ciemna ma biel
+  zamiast granatu (jak `logo_ciemne.png`). Wysokość 120 px (4× przy 30 px na ekranie).
+- Zmień: `mobile/src/components/logo.tsx` (obraz zamiast markizy i słowa; `compact` → sam koszyk; `inverted` →
+  grafika drugiego trybu, bo tło `primary` ma odwrotną jasność)
+- Zmień: `mobile/src/constants/theme.ts` (`schemeArtCss`), `mobile/src/app/+html.tsx`: w przeglądarce strona
+  z serwera nie zna trybu, więc logo ma w HTML obie grafiki (`data-scheme`), a CSS z `prefers-color-scheme`
+  pokazuje właściwą; na telefonie wybiera `useColorScheme()`.
+- Usuń: `mobile/src/components/awning.tsx` i markizę z `site-header.tsx`, `app-tabs.web.tsx`, `auth-layout.tsx`,
+  `shop-sign.tsx`, `app/(tabs)/shops.tsx`, `app/(tabs)/account.tsx`, `feature-slides.tsx` (bez przesunięcia
+  o `AWNING_HEIGHT`)
+- Zmień: `docs/aplikacja-mobilna.md` (markiza w „Wygląd”, „górnym menu z markizą”, wiersz `FeatureSlides`),
+  spec (sekcja „Znak marki”, „Czego nie robimy”)
+- Test: `mobile/src/components/__tests__/logo.test.tsx`, `mobile/src/__tests__/seo.test.tsx`
 
-- [ ] **Krok 1: Napisz test** w `logo.test.tsx` (test koloru słowa na ciemnym panelu już tam jest, z zadania 1):
-  `compact logo keeps the brand name for screen readers` — `<Logo compact />` ma etykietę „Sklepownia”
-  i nie ma widocznego słowa; `the mark is the receipt image, not the awning` — znak to obraz `logo-mark.svg`.
-- [ ] **Krok 2: Uruchom i zobacz porażkę** — FAIL (znak to jeszcze paski markizy).
-- [ ] **Krok 3: Znak i logo**; sprawdź, że jest renderuje `.svg` (jeśli nie, dodaj `svg` do mapowania zasobów
-  w konfiguracji jest i zapisz to w kroku).
-- [ ] **Krok 4: Usuń markizę** z plików z listy i plik `awning.tsx`; `grep -rn "Awning\|AWNING" mobile/src` pusty.
-- [ ] **Krok 5: Testy PASS**, lint, tsc, cały jest; zrzuty z listy w obu trybach (logo na jasnym i grafitowym tle).
-- [ ] **Krok 6: Stop.** Notatka: „Znak paragonu w logo zamiast markizy”.
+- [ ] **Krok 1: Grafiki** z `logo_jasne.png` (skrypt w scratchpadzie sesji); obejrzeć na białym, grafitowym
+  i ciemnym tle.
+- [ ] **Krok 2: Testy** (ciemny tryb, jak reszta pliku): `the logo is the ShopBuilder artwork drawn for dark mode`
+  (obraz `logo-dark.png`, etykieta `Brand.name`); `inverted logo on the light dark-mode panel uses the light-mode
+  artwork` (`logo.png`); `compact logo shows only the cart and keeps the brand name for screen readers`
+  (`mark-dark.png`). W `seo.test.tsx`: strona ma `schemeArtCss()`, a ten ukrywa `[data-scheme=dark]` i w ciemnym
+  trybie `[data-scheme=light]`.
+- [ ] **Krok 3: Uruchom i zobacz porażkę** — FAIL (logo to jeszcze markiza, brak `schemeArtCss`).
+- [ ] **Krok 4: Logo i CSS**; testy PASS.
+- [ ] **Krok 5: Usuń markizę**; `grep -rn "Awning\|AWNING" mobile/src` pusty; lint, tsc, cały jest.
+- [ ] **Krok 6: Zrzuty** z listy w obu trybach (logo na białym, ciemnym i grafitowym panelu logowania; wąski
+  ekran z samym koszykiem) i sprawdzenie w przeglądarce, że widać jedną grafikę logo naraz.
+- [ ] **Krok 7: Stop.** Notatka: „Logo ShopBuilder zamiast markizy”.
+
+Decyzje podjęte przy wykonaniu:
+- Logo ma 32 px wysokości: przy 28 px koszyk z „SB” był drobny obok przycisków 44 px.
+- `.gitignore` miał `images/`, co ukrywało każdy katalog `images`, także `mobile/assets/images/`. Nowe logo nie
+  trafiłoby do commita, a trzy używane pliki nigdy do niego nie trafiły (`notification-icon.png` z `app.json`,
+  `themes/hummingbird.jpg` i `themes/luma.jpg` z `content.ts`), więc świeży klon się nie budował. Teraz
+  `/images/` (tylko katalog w korzeniu); te trzy pliki widać jako nowe i trzeba je dodać razem z logo.
+- Puste stany listy sklepów („drzwi” pod markizą) mają kafelek 80×80 z ikoną; karta sklepu ma równy odstęp
+  u góry, bo nie ma już nad nią markizy. Oba ekrany zmienią się w etapie 4.
+- W specu wiersz `accent` ma teraz `#FFCC00` (decyzja z zadania 1), a sekcja „Znak marki” opisuje logo ShopBuilder.
+- Skrypt do wycinania logo został w scratchpadzie sesji, nie w repozytorium: pliki źródłowe są poza gitem;
+  sposób opisuje krok 1 i „Pliki”.

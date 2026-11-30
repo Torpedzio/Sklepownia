@@ -3,7 +3,6 @@ import type { PropsWithChildren } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Awning } from '@/components/awning';
 import { KeyboardArea } from '@/components/keyboard-area';
 import { Logo } from '@/components/logo';
 import { Receipt } from '@/components/receipt';
@@ -24,7 +23,6 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
     <View style={[styles.flex, styles.row, { backgroundColor: theme.background }]}>
       {wide ? (
         <View style={[styles.panel, { backgroundColor: theme.primary }]}>
-          <Awning tone="green" />
           <View style={styles.panelContent}>
             <Link href="/" asChild>
               <Pressable accessibilityRole="link">
@@ -46,7 +44,6 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
       ) : null}
 
       <SafeAreaView style={styles.flex} edges={['top', 'bottom']}>
-        {wide ? null : <Awning />}
         <KeyboardArea>
           <ScrollView
             contentContainerStyle={styles.scroll}
