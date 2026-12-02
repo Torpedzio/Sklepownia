@@ -86,7 +86,7 @@ export function ShopChecklist({ shop, onOpenSettings }: Props) {
 
   if (done === total) {
     return (
-      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <View style={styles.section}>
         <View style={styles.row}>
           <Check done />
           <ThemedText type="heading" style={styles.flex}>
@@ -172,39 +172,42 @@ export function ShopChecklist({ shop, onOpenSettings }: Props) {
   const expanded = (open.find((step) => step.key === opened) ?? open[0]).key;
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <View style={styles.row}>
-        <View style={styles.flex}>
-          <ThemedText type="heading">Lista startowa</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {data.refreshing ? 'Sprawdzamy sklep…' : 'Kroki odhaczają się same, gdy coś zmienisz w sklepie.'}
+    <View style={styles.section}>
+      <View style={styles.head}>
+        <ThemedText type="heading">Do zrobienia</ThemedText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ukryj listę"
+          disabled={busy === 'hide'}
+          onPress={() => hide(true)}
+          hitSlop={Spacing.two}
+          style={({ pressed, hovered }) => (pressed || hovered ? styles.pressed : undefined)}>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.quiet}>
+            Ukryj
           </ThemedText>
-        </View>
-        <ThemedText type="smallBold">
-          {done} z {total}
+        </Pressable>
+      </View>
+      <View style={styles.row}>
+        <Progress steps={data.steps} next={expanded} />
+        <ThemedText type="small" themeColor="textSecondary">
+          {data.refreshing ? 'Sprawdzamy sklep…' : `${done} z ${total} gotowe`}
         </ThemedText>
       </View>
-      <Progress done={done} total={total} />
-      <View>
-        {data.steps.map((step, index) => (
+      <View style={{ borderTopWidth: 1, borderTopColor: theme.border }}>
+        {data.steps.map((step) => (
           <StepRow
             key={step.key}
             step={steps[step.key]}
             done={step.done}
             expanded={step.key === expanded}
-            first={index === 0}
             busy={step.key === 'sample_products' && busy === 'samples'}
             onOpen={() => setOpened(step.key)}
           />
         ))}
       </View>
-      <Button
-        title="Ukryj listę"
-        variant="ghost"
-        loading={busy === 'hide'}
-        onPress={() => hide(true)}
-        style={[styles.start, styles.flush]}
-      />
+      <ThemedText type="small" themeColor="textSecondary">
+        Kroki odhaczają się same, gdy coś zmienisz w sklepie.
+      </ThemedText>
     </View>
   );
 }
@@ -213,15 +216,21 @@ type StepRowProps = {
   step: Step;
   done: boolean;
   expanded: boolean;
-  first: boolean;
   busy: boolean;
   onOpen: () => void;
 };
 
-function StepRow({ step, done, expanded, first, busy, onOpen }: StepRowProps) {
+/** A line a step; the one to do now is a box with its description and button. */
+function StepRow({ step, done, expanded, busy, onOpen }: StepRowProps) {
   const theme = useTheme();
   return (
-    <View style={[styles.step, !first && { borderTopWidth: 1, borderTopColor: theme.border }]}>
+    <View
+      testID={expanded ? 'step-next' : undefined}
+      style={
+        expanded
+          ? [styles.step, styles.next, { backgroundColor: theme.surfaceMuted, borderColor: theme.border }]
+          : [styles.step, { borderBottomWidth: 1, borderBottomColor: theme.border }]
+      }>
       <Pressable
         accessibilityRole={done ? 'text' : 'button'}
         accessibilityLabel={done ? `${step.title}: zrobione` : step.title}
@@ -229,7 +238,7 @@ function StepRow({ step, done, expanded, first, busy, onOpen }: StepRowProps) {
         disabled={done || expanded}
         onPress={onOpen}
         style={styles.row}>
-        <Check done={done} />
+        <Check done={done} current={expanded} />
         <ThemedText
           type={expanded ? 'smallBold' : 'small'}
           themeColor={done ? 'textSecondary' : 'text'}
@@ -257,26 +266,34 @@ function StepRow({ step, done, expanded, first, busy, onOpen }: StepRowProps) {
   );
 }
 
-function Check({ done = false }: { done?: boolean }) {
+function Check({ done = false, current = false }: { done?: boolean; current?: boolean }) {
   const theme = useTheme();
-  if (!done) return <View style={[styles.check, { borderColor: theme.textSecondary }]} />;
+  if (!done) return <View style={[styles.check, { borderColor: current ? theme.text : theme.borderStrong }]} />;
   return (
-    <View style={[styles.check, { backgroundColor: theme.success, borderColor: theme.success }]}>
-      <Icon name="check" size={13} tintColor={theme.surface} />
+    <View style={[styles.check, { backgroundColor: theme.text, borderColor: theme.text }]}>
+      <Icon name="check" size={11} tintColor={theme.background} />
     </View>
   );
 }
 
-function Progress({ done, total }: { done: number; total: number }) {
+/** A segment a step, in the list's order: done ones dark, the one to do now in the accent. */
+function Progress({ steps, next }: { steps: Checklist['steps']; next: ChecklistStepKey }) {
   const theme = useTheme();
+  const done = steps.filter((step) => step.done).length;
   return (
     <View
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel="Zrobione kroki"
-      accessibilityValue={{ min: 0, max: total, now: done, text: `${done} z ${total}` }}
-      style={[styles.track, { backgroundColor: theme.surfaceMuted }]}>
-      <View style={[styles.fill, { width: `${(done / total) * 100}%`, backgroundColor: theme.success }]} />
+      accessibilityValue={{ min: 0, max: steps.length, now: done, text: `${done} z ${steps.length}` }}
+      style={styles.segments}>
+      {steps.map((step) => {
+        const state = step.done ? 'done' : step.key === next ? 'next' : 'todo';
+        const color = { done: theme.text, next: theme.accent, todo: theme.border }[state];
+        return (
+          <View key={step.key} testID={`step-segment-${state}`} style={[styles.segment, { backgroundColor: color }]} />
+        );
+      })}
     </View>
   );
 }
@@ -285,11 +302,20 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  card: {
+  section: {
     gap: Spacing.three,
-    padding: Spacing.four,
-    borderRadius: Radius.large,
-    borderWidth: 1,
+  },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  quiet: {
+    textDecorationLine: 'underline',
+  },
+  pressed: {
+    opacity: 0.7,
   },
   row: {
     flexDirection: 'row',
@@ -299,34 +325,38 @@ const styles = StyleSheet.create({
   start: {
     alignSelf: 'flex-start',
   },
-  // A ghost button's text lines up with the steps above it.
-  flush: {
-    marginLeft: -Spacing.four,
-    marginTop: -Spacing.two,
+  segments: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 3,
   },
-  track: {
-    height: 6,
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: 3,
+  segment: {
+    flex: 1,
+    height: 5,
+    borderRadius: 2,
   },
   step: {
     gap: Spacing.two,
-    paddingVertical: Spacing.three,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingVertical: Spacing.two,
+  },
+  next: {
+    marginVertical: Spacing.two,
+    padding: Spacing.three,
+    borderWidth: 1,
+    borderRadius: Radius.medium,
   },
   stepBody: {
     gap: Spacing.three,
     // Under the title, past the circle.
-    paddingLeft: 22 + Spacing.two,
+    paddingLeft: 18 + Spacing.two,
   },
   check: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
 import { ShopChecklist } from '@/components/shop-checklist';
+import { Colors } from '@/constants/theme';
 import { NotificationsProvider } from '@/context/notifications';
 import { ApiError } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -27,9 +28,21 @@ beforeEach(() => jest.clearAllMocks());
 test('the next step to do is open, the done ones are ticked off', async () => {
   const { openSettings } = await open({ [CHECKLIST]: shopChecklist(['payments', 'shipping', 'documents']) });
 
-  expect(await screen.findByText('Lista startowa')).toBeTruthy();
-  expect(screen.getByText('3 z 7')).toBeTruthy();
+  expect(await screen.findByText('Do zrobienia')).toBeTruthy();
+  expect(screen.getByText('3 z 7 gotowe')).toBeTruthy();
   expect(screen.getByRole('progressbar').props.accessibilityValue).toMatchObject({ now: 3, max: 7 });
+  // One segment a step, in their order: done ones dark, the open one in the accent.
+  const segments = screen.getAllByTestId(/^step-segment-/).map((segment) => segment.props.testID);
+  expect(segments).toEqual([
+    'step-segment-done',
+    'step-segment-done',
+    'step-segment-done',
+    'step-segment-next',
+    'step-segment-todo',
+    'step-segment-todo',
+    'step-segment-todo',
+  ]);
+  expect(screen.getByTestId('step-next')).toHaveStyle({ backgroundColor: Colors.light.surfaceMuted });
   expect(screen.getByLabelText('Ustaw płatności: zrobione')).toBeTruthy();
   // The first step left is open, with its way to the form.
   expect(screen.getByText(/Wystarczy nazwa i cena/)).toBeTruthy();
@@ -101,7 +114,7 @@ test('the list can be hidden after a question', async () => {
 
   expect(confirm).toHaveBeenCalledWith('Ukryć listę startową?', expect.any(String), 'Ukryj');
   expect(api.sent('PATCH /shops/7/checklist/')).toEqual([{ hidden: true }]);
-  await waitFor(() => expect(screen.queryByText('Lista startowa')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Do zrobienia')).toBeNull());
 });
 
 test('a finished list says the shop is ready and hides without asking', async () => {
@@ -130,6 +143,6 @@ test('a hidden list shows nothing', async () => {
   const { api } = await open({ [CHECKLIST]: shopChecklist([], { available: false, hidden: true, steps: [] }) });
 
   await waitFor(() => expect(api.calls).toHaveLength(1));
-  expect(screen.queryByText('Lista startowa')).toBeNull();
+  expect(screen.queryByText('Do zrobienia')).toBeNull();
   expect(screen.queryByText('Sklep jest gotowy do sprzedaży')).toBeNull();
 });

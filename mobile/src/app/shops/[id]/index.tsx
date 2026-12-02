@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Greeting } from '@/components/dashboard/greeting';
+import { RecentOrders } from '@/components/dashboard/recent-orders';
 import { SalesStrip } from '@/components/dashboard/sales-strip';
 import { Page } from '@/components/page';
 import { Receipt, type ReceiptRow } from '@/components/receipt';
@@ -14,7 +15,7 @@ import { StaffBadge, TestBadge } from '@/components/shop-sign';
 import { ShopStatusBadge } from '@/components/status-badge';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { Radius, Spacing, WideBreakpoint } from '@/constants/theme';
+import { DashboardColumnsBreakpoint, Radius, Spacing, WideBreakpoint } from '@/constants/theme';
 import { useNotify } from '@/context/notifications';
 import { useApiQuery } from '@/hooks/use-api-query';
 import { useTheme } from '@/hooks/use-theme';
@@ -223,9 +224,9 @@ export default function ShopScreen() {
       {/* A shop that doesn't answer says so first; otherwise its state waits under the day's numbers. */}
       {down ? statusCard : null}
 
-      {active && owner ? <ShopChecklist shop={shop} onOpenSettings={openSettings} /> : null}
-
-      {active ? <SalesStrip shopId={shop.id} /> : null}
+      {active ? (
+        <Dashboard shop={shop} columns={width >= DashboardColumnsBreakpoint} onOpenSettings={openSettings} />
+      ) : null}
 
       {active && !down ? statusCard : null}
 
@@ -323,7 +324,49 @@ export default function ShopScreen() {
   );
 }
 
+type DashboardProps = { shop: ShopDetail; columns: boolean; onOpenSettings: (section?: string) => void };
+
+/**
+ * What a running shop has to say today. Wide: the numbers and orders on the left, what to do on the right;
+ * narrower: one column with what to do first.
+ */
+function Dashboard({ shop, columns, onOpenSettings }: DashboardProps) {
+  const main = (
+    <>
+      <SalesStrip shopId={shop.id} />
+      <RecentOrders shopId={shop.id} />
+    </>
+  );
+  const side = shop.role === 'owner' ? <ShopChecklist shop={shop} onOpenSettings={onOpenSettings} /> : null;
+  if (!columns) {
+    return (
+      <View style={styles.dashboard}>
+        {side}
+        {main}
+      </View>
+    );
+  }
+  return (
+    <View style={[styles.dashboard, styles.dashboardColumns]}>
+      <View style={[styles.dashboard, styles.flex]}>{main}</View>
+      {side ? <View style={[styles.dashboard, styles.side]}>{side}</View> : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  dashboard: {
+    gap: Spacing.five,
+    minWidth: 0,
+  },
+  dashboardColumns: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.five + Spacing.three,
+  },
+  side: {
+    width: 320,
+  },
   flex: {
     flex: 1,
   },

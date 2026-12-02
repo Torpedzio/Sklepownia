@@ -147,3 +147,6 @@ to jeden commit właściciela.
 - Etap 3: „Otwórz sklep” jest w powitaniu, więc zniknął z karty stanu sklepu pod spodem; jej teksty mówią „powyżej”
   zamiast „poniżej”. Czerwona karta „Sklep nie działa” stoi zaraz pod powitaniem, nad sprzedażą.
 - Etap 3: dzisiejszy słupek w kolorze `accent` także na wykresie ekranu Sprzedaż (ten sam komponent).
+- Etap 3: bieżący krok „Do zrobienia” w ramce na tle `surfaceMuted`, jak w szkicu, a jego odcinek paska w `accent`;
+  zrobione kroki ciemne zamiast zielonych. „Ukryj” to cichy link przy tytule.
+- Etap 3: ostatnie zamówienia bez kolumny „Płatność” ze szkicu: API nie podaje, jak klient zapłacił.

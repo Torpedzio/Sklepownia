@@ -1,6 +1,6 @@
-import { Link } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { QuietLink, SectionHead } from '@/components/dashboard/section-head';
 import { Icon } from '@/components/icon';
 import { SalesChart } from '@/components/sales-chart';
 import { ThemedText } from '@/components/themed-text';
@@ -52,12 +52,9 @@ export function SalesStrip({ shopId }: { shopId: number }) {
 
   return (
     <View style={styles.section}>
-      <View style={styles.head}>
-        <ThemedText type="heading">Sprzedaż</ThemedText>
-        <Link href={sectionHref(shopId, 'sales')} style={[styles.quiet, { color: theme.textSecondary }]}>
-          Szczegóły sprzedaży
-        </Link>
-      </View>
+      <SectionHead title="Sprzedaż">
+        <QuietLink href={sectionHref(shopId, 'sales')} label="Szczegóły sprzedaży" />
+      </SectionHead>
       {sales.synced_at === null ? (
         <ThemedText type="small" themeColor="textSecondary">
           {sales.refreshing ? 'Odczytujemy zamówienia ze sklepu…' : sales.error || 'Zamówień jeszcze nie odczytaliśmy.'}
@@ -148,17 +145,6 @@ function Figure({ testID, label, value, orders, change, compact, divided, stacke
 const styles = StyleSheet.create({
   section: {
     gap: Spacing.three,
-  },
-  head: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: Spacing.two,
-  },
-  quiet: {
-    fontSize: 14,
-    lineHeight: 20,
-    textDecorationLine: 'underline',
   },
   figures: {
     flexDirection: 'row',

@@ -104,7 +104,7 @@ test('the buttons open the shop, its settings and the WordPress panel', async ()
 test('a running shop shows its start checklist, which opens the settings it needs', async () => {
   await open(shopDetail(), { 'GET /shops/7/settings/': shopSettings(), 'GET /shops/7/checklist/': shopChecklist() });
 
-  expect(await screen.findByText('Lista startowa')).toBeTruthy();
+  expect(await screen.findByText('Do zrobienia')).toBeTruthy();
   await fireEvent.press(screen.getAllByRole('button', { name: 'Ustaw płatności' }).at(-1)!);
 
   expect(router.push).toHaveBeenCalledWith({
@@ -125,6 +125,20 @@ test('a running shop greets and shows its sales; its sections are in the menu, n
   for (const name of ['Zobacz sprzedaż', 'Zamówienia', 'Produkty', 'Klienci', 'Kody rabatowe']) {
     expect(screen.queryByRole('button', { name })).toBeNull();
   }
+});
+
+test('a running shop lists its last orders; on a narrow screen what to do comes first', async () => {
+  await open(shopDetail(), {
+    'GET /shops/7/settings/': shopSettings(),
+    'GET /shops/7/sales/': shopSales(),
+    'GET /shops/7/checklist/': shopChecklist(),
+  });
+
+  expect(await screen.findByText('Ostatnie zamówienia')).toBeTruthy();
+  expect(screen.getByTestId('order-1041')).toBeTruthy();
+  await screen.findByText('Do zrobienia');
+  const tree = JSON.stringify(screen.toJSON());
+  expect(tree.indexOf('Do zrobienia')).toBeLessThan(tree.indexOf('Szczegóły sprzedaży'));
 });
 
 test('a shop being set up shows progress and cannot be deleted yet', async () => {
