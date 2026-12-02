@@ -4,6 +4,7 @@ import { Linking } from 'react-native';
 
 import ShopScreen from '@/app/shops/[id]';
 import { Fonts } from '@/constants/theme';
+import { useAuth } from '@/context/auth';
 import { NotificationsProvider } from '@/context/notifications';
 import { ApiError } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -14,6 +15,7 @@ import { shopChecklist, shopDetail, shopSales, shopSettings } from '@/testing/fi
 jest.mock('expo-router', () => require('@/testing/router'));
 jest.mock('@/lib/api', () => ({ ...jest.requireActual('@/lib/api'), api: jest.fn() }));
 jest.mock('@/lib/confirm', () => ({ confirm: jest.fn(async () => true) }));
+jest.mock('@/context/auth', () => ({ useAuth: jest.fn() }));
 
 const SHOP = 'GET /shops/7/';
 
@@ -24,7 +26,10 @@ async function open(shop: ShopDetail | ShopDetail[], routes: Routes = {}) {
   return { api };
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  (useAuth as jest.Mock).mockReturnValue({ user: { first_name: 'Ola' } });
+});
 
 test('a running shop shows its settings at a glance and what is missing', async () => {
   await open(shopDetail(), { 'GET /shops/7/settings/': shopSettings() });
@@ -39,7 +44,7 @@ test('a running shop shows its settings at a glance and what is missing', async 
 });
 
 test('the shop address is set in the monospace font, so dots and digits stay apart', async () => {
-  await open(shopDetail(), { 'GET /shops/7/settings/': shopSettings() });
+  await open(shopDetail({ status: 'failed' }));
 
   expect(await screen.findByText('http://palarnia.localhost:8080')).toHaveStyle({ fontFamily: Fonts.mono });
 });
@@ -63,7 +68,10 @@ test('a closed shop says customers cannot see it', async () => {
 test('a shop that does not answer says so and that it is being looked into', async () => {
   const since = new Date();
   since.setHours(10, 42, 0, 0);
-  await open(shopDetail({ down_since: since.toISOString() }), { 'GET /shops/7/settings/': shopSettings() });
+  await open(shopDetail({ down_since: since.toISOString() }), {
+    'GET /shops/7/settings/': shopSettings(),
+    'GET /shops/7/sales/': shopSales(),
+  });
 
   expect(await screen.findByText('Sklep nie działa')).toBeTruthy();
   expect(
@@ -74,6 +82,10 @@ test('a shop that does not answer says so and that it is being looked into', asy
   expect(screen.getByText('Nie odpowiada')).toBeTruthy();
   expect(screen.queryByText('Aktywny')).toBeNull();
   expect(screen.getByRole('button', { name: 'Otwórz sklep' })).toBeTruthy();
+  // The alarm comes before the sales.
+  await screen.findByText('Szczegóły sprzedaży');
+  const tree = JSON.stringify(screen.toJSON());
+  expect(tree.indexOf('Sklep nie działa')).toBeLessThan(tree.indexOf('Szczegóły sprzedaży'));
 });
 
 test('the buttons open the shop, its settings and the WordPress panel', async () => {
@@ -101,11 +113,15 @@ test('a running shop shows its start checklist, which opens the settings it need
   });
 });
 
-test('a running shop shows its sales; its sections are in the menu, not on the dashboard', async () => {
+test('a running shop greets and shows its sales; its sections are in the menu, not on the dashboard', async () => {
   await open(shopDetail(), { 'GET /shops/7/settings/': shopSettings(), 'GET /shops/7/sales/': shopSales() });
 
-  expect(await screen.findByText('320,00 zł')).toBeTruthy();
-  expect(screen.getByText('Do obsłużenia')).toBeTruthy();
+  expect(screen.getByText('Dzień dobry, Ola')).toBeTruthy();
+  expect(await screen.findByText('320 zł')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Szczegóły sprzedaży' })).toBeTruthy();
+  // The greeting takes the place of the shop's name.
+  expect(screen.queryByText('Palarnia')).toBeNull();
+  expect(screen.getAllByRole('button', { name: 'Otwórz sklep' })).toHaveLength(1);
   for (const name of ['Zobacz sprzedaż', 'Zamówienia', 'Produkty', 'Klienci', 'Kody rabatowe']) {
     expect(screen.queryByRole('button', { name })).toBeNull();
   }

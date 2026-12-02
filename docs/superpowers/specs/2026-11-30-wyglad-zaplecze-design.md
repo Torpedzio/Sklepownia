@@ -139,3 +139,11 @@ to jeden commit właściciela.
   „Klienci”, „Kody rabatowe”); prowadzi do nich menu. Liczby zostały.
 - Etap 2: bez wyszukiwarki („Szukaj”, Ctrl K) i dzwonka ze szkicu: nie ma ich w tym etapie ani w API.
 - Etap 2: między sekcjami na telefonie jedna zastępuje drugą, więc „wstecz” zawsze kończy na pulpicie sklepu.
+- Etap 3: zmiana „dziś” (względem wczoraj) i „7 dni” (względem poprzednich 7 dni) liczona w aplikacji z dziennej
+  sprzedaży (`daily`); API podaje porównanie tylko dla 30 dni. Na wąskim ekranie sam procent, całe zdanie w etykiecie
+  dla czytnika ekranu. Kwoty w pasku bez groszy, jak w szkicu.
+- Etap 3: poniżej 360 px szerokości okna trzy liczby paska sprzedaży stoją jedna pod drugą (w trzech kolumnach kwoty
+  by się nie mieściły).
+- Etap 3: „Otwórz sklep” jest w powitaniu, więc zniknął z karty stanu sklepu pod spodem; jej teksty mówią „powyżej”
+  zamiast „poniżej”. Czerwona karta „Sklep nie działa” stoi zaraz pod powitaniem, nad sprzedażą.
+- Etap 3: dzisiejszy słupek w kolorze `accent` także na wykresie ekranu Sprzedaż (ten sam komponent).

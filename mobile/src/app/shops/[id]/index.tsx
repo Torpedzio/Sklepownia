@@ -1,10 +1,11 @@
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { Greeting } from '@/components/dashboard/greeting';
+import { SalesStrip } from '@/components/dashboard/sales-strip';
 import { Page } from '@/components/page';
 import { Receipt, type ReceiptRow } from '@/components/receipt';
-import { SalesSummary } from '@/components/sales-summary';
 import { ShopChecklist } from '@/components/shop-checklist';
 import { LeaveTeam, TeamCard } from '@/components/shop-team';
 import { ShopGuidesPanel } from '@/components/shop-guides';
@@ -154,70 +155,79 @@ export default function ShopScreen() {
     </View>
   ) : null;
 
+  // "Otwórz sklep" is in the greeting above it.
+  const statusCard = (
+    <View
+      style={[
+        styles.card,
+        down
+          ? { backgroundColor: theme.dangerMuted, borderColor: theme.danger }
+          : { backgroundColor: theme.surface, borderColor: theme.border },
+      ]}>
+      <ThemedText type="heading">
+        {down
+          ? 'Sklep nie działa'
+          : closed
+            ? 'Sklep jest zamknięty dla klientów'
+            : owner
+              ? 'Twój sklep działa'
+              : 'Sklep działa'}
+      </ThemedText>
+      <ThemedText type="small" themeColor={down ? undefined : 'textSecondary'}>
+        {down
+          ? `Od ${formatMoment(shop.down_since!)} klienci nie mogą wejść do sklepu. ` +
+            'Już to sprawdzamy i damy znać, gdy znowu zadziała.'
+          : !owner
+            ? 'Sprzedaż, zamówienia i produkty masz powyżej. Ustawieniami i panelem sklepu zajmuje się właściciel.'
+            : closed
+              ? 'Klienci widzą stronę „Wkrótce otwarcie”. Otworzysz sklep w ustawieniach, gdy będzie gotowy.'
+              : missing.length
+                ? `Zanim ogłosisz sklep, ustaw ${missing.join(' i ')}. Bez tego klienci nie złożą zamówienia.`
+                : 'Klienci mogą już kupować. Produkty dodasz przyciskiem wyżej, a resztę zmienisz w ustawieniach.'}
+      </ThemedText>
+      {owner ? (
+        <View style={styles.actions}>
+          <Button title="Ustawienia sklepu" icon="filter" variant="secondary" onPress={() => openSettings()} />
+          <Button
+            title={panelTitle(shop.panel_name)}
+            icon="admin"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/shops/[id]/panel', params: { id: String(shop.id) } })}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+
   return (
     <Page>
       <Stack.Screen options={{ title: shop.name }} />
 
-      <View style={styles.header}>
-        <ThemedText type="title">{shop.name}</ThemedText>
-        <ThemedText type="mono" themeColor="textSecondary" selectable>
-          {shop.url}
-        </ThemedText>
-        <View style={styles.badges}>
-          <ShopStatusBadge shop={shop} />
-          {shop.is_test ? <TestBadge /> : null}
-          {owner ? null : <StaffBadge />}
-        </View>
-      </View>
-
+      {/* A running shop is greeted; one being set up, failed or suspended is named. */}
       {active ? (
-        <View
-          style={[
-            styles.card,
-            down
-              ? { backgroundColor: theme.dangerMuted, borderColor: theme.danger }
-              : { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}>
-          <ThemedText type="heading">
-            {down
-              ? 'Sklep nie działa'
-              : closed
-                ? 'Sklep jest zamknięty dla klientów'
-                : owner
-                  ? 'Twój sklep działa'
-                  : 'Sklep działa'}
+        <Greeting shop={shop} />
+      ) : (
+        <View style={styles.header}>
+          <ThemedText type="title">{shop.name}</ThemedText>
+          <ThemedText type="mono" themeColor="textSecondary" selectable>
+            {shop.url}
           </ThemedText>
-          <ThemedText type="small" themeColor={down ? undefined : 'textSecondary'}>
-            {down
-              ? `Od ${formatMoment(shop.down_since!)} klienci nie mogą wejść do sklepu. Już to sprawdzamy i damy znać, gdy znowu zadziała.`
-              : !owner
-                ? 'Sprzedaż, zamówienia i produkty masz poniżej. Ustawieniami i panelem sklepu zajmuje się właściciel.'
-                : closed
-                  ? 'Klienci widzą stronę „Wkrótce otwarcie”. Otworzysz sklep w ustawieniach, gdy będzie gotowy.'
-                  : missing.length
-                    ? `Zanim ogłosisz sklep, ustaw ${missing.join(' i ')}. Bez tego klienci nie złożą zamówienia.`
-                    : 'Klienci mogą już kupować. Produkty dodasz poniżej, a resztę zmienisz w ustawieniach.'}
-          </ThemedText>
-          <View style={styles.actions}>
-            <Button title="Otwórz sklep" icon="external" onPress={() => Linking.openURL(shop.url)} />
-            {owner ? (
-              <>
-                <Button title="Ustawienia sklepu" icon="filter" variant="secondary" onPress={() => openSettings()} />
-                <Button
-                  title={panelTitle(shop.panel_name)}
-                  icon="admin"
-                  variant="secondary"
-                  onPress={() => router.push({ pathname: '/shops/[id]/panel', params: { id: String(shop.id) } })}
-                />
-              </>
-            ) : null}
+          <View style={styles.badges}>
+            <ShopStatusBadge shop={shop} />
+            {shop.is_test ? <TestBadge /> : null}
+            {owner ? null : <StaffBadge />}
           </View>
         </View>
-      ) : null}
+      )}
+
+      {/* A shop that doesn't answer says so first; otherwise its state waits under the day's numbers. */}
+      {down ? statusCard : null}
 
       {active && owner ? <ShopChecklist shop={shop} onOpenSettings={openSettings} /> : null}
 
-      {active ? <SalesSummary shopId={shop.id} /> : null}
+      {active ? <SalesStrip shopId={shop.id} /> : null}
+
+      {active && !down ? statusCard : null}
 
       {shop.status === 'suspended' ? (
         <View style={[styles.card, { backgroundColor: theme.surfaceMuted, borderColor: theme.border }]}>

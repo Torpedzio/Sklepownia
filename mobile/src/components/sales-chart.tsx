@@ -79,12 +79,14 @@ function Bars({ days, currency }: { days: SalesDay[]; currency: string }) {
                 style={styles.column}>
                 {share > 0 ? (
                   <View
+                    testID={`bar-${day.date}`}
                     style={[
                       styles.bar,
                       {
                         // At least a sliver, so a small day still shows.
                         height: Math.max(2, share * CHART_HEIGHT),
-                        backgroundColor: theme.chart,
+                        // The last day is today.
+                        backgroundColor: index === days.length - 1 ? theme.accent : theme.chart,
                         opacity: selected === null || selected === index ? 1 : 0.4,
                       },
                     ]}

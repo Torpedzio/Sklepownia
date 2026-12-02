@@ -34,6 +34,30 @@ export function formatMoment(iso: string, now = new Date()) {
   return `${date.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })}, ${time}`;
 }
 
+/** "Poniedziałek, 30 listopada". */
+export function formatToday(now = new Date()) {
+  const text = now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+/** "przed chwilą", "12 min temu", "3 godz. temu" (the same day), "wczoraj, 10:42", then as `formatMoment`. */
+export function formatAgo(iso: string, now = new Date()) {
+  const date = new Date(iso);
+  const past = now.getTime() - date.getTime();
+  if (past < MINUTE) return 'przed chwilą';
+  if (past < HOUR) return `${Math.floor(past / MINUTE)} min temu`;
+  if (date.toDateString() === now.toDateString()) return `${Math.floor(past / HOUR)} godz. temu`;
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) {
+    return `wczoraj, ${date.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+  }
+  return formatMoment(iso, now);
+}
+
 /** A calendar day ("2026-11-18") as a local date, not midnight UTC. */
 export function parseDay(day: string) {
   const [year, month, date] = day.split('-').map(Number);
