@@ -101,14 +101,14 @@ test('a running shop shows its start checklist, which opens the settings it need
   });
 });
 
-test('a running shop shows its sales and leads to the overview', async () => {
+test('a running shop shows its sales; its sections are in the menu, not on the dashboard', async () => {
   await open(shopDetail(), { 'GET /shops/7/settings/': shopSettings(), 'GET /shops/7/sales/': shopSales() });
 
   expect(await screen.findByText('320,00 zł')).toBeTruthy();
   expect(screen.getByText('Do obsłużenia')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Zobacz sprzedaż' }));
-
-  expect(router.push).toHaveBeenCalledWith({ pathname: '/shops/[id]/sales', params: { id: '7' } });
+  for (const name of ['Zobacz sprzedaż', 'Zamówienia', 'Produkty', 'Klienci', 'Kody rabatowe']) {
+    expect(screen.queryByRole('button', { name })).toBeNull();
+  }
 });
 
 test('a shop being set up shows progress and cannot be deleted yet', async () => {

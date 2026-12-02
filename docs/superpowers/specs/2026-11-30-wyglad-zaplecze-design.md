@@ -133,3 +133,9 @@ to jeden commit właściciela.
 - `accent` to żółty z logo (`#FFCC00`, tło `#FFFAE6` / `#201C10`), nie `#FFB800` ze szkicu.
 - Logo w aplikacji to obrazy PNG wycięte z pliku właściciela (nie wektor): bez pakietu do SVG i bez ręcznego
   przerysowywania liter. Gdy powstanie wersja wektorowa logo, wystarczy podmienić pliki w `assets/images/logo/`.
+- Etap 2: na telefonie sekcje sklepu są w dolnym pasku jak w szkicu (Pulpit, Zamówienia, Produkty, Więcej), nie na
+  liście pod pulpitem. Boczne menu od 1024 px szerokości okna, jak w szkicu.
+- Etap 2: z karty sprzedaży na pulpicie zniknęły przyciski do sekcji („Zobacz sprzedaż”, „Zamówienia”, „Produkty”,
+  „Klienci”, „Kody rabatowe”); prowadzi do nich menu. Liczby zostały.
+- Etap 2: bez wyszukiwarki („Szukaj”, Ctrl K) i dzwonka ze szkicu: nie ma ich w tym etapie ani w API.
+- Etap 2: między sekcjami na telefonie jedna zastępuje drugą, więc „wstecz” zawsze kończy na pulpicie sklepu.

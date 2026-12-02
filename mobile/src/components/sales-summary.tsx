@@ -1,8 +1,6 @@
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/button';
 import { Radius, Spacing } from '@/constants/theme';
 import { useApiQuery } from '@/hooks/use-api-query';
 import { useTheme } from '@/hooks/use-theme';
@@ -47,38 +45,6 @@ export function SalesSummary({ shopId }: { shopId: number }) {
           />
         </View>
       )}
-      <View style={styles.actions}>
-        <Button
-          title="Zobacz sprzedaż"
-          icon="chart"
-          variant="secondary"
-          onPress={() => router.push({ pathname: '/shops/[id]/sales', params: { id: String(shopId) } })}
-        />
-        <Button
-          title="Zamówienia"
-          icon="cart"
-          variant="secondary"
-          onPress={() => router.push({ pathname: '/shops/[id]/orders', params: { id: String(shopId) } })}
-        />
-        <Button
-          title="Produkty"
-          icon="store"
-          variant="secondary"
-          onPress={() => router.push({ pathname: '/shops/[id]/products', params: { id: String(shopId) } })}
-        />
-        <Button
-          title="Klienci"
-          icon="person"
-          variant="secondary"
-          onPress={() => router.push({ pathname: '/shops/[id]/customers', params: { id: String(shopId) } })}
-        />
-        <Button
-          title="Kody rabatowe"
-          icon="percent"
-          variant="secondary"
-          onPress={() => router.push({ pathname: '/shops/[id]/discounts', params: { id: String(shopId) } })}
-        />
-      </View>
     </View>
   );
 }
@@ -117,10 +83,5 @@ const styles = StyleSheet.create({
   },
   digits: {
     fontVariant: ['tabular-nums'],
-  },
-  actions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
   },
 });
