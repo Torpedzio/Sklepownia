@@ -2,7 +2,9 @@ import { router, type Href } from 'expo-router';
 import { Platform, Pressable, StyleSheet } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Spacing } from '@/constants/theme';
+import { ThemedText } from '@/components/themed-text';
+import { ShellBreakpoint, Spacing } from '@/constants/theme';
+import { useWindowDimensions } from '@/hooks/use-window-dimensions';
 
 /** Web only: a back arrow by the title, as the navigator draws one only with history (not after a reload). */
 export function backArrowOptions(fallback: Href, label: string) {
@@ -18,6 +20,28 @@ export function exitArrowOptions(target: Href, label: string) {
     gestureEnabled: false,
     headerLeft: () => <HeaderArrow label={label} onPress={() => router.dismissTo(target)} />,
   };
+}
+
+/**
+ * Above the title of a shop's detail screen, where its stack draws no header: in the browser and beside the shop's
+ * menu (see `shopHeaderShown`). In the app on a phone the header's own arrow leads back, so this draws nothing.
+ */
+export function BackLink({ fallback, label }: { fallback: Href; label: string }) {
+  const { width } = useWindowDimensions();
+  if (Platform.OS !== 'web' && width < ShellBreakpoint) return null;
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace(fallback));
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`Wróć: ${label}`}
+      onPress={goBack}
+      style={({ hovered }) => [styles.back, hovered && styles.hovered]}>
+      <Icon name="chevronLeft" size={18} color="textSecondary" />
+      <ThemedText type="small" themeColor="textSecondary">
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
 }
 
 function HeaderArrow({ label, onPress }: { label: string; onPress: () => void }) {
@@ -38,6 +62,15 @@ const styles = StyleSheet.create({
     marginLeft: Spacing.three,
     marginRight: Spacing.one,
     padding: Spacing.one,
+  },
+  back: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: Spacing.one,
+    minHeight: 44,
+    marginBottom: -Spacing.two,
+    paddingRight: Spacing.two,
   },
   hovered: {
     opacity: 0.6,

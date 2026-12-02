@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
+import { BackLink } from '@/components/back-link';
 import { Page } from '@/components/page';
 import { Badge } from '@/components/status-badge';
 import { ThemedText } from '@/components/themed-text';
@@ -29,12 +29,8 @@ export default function ShopHistoryScreen() {
 
   const header = (
     <>
-      <Stack.Screen
-        options={{
-          title: 'Historia',
-          ...backArrowOptions({ pathname: '/shops/[id]', params: { id } }, 'Wróć do sklepu'),
-        }}
-      />
+      <Stack.Screen options={{ title: 'Historia' }} />
+      <BackLink fallback={{ pathname: '/shops/[id]/team', params: { id } }} label="Zespół" />
       <View style={styles.header}>
         <ThemedText type="title">Historia działań</ThemedText>
         <ThemedText themeColor="textSecondary">

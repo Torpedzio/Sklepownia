@@ -48,6 +48,13 @@ const ICONS = {
   edit: ['pencil', 'edit'],
   show: ['eye', 'visibility'],
   hide: ['eye.slash', 'visibility_off'],
+  dashboard: ['square.grid.2x2', 'space_dashboard'],
+  orders: ['bag', 'receipt_long'],
+  products: ['tag', 'sell'],
+  customers: ['person.2', 'group'],
+  team: ['person.badge.key', 'badge'],
+  updown: ['chevron.up.chevron.down', 'unfold_more'],
+  more: ['ellipsis', 'more_horiz'],
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
+import { BackLink } from '@/components/back-link';
 import { Page } from '@/components/page';
 import { ProductForm } from '@/components/product-form';
 import { ThemedText } from '@/components/themed-text';
@@ -19,12 +19,8 @@ export default function NewProductScreen() {
 
   return (
     <Page maxWidth={760}>
-      <Stack.Screen
-        options={{
-          title: 'Nowy produkt',
-          ...backArrowOptions({ pathname: '/shops/[id]/products', params: { id } }, 'Wróć do produktów'),
-        }}
-      />
+      <Stack.Screen options={{ title: 'Nowy produkt' }} />
+      <BackLink fallback={{ pathname: '/shops/[id]/products', params: { id } }} label="Produkty" />
       <View style={styles.header}>
         <ThemedText type="title">Nowy produkt</ThemedText>
         <ThemedText themeColor="textSecondary">

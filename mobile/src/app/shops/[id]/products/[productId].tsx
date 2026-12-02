@@ -2,7 +2,7 @@ import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
+import { BackLink } from '@/components/back-link';
 import { Page } from '@/components/page';
 import { ProductPhotos } from '@/components/product-photos';
 import { ProductImage, stockLabel } from '@/components/product-row';
@@ -31,12 +31,10 @@ export default function ShopProductScreen() {
   const [busy, setBusy] = useState<'visibility' | 'delete' | null>(null);
 
   const header = (
-    <Stack.Screen
-      options={{
-        title: product?.name ?? 'Produkt',
-        ...backArrowOptions({ pathname: '/shops/[id]/products', params: { id } }, 'Wróć do produktów'),
-      }}
-    />
+    <>
+      <Stack.Screen options={{ title: product?.name ?? 'Produkt' }} />
+      <BackLink fallback={{ pathname: '/shops/[id]/products', params: { id } }} label="Produkty" />
+    </>
   );
 
   if (!product) {

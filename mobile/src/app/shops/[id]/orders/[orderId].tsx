@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Linking, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AddressLines } from '@/components/address-lines';
-import { backArrowOptions } from '@/components/back-link';
+import { BackLink } from '@/components/back-link';
 import { OrderActions } from '@/components/order-actions';
 import { OrderNotes } from '@/components/order-notes';
 import { Page } from '@/components/page';
@@ -30,12 +30,10 @@ export default function ShopOrderScreen() {
   const { data: order, error, isRefreshing, refresh } = useApiQuery<ShopOrderDetail>(path);
 
   const header = (
-    <Stack.Screen
-      options={{
-        title: order ? `Zamówienie ${order.number}` : 'Zamówienie',
-        ...backArrowOptions({ pathname: '/shops/[id]/orders', params: { id } }, 'Wróć do zamówień'),
-      }}
-    />
+    <>
+      <Stack.Screen options={{ title: order ? `Zamówienie ${order.number}` : 'Zamówienie' }} />
+      <BackLink fallback={{ pathname: '/shops/[id]/orders', params: { id } }} label="Zamówienia" />
+    </>
   );
 
   if (!order) {

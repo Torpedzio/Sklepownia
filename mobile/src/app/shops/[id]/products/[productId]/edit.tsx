@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
+import { BackLink } from '@/components/back-link';
 import { Page } from '@/components/page';
 import { ProductForm } from '@/components/product-form';
 import { ThemedText } from '@/components/themed-text';
@@ -21,7 +21,8 @@ export default function EditProductScreen() {
 
   return (
     <Page maxWidth={760}>
-      <Stack.Screen options={{ title: 'Edytuj produkt', ...backArrowOptions(back, 'Wróć do produktu') }} />
+      <Stack.Screen options={{ title: 'Edytuj produkt' }} />
+      <BackLink fallback={back} label="Produkt" />
       <View style={styles.header}>
         <ThemedText type="title">Edytuj produkt</ThemedText>
         {product ? <ThemedText themeColor="textSecondary">{product.name}</ThemedText> : null}

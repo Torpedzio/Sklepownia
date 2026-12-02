@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AddressLines } from '@/components/address-lines';
-import { backArrowOptions } from '@/components/back-link';
+import { BackLink } from '@/components/back-link';
 import { CustomerForm } from '@/components/customer-form';
 import { CustomerRequests } from '@/components/customer-requests';
 import { OrderRow } from '@/components/order-row';
@@ -30,12 +30,10 @@ export default function ShopCustomerScreen() {
   const [editing, setEditing] = useState(false);
 
   const header = (
-    <Stack.Screen
-      options={{
-        title: customer?.name || 'Klient',
-        ...backArrowOptions({ pathname: '/shops/[id]/customers', params: { id } }, 'Wróć do klientów'),
-      }}
-    />
+    <>
+      <Stack.Screen options={{ title: customer?.name || 'Klient' }} />
+      <BackLink fallback={{ pathname: '/shops/[id]/customers', params: { id } }} label="Klienci" />
+    </>
   );
 
   if (!customer) {

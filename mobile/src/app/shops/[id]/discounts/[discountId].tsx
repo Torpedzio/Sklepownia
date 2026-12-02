@@ -2,7 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
+import { BackLink } from '@/components/back-link';
 import { DiscountForm } from '@/components/discount-form';
 import { Page } from '@/components/page';
 import { Badge } from '@/components/status-badge';
@@ -38,7 +38,12 @@ export default function ShopDiscountScreen() {
 
   const list = { pathname: '/shops/[id]/discounts' as const, params: { id } };
   const title = isNew ? 'Nowy kod' : (discount?.code ?? 'Kod rabatowy');
-  const header = <Stack.Screen options={{ title, ...backArrowOptions(list, 'Wróć do kodów') }} />;
+  const header = (
+    <>
+      <Stack.Screen options={{ title }} />
+      <BackLink fallback={list} label="Rabaty" />
+    </>
+  );
   const error = query.error ?? shopError;
 
   // A copy from an earlier visit isn't edited.

@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
+import { BackLink } from '@/components/back-link';
 import { CategoryForm } from '@/components/category-form';
 import { Icon } from '@/components/icon';
 import { Page } from '@/components/page';
@@ -60,12 +60,8 @@ export default function ShopCategoriesScreen() {
 
   const header = (
     <>
-      <Stack.Screen
-        options={{
-          title: 'Kategorie',
-          ...backArrowOptions({ pathname: '/shops/[id]/products', params: { id } }, 'Wróć do produktów'),
-        }}
-      />
+      <Stack.Screen options={{ title: 'Kategorie' }} />
+      <BackLink fallback={{ pathname: '/shops/[id]/products', params: { id } }} label="Produkty" />
       <View style={styles.header}>
         <View style={styles.headerText}>
           <ThemedText type="title">Kategorie</ThemedText>

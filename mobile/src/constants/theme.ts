@@ -137,3 +137,6 @@ export const Radius = {
 export const MaxContentWidth = 1080;
 export const ReadableWidth = 640;
 export const WideBreakpoint = 900;
+/** From this window width the shop's menu stands beside its screens; narrower, it's in bars at the top and bottom. */
+export const ShellBreakpoint = 1024;
+export const SidebarWidth = 248;

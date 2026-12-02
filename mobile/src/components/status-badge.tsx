@@ -20,12 +20,19 @@ export function StatusBadge({ status, label }: { status: ShopStatus; label: stri
   return <Badge label={label} color={color} background={background} />;
 }
 
-/** A running shop that doesn't answer its customers says so. */
-export function ShopStatusBadge({ shop }: { shop: Pick<Shop, 'status' | 'status_display' | 'down_since'> }) {
+type ShopStatusLook = { label: string; color: ThemeColor; background: ThemeColor };
+
+/** How a shop's state reads; a running shop that doesn't answer its customers says so. */
+export function shopStatusLook(shop: Pick<Shop, 'status' | 'status_display' | 'down_since'>): ShopStatusLook {
   if (shop.status === 'active' && shop.down_since) {
-    return <Badge label="Nie odpowiada" color="danger" background="dangerMuted" />;
+    return { label: 'Nie odpowiada', color: 'danger', background: 'dangerMuted' };
   }
-  return <StatusBadge status={shop.status} label={shop.status_display} />;
+  const [color, background] = SHOP_STATUS_COLORS[shop.status];
+  return { label: shop.status_display, color, background };
+}
+
+export function ShopStatusBadge({ shop }: { shop: Pick<Shop, 'status' | 'status_display' | 'down_since'> }) {
+  return <Badge {...shopStatusLook(shop)} />;
 }
 
 /** The label says the state; the color only backs it up. */
