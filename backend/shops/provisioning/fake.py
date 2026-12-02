@@ -18,7 +18,9 @@ from ..models import Server, Shop, ShopChecklist, ShopCredentials, ShopSettings
 from ..orders import Action, Address, Order, OrderDetail, OrderLine, Status, actions_for, customer_label
 from ..platforms import Platform, platform_info
 from ..product_categories import TreeCategory
-from ..products import Filter, Image, Product, ProductDetail, ProductPage, TaxOption, TaxOptions, page_of
+from ..products import (
+    Filter, Image, Product, ProductDetail, ProductPage, TaxOption, TaxOptions, low_stock_threshold, page_of,
+)
 from ..remote import NotInShop, ShopApiError
 from ..remote.fake import FakeApi
 from .base import (
@@ -299,6 +301,9 @@ class FakeProvisioner(BaseProvisioner):
             products = [p for p in products if query.lower() in p.name.lower() or query.lower() in p.sku.lower()]
         if stock_filter == Filter.OUT_OF_STOCK:
             products = [product for product in products if not product.in_stock]
+        if stock_filter == Filter.LOW_STOCK:
+            threshold = low_stock_threshold(shop)
+            products = [product for product in products if product.stock and 1 <= product.stock <= threshold]
         rows, has_more = page_of(products[offset:offset + limit + 1], limit)
         return ProductPage(products=tuple(Product(**{
             name: getattr(row, name) for name in Product.__dataclass_fields__

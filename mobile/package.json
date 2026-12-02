@@ -16,6 +16,7 @@
     "@expo-google-fonts/spline-sans-mono": "^0.4.2",
     "@expo/ui": "~58.0.25",
     "expo": "~58.0.21",
+    "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.14",
     "expo-device": "~58.0.5",
     "expo-font": "~58.0.11",

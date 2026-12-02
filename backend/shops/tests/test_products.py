@@ -4,11 +4,13 @@ import pytest
 from rest_framework.test import APIClient
 
 from accounts.models import User
-from shops.models import Shop, ShopConfig, ShopEvent, ShopMember, ShopTemplate
+from shops.models import Shop, ShopConfig, ShopEvent, ShopMember, ShopSettings, ShopTemplate
 from shops.platforms.magento import MagentoProvisioner
 from shops.platforms.prestashop import PrestaShopProvisioner
 from shops.platforms.woocommerce import WooCommerceProvisioner
-from shops.products import Category, Filter, TaxOption, TaxOptions, description_markup, description_text
+from shops.products import (
+    Category, Filter, TaxOption, TaxOptions, description_markup, description_text, low_stock_threshold,
+)
 from shops.remote import NotInShop, ShopUnavailable
 from shops.remote.fake import FakeApi
 from shops.tests.test_orders import Api
@@ -65,6 +67,15 @@ def test_the_list_is_searched_and_filtered(auth_client, shop):
 
     assert [product["external_id"] for product in found] == ["12"]
     assert sold_out and all(not product["in_stock"] for product in sold_out)
+
+
+def test_the_list_filtered_to_what_runs_low(auth_client, shop):
+    ShopSettings.objects.create(shop=shop, values={"shopping": {"low_stock_threshold": 10}})
+
+    low = auth_client.get(products_path(shop), {"stock": "low_stock"})
+
+    assert low.status_code == 200
+    assert low.data["products"] and all(1 <= product["stock"] <= 10 for product in low.data["products"])
 
 
 def test_unknown_filters_and_pages_are_refused(auth_client, shop):
@@ -414,6 +425,43 @@ def test_woocommerce_list_and_details(platform_shop):
     assert (variable.visible, variable.url, variable.has_variants, variable.stock) == (False, "", True, None)
 
 
+def test_low_stock_threshold_from_the_settings(platform_shop):
+    assert low_stock_threshold(platform_shop) == 2
+    ShopSettings.objects.create(shop=platform_shop, values={"shopping": {"low_stock_threshold": 5}})
+    platform_shop.refresh_from_db()
+
+    assert low_stock_threshold(platform_shop) == 5
+
+
+def test_woocommerce_low_stock_reads_the_stock_report(platform_shop):
+    provisioner, api = with_api(WooCommerceProvisioner, {
+        "wc-analytics/reports/stock": [{"id": 31}, {"id": 30}, {"id": 29}],
+        "products": [WOO_VARIABLE, WOO_PRODUCT],
+    })
+
+    page = provisioner.read_products(platform_shop, query="kawa", stock_filter=Filter.LOW_STOCK, offset=0, limit=2)
+
+    # The report has no search: one long page of ids, then the products of this page.
+    assert api.calls[0] == ("wc-analytics/reports/stock", {
+        "type": "lowstock", "orderby": "date", "order": "desc", "per_page": 100,
+    })
+    assert api.calls[1] == ("products", {
+        "include": "31,30", "per_page": 2, "status": "any", "orderby": "include", "search": "kawa",
+    })
+    # In the report's order, whatever order the products come back in.
+    assert [product.external_id for product in page.products] == ["31", "30"]
+    assert page.has_more is True
+
+
+def test_woocommerce_nothing_low(platform_shop):
+    provisioner, api = with_api(WooCommerceProvisioner, {"wc-analytics/reports/stock": []})
+
+    page = provisioner.read_products(platform_shop, query="", stock_filter=Filter.LOW_STOCK, offset=0, limit=30)
+
+    assert (page.products, page.has_more) == ((), False)
+    assert [path for path, _ in api.calls] == ["wc-analytics/reports/stock"]
+
+
 def test_woocommerce_stock_starts_counting(platform_shop):
     provisioner, api = with_api(WooCommerceProvisioner, {"products/31": WOO_PRODUCT})
 
@@ -468,6 +516,17 @@ def test_prestashop_sold_out_reads_the_stock_first(platform_shop):
     assert api.calls[0][0] == "stock_availables"
     assert api.calls[0][1]["filter[quantity]"] == "[-999999999,0]"
     assert api.calls[1][1]["filter[id]"] == "[4]"
+
+
+def test_prestashop_low_stock_uses_the_threshold(platform_shop):
+    ShopSettings.objects.create(shop=platform_shop, values={"shopping": {"low_stock_threshold": 5}})
+    provisioner, api = with_api(PrestaShopProvisioner, PRESTA_BODIES)
+
+    page = provisioner.read_products(platform_shop, query="", stock_filter=Filter.LOW_STOCK, offset=0, limit=30)
+
+    assert [product.external_id for product in page.products] == ["4"]
+    assert api.calls[0][0] == "stock_availables"
+    assert api.calls[0][1]["filter[quantity]"] == "[1,5]"
 
 
 def test_prestashop_nothing_sold_out(platform_shop):
@@ -543,6 +602,23 @@ def test_magento_details_stock_from_the_source_and_an_ended_sale(platform_shop):
     assert product.image == f"{platform_shop.url}/media/catalog/product/k/a/kawa.jpg"
     assert (product.categories, product.url) == ((Category("5", "Kawa"),), f"{platform_shop.url}/kawa-etiopia.html")
     assert product.description == "Z Etiopii."
+
+
+def test_magento_low_stock_between_one_and_the_threshold(platform_shop):
+    provisioner, api = with_api(MagentoProvisioner, MAGENTO_BODIES)
+
+    provisioner.read_products(platform_shop, query="", stock_filter=Filter.LOW_STOCK, offset=0, limit=30)
+
+    path, params = api.calls[0]
+    assert path == "inventory/source-items"
+    conditions = {
+        (params[f"searchCriteria[filterGroups][{group}][filters][0][field]"],
+         params[f"searchCriteria[filterGroups][{group}][filters][0][value]"],
+         params[f"searchCriteria[filterGroups][{group}][filters][0][condition_type]"])
+        for group in range(3)
+    }
+    assert conditions == {("source_code", "default", "eq"), ("quantity", 0, "gt"), ("quantity", 2, "lteq")}
+    assert api.calls[1][1]["searchCriteria[filterGroups][0][filters][0][value]"] == "kawa-etiopia"
 
 
 def test_magento_sold_out_and_stock(platform_shop):

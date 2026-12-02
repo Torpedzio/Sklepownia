@@ -7,8 +7,8 @@ from urllib.parse import quote
 
 from ..product_categories import TreeCategory
 from ..products import (
-    Category, Filter, Image, Product, ProductDetail, ProductPage, description_markup, description_text, gross, stock_count,
-    url_slug,
+    Category, Filter, Image, Product, ProductDetail, ProductPage, description_markup, description_text, gross,
+    low_stock_threshold, stock_count, url_slug,
 )
 from ..remote import UPLOAD_TIMEOUT, NotInShop, ShopApiError
 
@@ -39,9 +39,13 @@ class MagentoProducts:
         criteria.sort("entity_id", "DESC")
         if query:
             criteria.any([("name", f"%{query}%", "like"), ("sku", f"%{query}%", "like")])
-        if stock_filter == Filter.OUT_OF_STOCK:
-            sold_out = api.get("inventory/source-items", Criteria().where("source_code", SOURCE).where(
-                "quantity", 0, "lteq").page(MAX_SOLD_OUT, 1).params).get("items") or []
+        if stock_filter in (Filter.OUT_OF_STOCK, Filter.LOW_STOCK):
+            stock = Criteria().where("source_code", SOURCE)
+            if stock_filter == Filter.OUT_OF_STOCK:
+                stock.where("quantity", 0, "lteq")
+            else:
+                stock.where("quantity", 0, "gt").where("quantity", low_stock_threshold(shop), "lteq")
+            sold_out = api.get("inventory/source-items", stock.page(MAX_SOLD_OUT, 1).params).get("items") or []
             if not sold_out:
                 return ProductPage(products=(), has_more=False)
             criteria.where("sku", ",".join(item["sku"] for item in sold_out), "in")

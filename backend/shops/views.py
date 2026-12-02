@@ -791,7 +791,11 @@ class ShopViewSet(
     @extend_schema(
         parameters=[
             OpenApiParameter("q", str, description="Fragment nazwy (w Magento także SKU)."),
-            OpenApiParameter("stock", str, enum=["out_of_stock"], description="Tylko produkty, których brakuje."),
+            OpenApiParameter(
+                "stock", str, enum=["out_of_stock", "low_stock"],
+                description="Tylko produkty, których brakuje (`out_of_stock`) albo zostało od 1 do progu sztuk "
+                "(`low_stock`).",
+            ),
             OpenApiParameter("page", int, description="Strona listy, od 1."),
         ],
         responses={200: ShopProductsSerializer, **PRODUCT_ERRORS},

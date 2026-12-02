@@ -14,6 +14,8 @@ COUNTED_TYPES = {"simple"}
 SELLING = {"instock", "onbackorder"}
 # The most the API gives at once, and how many such pages of categories are read.
 CATEGORIES_PAGE = 100
+# The most products running low the filter looks through (one page of the stock report).
+MAX_LOW_STOCK = 100
 MAX_CATEGORY_PAGES = 10
 
 
@@ -25,10 +27,27 @@ class WooCommerceProducts:
         }
         if query:
             params["search"] = query
+        if stock_filter == Filter.LOW_STOCK:
+            return self._low_stock(shop, query=query, offset=offset, limit=limit)
         if stock_filter == Filter.OUT_OF_STOCK:
             params["stock_status"] = "outofstock"
         rows, has_more = page_of(self.api(shop).get("products", params), limit)
         return ProductPage(products=tuple(_product(row) for row in rows), has_more=has_more)
+
+    def _low_stock(self, shop, *, query, offset, limit):
+        """From the stock report, which knows WooCommerce's threshold (the app writes it from the settings)."""
+        api = self.api(shop)
+        report = api.get("wc-analytics/reports/stock", {
+            "type": "lowstock", "orderby": "date", "order": "desc", "per_page": MAX_LOW_STOCK,
+        })
+        ids, has_more = page_of([str(row["id"]) for row in report][offset:offset + limit + 1], limit)
+        if not ids:
+            return ProductPage(products=(), has_more=False)
+        params = {"include": ",".join(ids), "per_page": len(ids), "status": "any", "orderby": "include"}
+        if query:
+            params["search"] = query
+        rows = {str(row["id"]): row for row in api.get("products", params)}
+        return ProductPage(products=tuple(_product(rows[id]) for id in ids if id in rows), has_more=has_more)
 
     def read_product(self, shop, external_id):
         row = self.api(shop).get(f"products/{int(external_id)}")

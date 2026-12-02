@@ -134,6 +134,17 @@ describe('the list', () => {
     expect(await screen.findByText('Sklep nie ma jeszcze produktów')).toBeTruthy();
   });
 
+  test('a link with ?stock=low_stock opens what runs low', async () => {
+    const { api } = await openList({ 'GET /shops/7/products/?stock=low_stock': page([]) }, { stock: 'low_stock' });
+
+    expect(await screen.findByText('Nic się nie kończy')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Kończy się' })).toBeSelected();
+    expect(api.calls.map((call) => call.key)).toEqual(
+      expect.arrayContaining(['GET /shops/7/products/?stock=low_stock']),
+    );
+    expect(api.calls.map((call) => call.key)).not.toContain('GET /shops/7/products/');
+  });
+
   test('a shop that does not answer says why and lets you try again', async () => {
     const { api } = await openList({
       'GET /shops/7/products/': [new ApiError(503, { detail: 'Sklep nie odpowiedział na czas.' }), page([product('41')])],

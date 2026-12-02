@@ -18,17 +18,19 @@ import type { ShopDetail, ShopProducts } from '@/lib/types';
 
 const STOCK_FILTERS = [
   { value: '', label: 'Wszystkie' },
+  { value: 'low_stock', label: 'Kończy się' },
   { value: 'out_of_stock', label: 'Brak w magazynie' },
 ];
+const STOCK_VALUES = STOCK_FILTERS.map((filter) => filter.value);
 const SEARCH_DELAY_MS = 400;
 
-/** The shop's products, read from the shop: searched by name and filtered by what's sold out. */
+/** The shop's products, read from the shop: searched by name and filtered by what's sold out or running low. */
 export default function ShopProductsScreen() {
   const params = useLocalSearchParams<{ id: string; stock?: string }>();
   const id = params.id;
   const theme = useTheme();
   const notify = useNotify();
-  const [stock, setStock] = useState(params.stock === 'out_of_stock' ? 'out_of_stock' : '');
+  const [stock, setStock] = useState(STOCK_VALUES.includes(params.stock ?? '') ? (params.stock ?? '') : '');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   useEffect(() => {
@@ -134,6 +136,11 @@ export default function ShopProductsScreen() {
   if (!products.length) {
     if (query) {
       empty = { title: 'Nic nie znaleźliśmy', text: `Żaden produkt nie pasuje do „${query}”.` };
+    } else if (stock === 'low_stock') {
+      empty = {
+        title: 'Nic się nie kończy',
+        text: 'Żadnemu z produktów, których sztuki sklep liczy, nie zostało mniej niż próg z ustawień sklepu.',
+      };
     } else if (stock) {
       empty = { title: 'Niczego nie brakuje', text: 'Wszystkie produkty, których sztuki sklep liczy, są w magazynie.' };
     } else {

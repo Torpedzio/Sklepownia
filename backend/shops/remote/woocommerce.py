@@ -8,8 +8,8 @@ class WooCommerceApi(ShopApi):
         session.auth = (credentials.admin_login, credentials.api_key)
 
     def address(self, path, params):
-        if path.startswith("wp/"):
-            # WordPress's own API, e.g. the media library.
+        if path.startswith(("wp/", "wc-analytics/")):
+            # WordPress's own API (e.g. the media library) and WooCommerce's reports.
             return f"{self.shop.url}/wp-json/{path}", params
         return f"{self.shop.url}/wp-json/wc/v3/{path.lstrip('/')}", params
 

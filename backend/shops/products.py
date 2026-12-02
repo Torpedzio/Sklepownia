@@ -26,10 +26,25 @@ MAX_STOCK = 999_999
 MAX_IMAGES = 20
 
 
+# Pieces at which a product runs low, until the shop's settings are read.
+DEFAULT_LOW_STOCK = 2
+
+
 class Filter:
     ALL = ""
     OUT_OF_STOCK = "out_of_stock"
-    VALUES = (ALL, OUT_OF_STOCK)
+    # Counted and between 1 and the shop's threshold: the sold out ones have their own filter.
+    LOW_STOCK = "low_stock"
+    VALUES = (ALL, OUT_OF_STOCK, LOW_STOCK)
+
+
+def low_stock_threshold(shop):
+    """Pieces at which a product runs low, from the settings last read from the shop (no request to it)."""
+    from .models import ShopSettings
+
+    stored = ShopSettings.objects.filter(shop=shop).values_list("values", flat=True).first() or {}
+    threshold = (stored.get("shopping") or {}).get("low_stock_threshold")
+    return threshold if isinstance(threshold, int) else DEFAULT_LOW_STOCK
 
 
 @dataclass(frozen=True)

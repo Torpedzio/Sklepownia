@@ -7,7 +7,7 @@ from decimal import Decimal
 from ..product_categories import TreeCategory
 from ..products import (
     Category, Filter, Image, Product, ProductDetail, ProductPage, TaxOption, TaxOptions, description_markup,
-    description_text, gross, page_of, stock_count, url_slug,
+    description_text, gross, low_stock_threshold, page_of, stock_count, url_slug,
 )
 from ..remote import NotInShop, ShopApiError
 from ..remote.prestashop import Translated
@@ -47,10 +47,11 @@ class PrestaShopProducts:
         api = self.api(shop)
         page = f"{offset},{limit + 1}"
         params = {"display": "full", "sort": "[id_DESC]", **PRICES}
-        if stock_filter == Filter.OUT_OF_STOCK:
-            # Stock is kept apart from the product: the sold out ones first, then those products.
+        if stock_filter in (Filter.OUT_OF_STOCK, Filter.LOW_STOCK):
+            # Stock is kept apart from the product: the sold out (or low) ones first, then those products.
+            quantity = OUT_OF_STOCK_RANGE if stock_filter == Filter.OUT_OF_STOCK else f"[1,{low_stock_threshold(shop)}]"
             sold_out = _rows(api.get("stock_availables", {
-                **OWN_STOCK, "filter[quantity]": OUT_OF_STOCK_RANGE, "display": "[id_product]",
+                **OWN_STOCK, "filter[quantity]": quantity, "display": "[id_product]",
                 "sort": "[id_product_DESC]", "limit": page,
             }), "stock_availables")
             ids, has_more = page_of((row["id_product"] for row in sold_out), limit)
