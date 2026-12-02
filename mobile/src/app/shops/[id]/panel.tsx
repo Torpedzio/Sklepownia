@@ -1,7 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
 import { Icon } from '@/components/icon';
 import { Page } from '@/components/page';
 import { SettingsMenu, SettingsPane } from '@/components/settings-menu';
@@ -36,12 +35,7 @@ export default function ShopPanelScreen() {
 
   const header = (
     <>
-      <Stack.Screen
-        options={{
-          title: 'Panel sklepu',
-          ...backArrowOptions({ pathname: '/shops/[id]', params: { id } }, 'Wróć do sklepu'),
-        }}
-      />
+      <Stack.Screen options={{ title: 'Panel sklepu' }} />
       <View style={styles.header}>
         <ThemedText type="title">{shop ? panelTitle(shop.panel_name) : 'Panel sklepu'}</ThemedText>
         {shop ? <ThemedText themeColor="textSecondary">{shop.name}</ThemedText> : null}

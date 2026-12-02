@@ -2,7 +2,6 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
 import { Icon } from '@/components/icon';
 import { Page } from '@/components/page';
 import { ThemedText } from '@/components/themed-text';
@@ -42,12 +41,7 @@ export default function ShopCustomersScreen() {
 
   const header = (
     <>
-      <Stack.Screen
-        options={{
-          title: 'Klienci',
-          ...backArrowOptions({ pathname: '/shops/[id]', params: { id } }, 'Wróć do sklepu'),
-        }}
-      />
+      <Stack.Screen options={{ title: 'Klienci' }} />
       <View style={styles.header}>
         <ThemedText type="title">Klienci</ThemedText>
         {shop ? <ThemedText themeColor="textSecondary">{shop.name}</ThemedText> : null}

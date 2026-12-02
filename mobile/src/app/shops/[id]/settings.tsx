@@ -2,7 +2,6 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
 import { backupName, BackupsSettings, backupsDescription } from '@/components/backups-settings';
 import { CompanySettings } from '@/components/company-settings';
 import { DocumentsSettings } from '@/components/documents-settings';
@@ -378,7 +377,7 @@ export default function ShopSettingsScreen() {
 
   return (
     <Page maxWidth={1040}>
-      <Stack.Screen options={{ title: 'Ustawienia sklepu', ...backArrowOptions(`/shops/${id}`, 'Wróć do sklepu') }} />
+      <Stack.Screen options={{ title: 'Ustawienia sklepu' }} />
 
       <View style={styles.header}>
         <ThemedText type="title">Ustawienia sklepu</ThemedText>

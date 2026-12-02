@@ -2,7 +2,6 @@ import { Link, Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
 import { Page } from '@/components/page';
 import { Badge } from '@/components/status-badge';
 import { ThemedText } from '@/components/themed-text';
@@ -34,9 +33,7 @@ export default function ShopTeamScreen() {
 
   const header = (
     <>
-      <Stack.Screen
-        options={{ title: 'Zespół', ...backArrowOptions({ pathname: '/shops/[id]', params: { id } }, 'Wróć do sklepu') }}
-      />
+      <Stack.Screen options={{ title: 'Zespół' }} />
       <View style={styles.header}>
         <ThemedText type="title">Zespół sklepu</ThemedText>
         {shop ? <ThemedText themeColor="textSecondary">{shop.name}</ThemedText> : null}

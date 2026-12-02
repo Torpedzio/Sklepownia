@@ -1,4 +1,12 @@
-import { isSectionRoute, sectionHref, sectionOf, shopHeaderShown, shopSections } from '@/constants/shop-sections';
+import {
+  isSectionPath,
+  isSectionRoute,
+  sectionHref,
+  sectionOf,
+  shopHeaderShown,
+  shopSections,
+  tabSections,
+} from '@/constants/shop-sections';
 
 test.each([
   ['index', true],
@@ -70,6 +78,7 @@ test('while the shop loads, only the dashboard', () => {
 test('a section leads to its screen of the shop', () => {
   expect(sectionHref(7, 'index')).toEqual({ pathname: '/shops/[id]', params: { id: '7' } });
   expect(sectionHref('7', 'orders')).toEqual({ pathname: '/shops/[id]/orders', params: { id: '7' } });
+  expect(sectionHref(7, 'more')).toEqual({ pathname: '/shops/[id]/more', params: { id: '7' } });
 });
 
 test.each([
@@ -90,7 +99,27 @@ test.each([
   ['beside the menu, no screen has a header', { wide: true, web: true }, 'orders/[orderId]', false],
   ['in the browser, details lead back from the page', { wide: false, web: true }, 'orders/[orderId]', false],
   ['in the app on a phone, details keep the header', { wide: false, web: false }, 'orders/[orderId]', true],
-  ['on a narrow window, sections keep the header for now', { wide: false, web: true }, 'orders', true],
+  ['on a narrow window, the shop’s top bar stands over sections', { wide: false, web: true }, 'orders', false],
+  ['in the app on a phone, too', { wide: false, web: false }, 'index', false],
 ])('%s: %o %s → %s', (_, where, name, shown) => {
   expect(shopHeaderShown(name, where)).toBe(shown);
+});
+
+test.each([
+  ['/shops/7', true],
+  ['/shops/7/orders', true],
+  ['/shops/7/more', true],
+  ['/shops/7/panel', true],
+  ['/shops/7/orders/12', false],
+  ['/shops/7/products/new', false],
+  ['/shops/7/history', false],
+])('%s is a section, not a detail: %s', (pathname, section) => {
+  expect(isSectionPath(pathname)).toBe(section);
+});
+
+test('the phone’s bar has the dashboard, orders, products and more, as far as the person has them', () => {
+  const all = ['index', 'orders', 'products', 'more'];
+  expect(tabSections(shopSections({ status: 'active', role: 'owner' }))).toEqual(all);
+  expect(tabSections(shopSections({ status: 'active', role: 'staff' }))).toEqual(all);
+  expect(tabSections(shopSections({ status: 'provisioning', role: 'owner' }))).toEqual(['index', 'more']);
 });

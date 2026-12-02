@@ -14,8 +14,8 @@ import type { Shop, ShopDetail } from '@/lib/types';
 
 const PANEL_WIDTH = 300;
 
-/** The shop that's open, by name and state; pressed, the person's other shops to switch to. */
-export function ShopSwitcher({ shop }: { shop: ShopDetail | undefined }) {
+/** The shop that's open, by name and state; pressed, the person's other shops to switch to. `bare`: in a bar. */
+export function ShopSwitcher({ shop, bare = false }: { shop: ShopDetail | undefined; bare?: boolean }) {
   const theme = useTheme();
   const pathname = usePathname();
   const { width: windowWidth } = useWindowDimensions();
@@ -50,7 +50,9 @@ export function ShopSwitcher({ shop }: { shop: ShopDetail | undefined }) {
         onPress={show}
         style={({ hovered }) => [
           styles.switcher,
-          { backgroundColor: theme.surface, borderColor: hovered ? theme.borderStrong : theme.border },
+          bare
+            ? [styles.bare, hovered && styles.hovered]
+            : { backgroundColor: theme.surface, borderColor: hovered ? theme.borderStrong : theme.border },
         ]}>
         <Avatar name={shop?.name} />
         <View style={styles.text}>
@@ -154,6 +156,13 @@ const styles = StyleSheet.create({
     padding: Spacing.two,
     borderWidth: 1,
     borderRadius: Radius.medium,
+  },
+  bare: {
+    borderColor: 'transparent',
+    paddingHorizontal: 0,
+  },
+  hovered: {
+    opacity: 0.88,
   },
   text: {
     flex: 1,

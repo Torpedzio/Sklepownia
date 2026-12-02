@@ -2,7 +2,6 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
 import { Icon } from '@/components/icon';
 import { Page } from '@/components/page';
 import { Badge } from '@/components/status-badge';
@@ -50,12 +49,7 @@ export default function ShopDiscountsScreen() {
 
   const header = (
     <>
-      <Stack.Screen
-        options={{
-          title: 'Kody rabatowe',
-          ...backArrowOptions({ pathname: '/shops/[id]', params: { id } }, 'Wróć do sklepu'),
-        }}
-      />
+      <Stack.Screen options={{ title: 'Kody rabatowe' }} />
       <View style={styles.header}>
         <View style={styles.headerText}>
           <ThemedText type="title">Kody rabatowe</ThemedText>

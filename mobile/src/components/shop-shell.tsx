@@ -1,6 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ShopTabBar, ShopTopBar } from '@/components/shop-bars';
 import { ShopSidebar } from '@/components/shop-sidebar';
 import { ShellBreakpoint } from '@/constants/theme';
 import { useWindowDimensions } from '@/hooks/use-window-dimensions';
@@ -10,10 +11,18 @@ export function useShellWide() {
   return useWindowDimensions().width >= ShellBreakpoint;
 }
 
-/** The shop's screens (`children`, its stack) with its menu: beside them on a wide window. */
+/** The shop's screens (`children`, its stack) with its menu: beside them on a wide window, else in two bars. */
 export function ShopShell({ shopId, children }: PropsWithChildren<{ shopId: string }>) {
   const wide = useShellWide();
-  if (!wide) return children;
+  if (!wide) {
+    return (
+      <View style={styles.column}>
+        <ShopTopBar shopId={shopId} />
+        <View style={styles.main}>{children}</View>
+        <ShopTabBar shopId={shopId} />
+      </View>
+    );
+  }
   return (
     <View style={styles.row}>
       <ShopSidebar shopId={shopId} />
@@ -23,6 +32,9 @@ export function ShopShell({ shopId, children }: PropsWithChildren<{ shopId: stri
 }
 
 const styles = StyleSheet.create({
+  column: {
+    flex: 1,
+  },
   row: {
     flex: 1,
     flexDirection: 'row',

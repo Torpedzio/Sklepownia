@@ -39,7 +39,7 @@ export function shopSections(shop: Pick<Shop, 'status' | 'role'> | undefined): S
   }));
 }
 
-export function sectionHref(shopId: number | string, key: ShopSectionKey): Href {
+export function sectionHref(shopId: number | string, key: ShopSectionKey | 'panel' | 'more'): Href {
   const params = { id: String(shopId) };
   return key === 'index' ? { pathname: '/shops/[id]', params } : { pathname: `/shops/[id]/${key}`, params };
 }
@@ -62,10 +62,24 @@ export function isSectionRoute(name: string) {
 }
 
 /**
- * Whether the shop's stack draws a header over screen `name`. Beside the menu none does; a detail has one only in
- * the app on a phone, for its back arrow (elsewhere `BackLink` leads back from the page, under the page's title).
+ * Whether the shop's stack draws a header over screen `name`: only over a detail in the app on a phone, for its back
+ * arrow. Sections have the shop's menu or top bar instead; elsewhere `BackLink` leads back from the page.
  */
 export function shopHeaderShown(name: string, { wide, web }: { wide: boolean; web: boolean }) {
-  if (wide) return false;
-  return isSectionRoute(name) || !web;
+  return !wide && !web && !isSectionRoute(name);
+}
+
+/** Whether a path of the shop is one of its sections (`isSectionRoute`), not a detail opened from one. */
+export function isSectionPath(pathname: string) {
+  const parts = pathname.split('/').slice(3).filter(Boolean);
+  return parts.length === 0 || (parts.length === 1 && isSectionRoute(parts[0]));
+}
+
+export type TabKey = 'index' | 'orders' | 'products' | 'more';
+
+const TAB_SECTIONS = ['index', 'orders', 'products'] as const;
+
+/** The phone's bottom bar: the dashboard, orders and products as far as the person has them, then the rest. */
+export function tabSections(sections: ShopSection[]): TabKey[] {
+  return [...TAB_SECTIONS.filter((key) => sections.some((section) => section.key === key)), 'more'];
 }

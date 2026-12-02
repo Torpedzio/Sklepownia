@@ -2,7 +2,6 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
 import { OrderRow } from '@/components/order-row';
 import { Page } from '@/components/page';
 import { ThemedText } from '@/components/themed-text';
@@ -61,12 +60,7 @@ export default function ShopOrdersScreen() {
 
   const header = (
     <>
-      <Stack.Screen
-        options={{
-          title: 'Zamówienia',
-          ...backArrowOptions({ pathname: '/shops/[id]', params: { id } }, 'Wróć do sklepu'),
-        }}
-      />
+      <Stack.Screen options={{ title: 'Zamówienia' }} />
       <View style={styles.header}>
         <ThemedText type="title">Zamówienia</ThemedText>
         {shop ? (

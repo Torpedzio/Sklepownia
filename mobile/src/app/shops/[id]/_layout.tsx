@@ -40,6 +40,7 @@ export default function ShopLayout() {
         <Stack.Screen name="panel" options={{ title: 'Panel sklepu' }} />
         <Stack.Screen name="team" options={{ title: 'Zespół' }} />
         <Stack.Screen name="history" options={{ title: 'Historia' }} />
+        <Stack.Screen name="more" options={{ title: 'Więcej' }} />
       </Stack>
     </ShopShell>
   );

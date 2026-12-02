@@ -2,7 +2,6 @@ import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 
-import { backArrowOptions } from '@/components/back-link';
 import { Page } from '@/components/page';
 import { Receipt, type ReceiptRow } from '@/components/receipt';
 import { SalesSummary } from '@/components/sales-summary';
@@ -157,7 +156,7 @@ export default function ShopScreen() {
 
   return (
     <Page>
-      <Stack.Screen options={{ title: shop.name, ...backArrowOptions('/shops', 'Wróć do listy sklepów') }} />
+      <Stack.Screen options={{ title: shop.name }} />
 
       <View style={styles.header}>
         <ThemedText type="title">{shop.name}</ThemedText>
